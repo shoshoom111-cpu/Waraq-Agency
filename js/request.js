@@ -425,7 +425,14 @@ function save(data,lines,onLate){
   return db().then(function(x){
     Object.keys(data).forEach(function(k){if(data[k]===""||(Array.isArray(data[k])&&!data[k].length))delete data[k]});
     data.state="new";data.createdAt=x.fs.serverTimestamp();data.source=(location.hostname||"local").slice(0,100);
-    var work=x.fs.addDoc(x.fs.collection(x.db,"requests"),data).then(function(ref){notify(x,"طلب خدمة جديد"+(data.book?": «"+data.book+"»":"")+" من "+data.name,lines);return ref});
+    // رقم الطلب = أول ٦ حروف من معرّفه. ننشئ المعرّف هنا عشان نحفظ معه نسخة التتبّع (المرحلة والخدمات بس) بنفس الرقم
+    var AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd=function(n,s){var o="",a=new Uint32Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296;return x}}).getRandomValues(a);for(var i=0;i<n;i++)o+=s.charAt(a[i]%s.length);return o};
+    var code=rnd(6,AB), id=code+rnd(14,AB+"abcdefghijkmnpqrstuvwxyz"), ref=x.fs.doc(x.db,"requests",id);
+    var svcs=[].concat(data.picks||[],(data.services||[]).map(function(s){return s.s})).filter(Boolean).map(function(s){return String(s).slice(0,120)}).slice(0,30);
+    data.trk="new";
+    var tr={stage:"new",services:svcs,at:x.fs.serverTimestamp()}; if(data.pkg)tr.pkg=String(data.pkg).slice(0,200);
+    var b=x.fs.writeBatch(x.db); b.set(ref,data); b.set(x.fs.doc(x.db,"track",code),tr);
+    var work=b.commit().then(function(){notify(x,"طلب خدمة جديد"+(data.book?": «"+data.book+"»":"")+" من "+data.name,lines);return ref});
     var late=false;
     work.then(function(ref){if(late&&onLate)onLate(ref)},function(){});
     return Promise.race([work,new Promise(function(_,rej){setTimeout(function(){late=true;rej(new Error("timeout"))},20000)})]);
@@ -462,9 +469,15 @@ if(!PREVIEW){
 function busy(on){var b=$("go");b.disabled=on;b.setAttribute("aria-busy",on);b.querySelector(".t").textContent=on?"جارٍ الإرسال…":b.dataset.label}
 function show(okMode,d,ref,lines,warn){
   $("form").hidden=true;$("done").hidden=false;$("ok").hidden=!okMode;$("fb").hidden=okMode;
-  if(okMode){$("ref").textContent=ref;$("ok-text").textContent=R.okText||"";}
+  if(okMode){$("ref").textContent=ref;$("ok-text").textContent=R.okText||"";var tl=$("trk-link");if(tl&&/^[A-Z0-9]{6}$/.test(ref)){tl.href="index.html?track="+ref;$("trk-tip").hidden=false}}
   else{$("text").value=lines.join("\n");if(hasWA)$("wa").href="https://wa.me/"+WA+"?text="+encodeURIComponent(lines.join("\n"));$("warn").hidden=!warn;$("warn").textContent=warn||""}
   $("done").focus({preventScroll:true});window.scrollTo({top:0,behavior:"smooth"});
+}
+/* الجهاز يتذكر طلباته: رقمها وكتابها وتاريخها، عشان العميل يشوف حالتها من «تتبّع طلبك» بدون ما يكتب الرقم */
+function rememberOrder(no,d){
+  try{var k="waraq-my-orders",l=JSON.parse(localStorage.getItem(k)||"[]");if(!Array.isArray(l))l=[];
+    l=l.filter(function(x){return x&&x.no!==no});l.unshift({no:no,book:String(d.book||"").slice(0,120),pkg:String(d.pkg||"").slice(0,120),at:Date.now()});
+    localStorage.setItem(k,JSON.stringify(l.slice(0,20)))}catch(e){}
 }
 /* ---------- خطوتين: (١) عنك والخدمة والتواصل ← «التالي»  (٢) ملخص اللي كتبه + معلومات الكتاب + الموافقة ← «أرسل الطلب» ---------- */
 var STEP=1;
@@ -546,7 +559,7 @@ $("form").addEventListener("submit",function(e){
   data.dash=false;
   if(!hasDB){show(false,data,"",lines);return}
   busy(true);
-  var okd=function(ref){busy(false);if(window.WaraqTrack)WaraqTrack.done(ref.id);show(true,data,ref.id.slice(0,6).toUpperCase(),lines)};
+  var okd=function(ref){busy(false);if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);show(true,data,no,lines)};
   save(data,lines,okd).then(okd,
     function(err){busy(false);if(window.console)console.warn("Firestore:",err);
       var denied=err&&err.code==="permission-denied";

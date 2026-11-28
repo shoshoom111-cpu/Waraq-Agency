@@ -84,6 +84,16 @@ var R={
     return '<div class="wrap" data-sec="'+i+'"><section id="'+esc(s.id)+'">'+head(ctx.folio[s.id],s.data)+'<div class="prose">'+
       ps.map(function(p){return '<p>'+esc(p).replace(/\n/g,"<br>")+'</p>'}).join("")+'</div></section></div>';
   },
+  /* أعمالنا: صورة (تنقرا من works/معرّف) وعنوان ووصف ورابط */
+  works:function(s,i,ctx){
+    var items=vis(s.data.items).filter(function(it){return it.title||it.img}); if(!items.length)return "";
+    return '<div class="wrap" data-sec="'+i+'"><section id="'+esc(s.id)+'">'+head(ctx.folio[s.id],s.data)+'<div class="works">'+
+      items.map(function(it){var u=safeUrl(it.link||""),ext=/^https?:/i.test(u);
+        return '<figure class="work">'+(it.img?'<div class="wimg"><img data-work="'+esc(it.img)+'" alt="'+esc(it.title||"")+'" loading="lazy"></div>':'')+
+          '<figcaption>'+(it.title?'<h3>'+esc(it.title)+'</h3>':'')+(it.text?'<p>'+esc(it.text)+'</p>':'')+
+          (u&&it.link?'<a class="wlink" href="'+esc(u)+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(it.linkText||"شوف العمل")+' ←</a>':'')+'</figcaption></figure>'}).join("")+
+      '</div></section></div>';
+  },
   quotes:function(s,i,ctx){
     return '<div class="wrap" data-sec="'+i+'"><section id="'+esc(s.id)+'">'+head(ctx.folio[s.id],s.data)+'<div class="quotes">'+
       vis(s.data.items).map(function(it){return '<figure><blockquote><p>'+esc(it.quote)+'</p></blockquote><figcaption><b>'+esc(it.name)+'</b>'+(it.role?'<span>'+esc(it.role)+'</span>':'')+'</figcaption></figure>'}).join("")+
@@ -127,6 +137,20 @@ function joinFieldsHTML(d){
 var whoOpts=null;
 function whoPublisher(){return whoOpts&&whoOpts[1]||"دار نشر"}
 
+/* صور «أعمالنا» من works/معرّف (مع حماية App Check)، ونحفظها في الصفحة عشان ما تنقرا مرتين */
+var WCACHE={};
+/* الصورة ما انلقت (انحذفت أو ما وصلنا): يختفي مكانها بدل أيقونة صورة مكسورة */
+function noImg(im){var w=im.closest(".wimg");if(w)w.remove()}
+function loadWorks(){
+  var FBC=CFG.firebase||(window.WARAQ||{}).firebase||{}; if(!FBC.projectId)return;
+  Array.prototype.forEach.call(document.querySelectorAll("img[data-work]"),function(im){
+    var id=im.getAttribute("data-work"); if(!/^[A-Za-z0-9_-]{1,40}$/.test(id))return;
+    if(WCACHE[id]){im.src=WCACHE[id];return}
+    var url="https://firestore.googleapis.com/v1/projects/"+FBC.projectId+"/databases/(default)/documents/works/"+id+"?key="+encodeURIComponent(FBC.apiKey);
+    (window.WaraqAC?WaraqAC.headers({}):Promise.resolve({})).then(function(h){return fetch(url,{headers:h})}).then(function(r){return r.ok?r.json():null})
+      .then(function(d){var s=d&&d.fields&&d.fields.data&&d.fields.data.stringValue;if(s&&/^data:image\/(jpeg|png|webp);base64,/.test(s)){WCACHE[id]=s;im.src=s}else noImg(im)}).catch(function(){noImg(im)});
+  });
+}
 function render(content){
   C=content;
   WA=String(C.brand.whatsapp||CFG.whatsapp||"").replace(/\D/g,""); hasWA=/^\d{8,15}$/.test(WA);
@@ -138,7 +162,7 @@ function render(content){
   var reqSec=secs.filter(function(s){return s.type==="request"})[0];
   var html='<a class="skip" href="request.html">انتقل إلى طلب الخدمة</a>'+
     '<div class="top" data-sec="brand"><div class="wrap"><header class="mast"><a class="brand" href="#top"><img class="logo" src="img/wordmark-blue.png" alt="'+esc(C.brand.name)+'" width="56" height="46"><span>'+esc(C.brand.tagline)+'</span></a>'+
-    '<span class="beta">إصدار تجريبي</span><nav aria-label="أقسام الصفحة">'+
+    '<span class="beta">إصدار تجريبي</span><button type="button" class="trk-btn" id="trk-open">تتبّع طلبك</button><nav aria-label="أقسام الصفحة">'+
     vis(C.brand.links).filter(function(l){return l.text&&l.url}).map(function(l){var ext=/^https?:/i.test(l.url);return '<a class="xl" href="'+esc(safeUrl(l.url))+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(l.text)+'</a>'}).join("")+
     navs.map(function(s){return '<a href="'+anchor(s)+'">'+esc(s.nav)+'</a>'}).join("")+
     '<a class="btn" href="request.html">'+esc(C.brand.cta)+'</a></nav></header></div></div>'+
@@ -151,7 +175,7 @@ function render(content){
   if(PREVIEW)window.scrollTo(0,y);
   if(C.seo){if(C.seo.title)document.title=C.seo.title;var md=document.querySelector('meta[name=description]');if(md&&C.seo.description)md.setAttribute("content",C.seo.description)}
   document.body.classList.remove("loading");
-  watchNav();
+  watchNav(); loadWorks();
   if(!PREVIEW&&location.hash&&!render.jumped){render.jumped=true;var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 }
 

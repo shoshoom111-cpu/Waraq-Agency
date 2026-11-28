@@ -227,6 +227,22 @@ function welcomeMsg(d) {
   return fill(TPL.joinOk || TPL_DEF.joinOk, { "الاسم": d.name || "", "الوكالة": agency(), "الرمز": d.code || "", "الرابط": MK_URL });
 }
 let col = "requests", filter = "all", query = "", openId = null;
+/* نسخة التتبّع (track/رقم الطلب): المرحلة والخدمات والحملة بس، عشان العميل يتابع طلبه من الموقع برقمه.
+   أي طلب مرحلته تغيّرت (أو قديم ما له نسخة) تتحدّث نسخته هنا، ويتسجّل في الطلب trk = المرحلة عشان ما تتكرر الكتابة. */
+const TRK_BUSY = new Set();
+function syncTrack(list) {
+  const todo = (list || []).filter(d => d && d.id && !TRK_BUSY.has(d.id) && d.trk !== stageOf(d)).slice(0, 40);
+  if (!todo.length) return;
+  const b = F.writeBatch(db);
+  todo.forEach(d => {
+    TRK_BUSY.add(d.id);
+    const st = stageOf(d), sv = [...(d.picks || []), ...(d.services || []).map(x => x && x.s)].filter(Boolean).map(s => String(s).slice(0, 120)).slice(0, 30);
+    const tr = { stage: st, services: sv, updatedAt: F.serverTimestamp() }; if (d.pkg) tr.pkg = String(d.pkg).slice(0, 200); if (d.createdAt && d.createdAt.toDate) tr.at = d.createdAt;
+    b.set(F.doc(db, "track", refNo(d)), tr, { merge: true });
+    b.update(F.doc(db, "requests", d.id), { trk: st });
+  });
+  b.commit().catch(err => { if (window.console) console.warn("track:", err); }).finally(() => todo.forEach(d => TRK_BUSY.delete(d.id)));
+}
 function startRequests() {
   loadExec(); loadContent("home").catch(() => {}); loadContent("request").then(() => { PUBD = pubReq(); if (VIEW === "requests") renderReq(); }).catch(() => {});
   Object.keys(RQ).forEach(c => {
@@ -236,6 +252,7 @@ function startRequests() {
       document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? stageOf(x) === "new" : x.state === "new").length);
       const n = RQ.requests.filter(x => stageOf(x) === "new").length + RQ.joinRequests.filter(x => x.state === "new").length;
       $("nav-new").hidden = !n; $("nav-new").textContent = toAr(n);
+      if (c === "requests") syncTrack(RQ.requests);
       if (c === col) renderReq();
     }, (err) => {
       if (err.code === "permission-denied") { gate("g-noadmin"); $("me").hidden = false; return; }
@@ -356,6 +373,8 @@ function matches(d) {
   if (!query) return true;
   return JSON.stringify(Object.values(d)).toLowerCase().includes(query);
 }
+/* رقم الطلب اللي يشوفه العميل بعد الإرسال (أول ٦ حروف من معرّف الطلب) */
+const refNo = (d) => String(d && d.id || "").slice(0, 6).toUpperCase();
 function summary(d) {
   return col === "requests" ? [d.dash === true ? "لوحة المسوقين" : "", d.who, d.book && "«" + d.book + "»", txt([...(d.services || []).map(x => x.s), ...(d.picks || [])])].filter(Boolean).join(" · ")
     : [d.handle, txt(d.platforms), d.price && d.price + " ريال"].filter(Boolean).join(" · ");
@@ -380,7 +399,10 @@ function reqDetail(d) {
   if (col === "requests") return svcDetail(d);
   const st = d.state;
   const decide = st === "new"
-    ? (col === "joinRequests" ? `<button class="btn sm" type="button" data-joinok="${esc(d.id)}">قبول وإضافته للمسوقين</button>` : `<button class="btn sm" type="button" data-accept="${esc(d.id)}">قبول</button>`) + `<button class="btn danger sm" type="button" data-reject="${esc(d.id)}">رفض</button>`
+    ? (col === "joinRequests"
+      // طلبات انضمام المسوقين تنقبل أو تنرفض من لوحة المسوقين بس (مكان واحد)
+      ? `<a class="btn sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">افتحيه في لوحة المسوقين</a><p class="hint" style="flex-basis:100%;margin:6px 0 0">القبول والرفض من لوحة المسوقين: هناك ينضاف المسوق برمز دخوله.</p>`
+      : `<button class="btn sm" type="button" data-accept="${esc(d.id)}">قبول</button><button class="btn danger sm" type="button" data-reject="${esc(d.id)}">رفض</button>`)
     : (col === "joinRequests" && st === "approved" && waNum(d.phone).length >= 10 ? `<button class="btn sm" type="button" data-wa="${waNum(d.phone)}" data-wato="${esc(d.name || "")}" data-wam="${esc(welcomeMsg(d))}">رسالة القبول بالواتساب</button>` : "") +
       (col === "joinRequests" && st === "approved" ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">فتح لوحة المسوقين</a>` : "") +
       (d.agencyOk && d.state === "new" ? `<a class="btn line sm" href="https://book-campaigns.web.app/admin.html" target="_blank" rel="noopener">كمّلي في لوحة المسوقين</a>` : "") + `<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button>`;
@@ -403,7 +425,7 @@ function svcDetail(d) {
   if (st === "rejected") act = B("new", "رجّعيه جديد");
   if (st === "refused") act = B("pricing", "افتحيه للتسعير من جديد");
   const qrow = st === "pricing" ? `<dt>التسعير</dt><dd>في الحاسبة: السعر ورد العميل يتسجّلون هناك</dd>` : "";
-  return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}<dl><dt>التاريخ</dt><dd class="num">${esc(when(d.createdAt))}</dd><dt>المرحلة</dt><dd>${esc(stLabel(d))}</dd>${qrow}
+  return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}<dl><dt>رقم الطلب</dt><dd class="num">#${esc(refNo(d))}</dd><dt>التاريخ</dt><dd class="num">${esc(when(d.createdAt))}</dd><dt>المرحلة</dt><dd>${esc(stLabel(d))}</dd>${qrow}
     ${d.answerNote ? `<dt>سبب الاعتذار</dt><dd>${esc(d.answerNote)}</dd>` : ""}
     ${rows(d).map(([l, v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
     <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
@@ -426,11 +448,11 @@ function renderReq() {
   if (!RQL[col]) { $("loading").hidden = false; $("list").innerHTML = ""; $("empty").hidden = true; return; }
   $("loading").hidden = true;
   const items = all.filter(matches);
-  if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا وفي لوحة المسوقين.");
+  if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا. طلب الخدمة يوصل لوحة المسوقين بعد ما يوافق العميل على السعر.");
   if (!items.length) return reqEmpty("ما فيه نتائج", "غيّري الكلمة أو الحالة المختارة.");
   $("empty").hidden = true;
   $("list").innerHTML = items.map(d => `<li class="item${openId === d.id ? " open" : ""}"><button class="row" type="button" data-open="${esc(d.id)}" aria-expanded="${openId === d.id}" aria-controls="d-${esc(d.id)}">
-    <span class="nm">${esc(d.name || "بدون اسم")}</span><span class="sm">${esc(summary(d))}</span><span class="pill" data-s="${esc(stOf(d) || "")}">${esc(stLabel(d) || "—")}</span><span class="dt num">${esc(when(d.createdAt))}</span>
+    <span class="nm">${col === "requests" ? `<span class="rref num" title="رقم الطلب">#${esc(refNo(d))}</span>` : ""}${esc(d.name || "بدون اسم")}</span><span class="sm">${esc(summary(d))}</span><span class="pill" data-s="${esc(stOf(d) || "")}">${esc(stLabel(d) || "—")}</span><span class="dt num">${esc(when(d.createdAt))}</span>
     </button>${openId === d.id ? reqDetail(d) : ""}</li>`).join("");
 }
 $("list").addEventListener("click", async (e) => {
@@ -476,7 +498,7 @@ $("list").addEventListener("click", async (e) => {
     catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } return; }
   const del = e.target.closest("[data-del]");
   if (del) { if (!arm(del, "اضغطي «حذف» مرة ثانية. الحذف نهائي وينحذف من لوحة المسوقين بعد.")) return;
-    try { await F.deleteDoc(F.doc(db, col, del.dataset.del)); openId = null; } catch (err) { toast("ما انحذف: " + (err.code || err.message)); } return; }
+    try { await F.deleteDoc(F.doc(db, col, del.dataset.del)); if (col === "requests") F.deleteDoc(F.doc(db, "track", refNo({ id: del.dataset.del }))).catch(() => {}); openId = null; } catch (err) { toast("ما انحذف: " + (err.code || err.message)); } return; }
   const cp = e.target.closest("[data-copy]");
   if (cp) { const d = RQ[col].find(x => x.id === cp.dataset.copy);
     try { await navigator.clipboard.writeText([`الاسم: ${d.name}`, ...rows(d).map(([l, v]) => `${l}: ${v}`)].join("\n")); toast("تم نسخ الطلب."); } catch { toast("تعذّر النسخ."); } }
@@ -620,6 +642,8 @@ const TYPES = {
   faq: { name: "أسئلة شائعة", fields: [TITLE, SUB, L("items", "الأسئلة", [S("q", "السؤال", "text", { title: true }), S("a", "الجواب", "area")], { q: "سؤال جديد؟", a: "" }, "q")],
     make: () => ({ title: "أسئلة شائعة", sub: "", items: [{ q: "سؤال جديد؟", a: "" }] }) },
   text: { name: "نص حر", fields: [TITLE, SUB, S("text", "النص", "area", { rows: 8, hint: "سطر فاضي بين الفقرات" })], make: () => ({ title: "عنوان", sub: "", text: "" }) },
+  works: { name: "أعمالنا", fields: [TITLE, SUB, L("items", "الأعمال", [S("img", "الصورة", "img"), S("title", "العنوان", "text", { title: true }), S("text", "وصف قصير", "area"), S("link", "الرابط", "text", { ltr: true, hint: "منشور أو مقطع أو صفحة الكتاب. اختياري" }), S("linkText", "نص الرابط", "text", { hint: "فاضي = «شوف العمل»" })], { img: "", title: "عمل جديد", text: "", link: "", linkText: "" }, "title")],
+    make: () => ({ title: "أعمالنا", sub: "نماذج من حملات وتصاميم سويناها لكتّاب ودور نشر.", items: [] }) },
   quotes: { name: "آراء العملاء", fields: [TITLE, SUB, L("items", "الآراء", [S("quote", "الرأي", "area"), S("name", "الاسم", "text", { title: true }), S("role", "الصفة أو الكتاب")], { quote: "", name: "اسم العميل", role: "" }, "name")],
     make: () => ({ title: "قالوا عنا", sub: "", items: [{ quote: "", name: "اسم العميل", role: "" }] }) },
   request: { name: "قسم اطلب خدمة", unique: true, fields: [TITLE, SUB, S("boxTitle", "عنوان المربع"), S("boxText", "نص المربع", "area"), S("button", "نص الزر"), S("waButton", "زر الواتساب"), S("socialText", "نص الحسابات")],
@@ -669,6 +693,10 @@ function inputHTML(f, base, obj) {
   const hint = f.hint ? ` <small>(${esc(f.hint)})</small>` : "";
   if (f.t === "list") return listHTML(f, p, v || []);
   if (f.t === "subs") return subsHTML(p, Array.isArray(v) ? v : []);
+  if (f.t === "img") return `<div class="fld"><span class="lab">${esc(f.l)} <small>(تنصغّر تلقائيًا وتنحفظ مع الموقع)</small></span><div class="imgpick">` +
+    (v ? `<img data-wimg="${esc(v)}" alt="">` : `<span class="hint">ما فيه صورة</span>`) +
+    `<label class="btn line sm">${v ? "تغيير الصورة" : "اختاري صورة"}<input type="file" accept="image/*" data-imgp="${p}" hidden></label>` +
+    (v ? `<button type="button" class="btn line sm" data-imgdel="${p}">إزالة</button>` : "") + `<span class="saved" data-imgmsg="${p}" aria-live="polite"></span></div></div>`;
   if (f.t === "bool") return `<label class="chk"><input type="checkbox" data-p="${p}"${v ? " checked" : ""}>${esc(f.l)}</label>`;
   if (f.t === "area") return `<div class="fld"><label for="${id}">${esc(f.l)}${hint}</label><textarea id="${id}" data-p="${p}" rows="${f.rows || 3}">${esc(v)}</textarea></div>`;
   if (f.t === "ref") {
@@ -806,8 +834,45 @@ $("ed-draft").addEventListener("click", (e) => {
 function renderPanel() {
   const y = panel.scrollTop;
   panel.innerHTML = CUR.id === "home" ? homePanel(CUR.data) : requestPanel(CUR.data);
-  panel.scrollTop = y; updateState();
+  panel.scrollTop = y; updateState(); fillWorkImgs();
 }
+/* صور «أعمالنا»: تنصغّر (أطول ضلع ١٢٠٠) وتنحفظ JPEG في works/معرّف، والقسم يحفظ المعرّف بس */
+const WIMG = new Map();
+function fillWorkImgs() {
+  panel.querySelectorAll("img[data-wimg]").forEach(im => {
+    const id = im.dataset.wimg; if (WIMG.has(id)) { im.src = WIMG.get(id); return; }
+    F.getDoc(F.doc(db, "works", id)).then(s => { if (s.exists()) { WIMG.set(id, s.data().data); im.src = s.data().data; } }).catch(() => {});
+  });
+}
+function shrinkImg(file) {
+  return new Promise((ok, bad) => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      URL.revokeObjectURL(url);
+      let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, 1200 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+      const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+      let q = .82, out = c.toDataURL("image/jpeg", q);
+      while (out.length > 850000 && q > .4) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+      out.length > 890000 ? bad(new Error("الصورة كبيرة حتى بعد التصغير")) : ok(out);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("ما قدرت أقرأ الصورة")); };
+    im.src = url;
+  });
+}
+panel.addEventListener("change", async (e) => {
+  const el = e.target; if (!el.dataset || el.dataset.imgp == null || !CUR || !el.files || !el.files[0]) return;
+  const p = el.dataset.imgp, msg = panel.querySelector(`[data-imgmsg="${CSS.escape(p)}"]`);
+  if (msg) { msg.className = "saved"; msg.textContent = "جارٍ رفع الصورة…"; }
+  try {
+    const data = await shrinkImg(el.files[0]), id = uid("w") + Date.now().toString(36);
+    await F.setDoc(F.doc(db, "works", id), { data, at: F.serverTimestamp() });
+    WIMG.set(id, data); pushUndo(); setP(CUR.data, p, id); changed(true);
+  } catch (err) { if (msg) { msg.className = "saved err"; msg.textContent = "ما انرفعت: " + (err.code || err.message); } }
+});
+panel.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-imgdel]"); if (!b || !CUR) return;
+  pushUndo(); setP(CUR.data, b.dataset.imgdel, ""); changed(true);
+});
 function updateState() {
   if (!CUR) return;
   const d = isDirty(CUR.id);

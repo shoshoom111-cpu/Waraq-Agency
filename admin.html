@@ -264,6 +264,10 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 @media (min-width:981px){.prev .close{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 .agr-keys{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}.agr-keys button{font:inherit;font-size:.8rem;border:1px solid var(--rule);background:var(--paper);color:var(--ink);padding:2px 9px;cursor:pointer}.agr-keys button:hover{border-color:var(--ink)}.agr-text{font-size:.9rem;line-height:1.8;min-height:420px}
+/* صورة عمل في «أعمالنا» */
+.imgpick{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.imgpick img{width:120px;height:90px;object-fit:cover;border:1px solid var(--rule)}
+/* رقم الطلب أمام اسم العميل */
+.rref{display:inline-block;font-family:var(--display,inherit);font-size:.78rem;font-weight:700;letter-spacing:.04em;border:1px solid var(--rule);background:var(--paper);padding:0 6px;margin-inline-end:8px;vertical-align:middle;direction:ltr}
 /* معاينة سياسة الخصوصية */
 .pol-prev-h{font-size:1rem;margin:22px 0 8px}.pol-prev{border:1px solid var(--rule);background:var(--paper);padding:6px 20px 16px;max-height:520px;overflow:auto;line-height:1.85}.pol-prev h2{font-size:1.05rem;margin:18px 0 4px}.pol-prev ul{padding-inline-start:1.2em;margin:6px 0}.pol-prev p{margin:6px 0}
 
@@ -325,7 +329,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
       </div>
     </div>
     <div class="chips" id="chips" role="group" aria-label="تصفية حسب الحالة"></div>
-    <p class="info">نفس الطلبات تظهر في تبويب «الطلبات» في لوحة المسوقين. الموافقة تكون من اللوحة عشان ينضاف الكتاب أو المسوق تلقائيًا.</p>
+    <p class="info">طلب الخدمة يمشي كذا: <b>جديد</b> (تقبلينه أو ترفضينه هنا) ← <b>التسعير</b> (تحطين السعر ورد العميل في الحاسبة) ← <b>قيد التجهيز</b> (يطلع في لوحة المسوقين تضيفين الكتاب وتكلّفين المسوقين) ← <b>اكتمل</b>. طلبات انضمام المسوقين تقبلينها أو ترفضينها من لوحة المسوقين.</p>
     <div aria-live="polite">
       <div id="loading"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
       <ul class="list" id="list"></ul>
@@ -432,11 +436,11 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202611281344"></script>
-<script src="js/appcheck.js?v=202611281344"></script>
-<script src="js/content.js?v=202611281344"></script>
-<script src="js/privacy.js?v=202611281344"></script>
-<script src="js/agreement-default.js?v=202611281344"></script>
-<script type="module" src="js/admin.js?v=202611281344"></script>
+<script src="config.js?v=202611282001"></script>
+<script src="js/appcheck.js?v=202611282001"></script>
+<script src="js/content.js?v=202611282001"></script>
+<script src="js/privacy.js?v=202611282001"></script>
+<script src="js/agreement-default.js?v=202611282001"></script>
+<script type="module" src="js/admin.js?v=202611282001"></script>
 </body>
 </html>
