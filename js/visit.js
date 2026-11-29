@@ -28,6 +28,11 @@
     if (typeof v === "number") return { integerValue: String(Math.round(v)) };
     return { stringValue: String(v) };
   }
+  /* «اترك رقمك» أسفل الموقع: ينحفظ كرسالة في تبويب «الرسائل» */
+  window.WaraqMsg = function (m) {
+    if (!ok) return Promise.resolve(null);
+    return write("messages", Math.random().toString(36).slice(2, 12) + Date.now().toString(36), { name: String(m.name).slice(0, 80), contact: String(m.contact).slice(0, 120), msg: String(m.msg).slice(0, 1500), page: page, visitor: vid, state: "new" }, ["at"], true);
+  };
   /* كتابة وحدة: مستند جديد أو تحديثه، والوقت من الخادم */
   function write(col, id, data, timeFields, mustBeNew) {
     var fields = {};

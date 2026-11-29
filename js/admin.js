@@ -669,7 +669,7 @@ TYPES.join.fields.push(S("teaser", "نص الزر اللي يفتح صفحة ا�
   L("perks", "مميزات الانضمام (أعلى صفحة الانضمام)", [S("title", "الميزة", "text", { title: true }), S("text", "الشرح", "area")], { title: "ميزة جديدة", text: "" }, "title"),
   S("stepsTitle", "عنوان الخطوات"), L("steps", "خطوات الانضمام", [S("title", "الخطوة", "text", { title: true }), S("text", "الشرح")], { title: "خطوة جديدة", text: "" }, "title"));
 const BRAND = [S("name", "اسم الوكالة", "text", { title: true }), S("tagline", "الوصف القصير"), S("cta", "زر «اطلب خدمة» في الأعلى"), S("whatsapp", "رقم الواتساب", "text", { hint: "بالصيغة الدولية مثل 9665XXXXXXXX. فاضي = أزرار الواتساب مخفية", ltr: true }),
-  S("handle", "اسم الحساب", "text", { ltr: true }), S("domain", "الدومين", "text", { ltr: true }), S("year", "سنة الحقوق"),
+  S("email", "البريد للتواصل", "text", { ltr: true, hint: "يطلع أسفل الموقع. فاضي = ما يطلع" }), S("handle", "اسم الحساب", "text", { ltr: true }), S("domain", "الدومين", "text", { ltr: true }), S("year", "سنة الحقوق"),
   L("socials", "الحسابات", [S("name", "المنصة", "text", { title: true }), S("url", "الرابط", "text", { ltr: true })], { name: "منصة", url: "https://" }, "name"),
   L("links", "أزرار في الشريط العلوي", [S("text", "نص الزر", "text", { title: true }), S("url", "الرابط", "text", { ltr: true, hint: "رابط كامل يبدأ بـ https:// أو اسم صفحة" })], { text: "زر جديد", url: "https://" }, "text")];
 const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"), S("description", "وصف الصفحة في نتائج البحث", "area")];
