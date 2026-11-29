@@ -633,16 +633,26 @@ footer.colo{display:block;padding:0;margin-top:40px;background:var(--ink);color:
 .sup-btn{transition:opacity .3s,translate .3s}
 .atbase .sup-btn{opacity:0;translate:0 12px;pointer-events:none}
 @media (max-width:760px){.cbase{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
+
+/* أيقونات التواصل جنب بعض (بدون أسماء)، وأقسام إضافية بنفس الشكل */
+.cct.ionly{display:flex;flex-wrap:wrap;gap:10px}
+.cct.ionly .ci{width:44px;height:44px}
+.cct.ionly a:hover span:not(.ci){text-decoration:none}
+.cct bdi{overflow-wrap:anywhere}
+
+/* القائمة: الحساب والشعار في سطر واحد */
+.drow{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%}
+.drow .dmark{margin:0;align-self:center}
 </style>
 </head>
 <body class="loading" data-page="services">
 <div id="site"></div>
 <noscript><div class="wrap" style="padding:40px 0"><h1>الخدمات</h1><p>حملات مسوقين، معارض الكتاب، أمسيات ولقاءات، بوسترات ومقاطع. <a href="request.html">اطلب خدمة</a></p></div></noscript>
-<script src="config.js?v=202611291624"></script>
-<script src="js/appcheck.js?v=202611291624"></script>
-<script src="js/content.js?v=202611291624"></script>
-<script src="js/visit.js?v=202611291624"></script>
-<script src="js/track.js?v=202611291624"></script>
-<script src="js/home.js?v=202611291624"></script>
+<script src="config.js?v=202611291712"></script>
+<script src="js/appcheck.js?v=202611291712"></script>
+<script src="js/content.js?v=202611291712"></script>
+<script src="js/visit.js?v=202611291712"></script>
+<script src="js/track.js?v=202611291712"></script>
+<script src="js/home.js?v=202611291712"></script>
 </body>
 </html>

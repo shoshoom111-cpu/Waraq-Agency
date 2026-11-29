@@ -671,7 +671,12 @@ TYPES.join.fields.push(S("teaser", "نص الزر اللي يفتح صفحة ا�
 const BRAND = [S("name", "اسم الوكالة", "text", { title: true }), S("tagline", "الوصف القصير"), S("cta", "زر «اطلب خدمة» في الأعلى"), S("whatsapp", "رقم الواتساب", "text", { hint: "بالصيغة الدولية مثل 9665XXXXXXXX. فاضي = أزرار الواتساب مخفية", ltr: true }),
   S("email", "البريد للتواصل", "text", { ltr: true, hint: "يطلع أسفل الموقع. فاضي = ما يطلع" }), S("handle", "اسم الحساب", "text", { ltr: true }), S("domain", "الدومين", "text", { ltr: true }), S("year", "سنة الحقوق"),
   L("socials", "الحسابات", [S("name", "المنصة", "text", { title: true }), S("url", "الرابط", "text", { ltr: true })], { name: "منصة", url: "https://" }, "name"),
-  L("links", "أزرار في الشريط العلوي", [S("text", "نص الزر", "text", { title: true }), S("url", "الرابط", "text", { ltr: true, hint: "رابط كامل يبدأ بـ https:// أو اسم صفحة" })], { text: "زر جديد", url: "https://" }, "text")];
+  L("links", "أزرار في الشريط العلوي", [S("text", "نص الزر", "text", { title: true }), S("url", "الرابط", "text", { ltr: true, hint: "رابط كامل يبدأ بـ https:// أو اسم صفحة" })], { text: "زر جديد", url: "https://" }, "text"),
+  S("contactTitle", "عنوان «تواصل معنا» أسفل الموقع", "text", { hint: "فاضي = «تواصل معنا»" }),
+  S("footNames", "أسفل الموقع: إظهار الأسماء جنب الأيقونات (بدونه: أيقونات بس جنب بعض)", "bool"),
+  L("footBlocks", "أقسام إضافية أسفل الموقع (زي «تواصل معنا»)", [S("title", "عنوان القسم", "text", { title: true }),
+    L("items", "الروابط", [S("name", "الاسم", "text", { title: true, hint: "يطلع لما تفعّلين إظهار الأسماء" }), S("url", "الرابط", "text", { ltr: true, hint: "https://… أو mailto:بريد" })], { name: "", url: "https://" }, "name")],
+    { title: "قسم جديد", items: [] }, "title")];
 const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"), S("description", "وصف الصفحة في نتائج البحث", "area")];
 
 const FTYPES = [["text","نص قصير"],["textarea","نص طويل"],["tel","جوال"],["email","بريد"],["url","رابط"],["radio","اختيار واحد"],["checks","اختيار متعدد"],["select","قائمة منسدلة"],["number","رقم"],["date","تاريخ"],["svclist","خدمات يضيفها العميل (+ أضف خدمة)"]];
