@@ -170,7 +170,7 @@ function teaser(s,i){
   if(s.type==="join")return '<div class="wrap" data-sec="'+i+'"><section id="'+id+'" class="tz"><div class="band jband"><div><h2><span>'+esc(d.title)+'</span></h2>'+(d.sub?'<p>'+esc(d.sub)+'</p>':'')+'</div>'+
     '<a class="btn" href="'+href+'">'+esc(d.teaser||"قدّم على الانضمام")+ARROW+'</a></div></section></div>';
   var body="";
-  if(s.type==="services")body='<ol class="tz-toc">'+vis(d.items).slice(0,8).map(function(it,k){return '<li><a href="'+href+'"><span>'+esc(it.title)+'</span><i></i><b>'+(k+1)+'</b></a></li>'}).join("")+'</ol>';
+  if(s.type==="services")body='<ol class="tz-toc">'+vis(d.items).slice(0,8).map(function(it,k){return '<li><a href="'+href+'"><span>'+esc(it.title)+'</span>'+ARROW+'</a></li>'}).join("")+'</ol>';
   if(s.type==="campaigns"){
     var all=vis(d.a).map(function(c){return [c,0]}).concat(vis(d.b).map(function(c){return [c,1]}));
     body='<div class="strip">'+all.slice(0,8).map(function(x){var c=x[0];return '<a class="'+(c.star?"star":"")+'" href="'+href+(x[1]?"#pub":"")+'">'+(c.label?'<span class="lbl">'+esc(c.label)+'</span>':'')+'<h3>'+esc(c.title)+'</h3>'+(c.text?'<p>'+esc(c.text)+'</p>':'')+'<span class="go">التفاصيل'+ARROW+'</span></a>'}).join("")+'</div>';
@@ -234,7 +234,7 @@ function render(content){
     '<a class="btn" href="request.html">'+cta+'</a></nav></header></div></div>'+
     '<div class="drawer" id="drawer" hidden><div class="dsheet" role="dialog" aria-modal="true" aria-labelledby="dr-h">'+
       '<div class="dtop"><h2 id="dr-h">الفهرس</h2><button type="button" class="dclose" aria-label="إغلاق القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
-      '<ol class="toc">'+items.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span><i></i><b>'+(k+1)+'</b></a></li>'}).join("")+'</ol>'+
+      '<ol class="toc">'+items.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span>'+ARROW+'</a></li>'}).join("")+'</ol>'+
       '<div class="dacts"><a class="btn" href="request.html">'+cta+'</a><button type="button" class="btn line" data-trk>تتبّع طلبك</button></div>'+
       '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socials()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span></div>'+
     '</div></div>'+
