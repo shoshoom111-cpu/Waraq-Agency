@@ -64,7 +64,7 @@
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
     setTimeout(function () { $("trk-q").focus(); }, 30);
   }
-  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#trk-open")) open(); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#trk-open,[data-trk]")) open(); });
   // رابط مباشر: index.html?track=K7M2QX
   var q = new URLSearchParams(location.search).get("track");
   if (q) window.addEventListener("load", function () { open(); $("trk-q").value = clean(q); lookup(q); });

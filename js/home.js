@@ -5,7 +5,8 @@
 var CFG=window.WARAQ||{}, FB=CFG.firebase||{};
 var PREVIEW=/[?&]preview=1/.test(location.search);
 /* نفس الملف يرسم الصفحة الأساسية وصفحة «من نحن» (body data-page="about") */
-var PAGE=document.body.getAttribute("data-page")==="about"?"about":"home";
+var PG=document.body.getAttribute("data-page")||"home";   // home | about | services | campaigns | join
+var PAGE=PG==="about"?"about":"home";   // أي محتوى تقرأ الصفحة
 var AB=null, HB=null;   // محتوى «من نحن» (لرابطها في الشريط) ومحتوى الصفحة الأساسية (لشعار صفحة «من نحن»)
 function compose(h,a){return {brand:h.brand,seo:a.seo||{},sections:a.sections||[]}}
 function aboutLink(){return AB&&String(AB.menu||"").trim()?'<a href="about.html"'+(PAGE==="about"?' aria-current="page"':'')+'>'+esc(AB.menu)+'</a>':""}
@@ -24,8 +25,8 @@ function wa(text){return "https://wa.me/"+WA+"?text="+encodeURIComponent(text)}
 function reqLink(q){var p=new URLSearchParams();Object.keys(q).forEach(function(k){if(q[k])p.set(k,q[k])});var s=p.toString();return "request.html"+(s?"?"+s:"")}
 function safeUrl(u){u=String(u||"").trim();return /^(https?:|mailto:|tel:|#|\/|[\w.\-]+\.html)/i.test(u)?u:"#"}
 function socials(){return '<span class="soc">'+vis(C.brand.socials).filter(function(s){return s.url}).map(function(s){return '<a href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener">'+esc(s.name)+'</a>'}).join("")+'</span>'}
-function head(n,d){return '<div class="head"><h2>'+esc(d.title)+'</h2>'+(d.sub?'<p>'+esc(d.sub)+'</p>':'')+'</div>'}
-function anchor(s){return s.type==="request"?"request.html":"#"+s.id}
+function head(n,d){return NOHEAD?'':'<div class="head"><h2>'+esc(d.title)+'</h2>'+(d.sub?'<p>'+esc(d.sub)+'</p>':'')+'</div>'}
+function anchor(s){return s.type==="request"?"request.html":SUBPAGE[s.type]||((PG==="home"?"":"index.html")+"#"+s.id)}
 
 /* ---------- sections ---------- */
 var R={
@@ -156,6 +157,61 @@ function loadWorks(){
       .then(function(d){var s=d&&d.fields&&d.fields.data&&d.fields.data.stringValue;if(s&&/^data:image\/(jpeg|png|webp);base64,/.test(s)){WCACHE[id]=s;im.src=s}else noImg(im)}).catch(function(){noImg(im)});
   });
 }
+/* ---------- secondary pages: الخدمات، الحملات، الانضمام ----------
+   محتواها من الصفحة الأساسية نفسها (نفس القسم)، والصفحة الأساسية تعرض منها مختصر يودّي لصفحتها. */
+var SUBPAGE={services:"services.html",campaigns:"campaigns.html",join:"join.html"};
+var SUB=SUBPAGE[PG]?PG:"";
+var NOHEAD=false;
+var ARROW='<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
+function joinDefaults(){var j=WaraqContent.defaults("home").sections.filter(function(s){return s.type==="join"})[0];return j?j.data:{}}
+/* الصفحة الأساسية: مختصر القسم ورابط صفحته */
+function teaser(s,i){
+  var d=s.data, href=SUBPAGE[s.type], id=esc(s.id);
+  if(s.type==="join")return '<div class="wrap" data-sec="'+i+'"><section id="'+id+'" class="tz"><div class="band jband"><div><h2><span>'+esc(d.title)+'</span></h2>'+(d.sub?'<p>'+esc(d.sub)+'</p>':'')+'</div>'+
+    '<a class="btn" href="'+href+'">'+esc(d.teaser||"قدّم على الانضمام")+ARROW+'</a></div></section></div>';
+  var body="";
+  if(s.type==="services")body='<ol class="tz-toc">'+vis(d.items).slice(0,8).map(function(it,k){return '<li><a href="'+href+'"><span>'+esc(it.title)+'</span><i></i><b>'+(k+1)+'</b></a></li>'}).join("")+'</ol>';
+  if(s.type==="campaigns"){
+    var all=vis(d.a).map(function(c){return [c,0]}).concat(vis(d.b).map(function(c){return [c,1]}));
+    body='<div class="strip">'+all.slice(0,8).map(function(x){var c=x[0];return '<a class="'+(c.star?"star":"")+'" href="'+href+(x[1]?"#pub":"")+'">'+(c.label?'<span class="lbl">'+esc(c.label)+'</span>':'')+'<h3>'+esc(c.title)+'</h3>'+(c.text?'<p>'+esc(c.text)+'</p>':'')+'<span class="go">التفاصيل'+ARROW+'</span></a>'}).join("")+'</div>';
+  }
+  var btn=d.teaser||(s.type==="services"?"كل الخدمات وتفاصيلها":"كل الحملات الجاهزة");
+  return '<div class="wrap" data-sec="'+i+'"><section id="'+id+'" class="tz">'+head(0,d)+body+'<div class="tz-more"><a class="btn line" href="'+href+'">'+esc(btn)+ARROW+'</a></div></section></div>';
+}
+/* رأس الصفحة الثانوية */
+function pageHead(d,extra){
+  return '<div class="wrap"><header class="phead"><nav class="crumb" aria-label="مسار الصفحة"><a href="index.html">الرئيسية</a><span aria-hidden="true">/</span><span aria-current="page">'+esc(d.title)+'</span></nav>'+
+    '<h1>'+esc(d.title)+'</h1>'+(d.sub?'<p class="lead">'+esc(d.sub)+'</p>':'')+(extra||"")+'</header></div>';
+}
+function subMain(s,i,ctx){
+  var d=s.data, out="";
+  NOHEAD=true;
+  try{
+    if(SUB==="join"){
+      var J=joinDefaults(), perks=vis(d.perks===undefined?J.perks:d.perks), steps=vis(d.steps===undefined?J.steps:d.steps);
+      out=pageHead(d,(perks.length?'<div class="why perks" style="--n:'+Math.max(1,Math.min(4,perks.length))+'">'+perks.map(function(p){return '<div><h3>'+esc(p.title)+'</h3><p>'+esc(p.text)+'</p></div>'}).join("")+'</div>':'')+
+        '<a class="btn jgo" href="#'+esc(s.id)+'">'+esc(d.teaser||"قدّم على الانضمام")+'</a>')+
+        (steps.length?'<div class="wrap"><section class="jsteps"><h2 class="jh">'+esc(d.stepsTitle||"كيف تنضم؟")+'</h2><ol class="steps" style="--n:'+Math.max(1,Math.min(6,steps.length))+'">'+steps.map(function(p){return '<li><h3>'+esc(p.title)+'</h3><p>'+esc(p.text)+'</p></li>'}).join("")+'</ol></section></div>':'');
+      NOHEAD=false;
+      var form={id:s.id,type:"join",data:Object.assign({},d,{title:d.formTitle||"قدّم طلب الانضمام",sub:""})};
+      out+=R.join(form,i,ctx);
+    }else{
+      out=pageHead(d)+R[SUB](s,i,ctx)+
+        '<div class="wrap"><section class="endcta"><div class="band"><div><h2><span>جاهز تبدأ؟</span></h2><p>أرسل طلبك، ونتواصل معك.</p></div><a class="btn" href="request.html">'+esc(C.brand.cta||"اطلب خدمة")+ARROW+'</a></div></section></div>';
+    }
+  }finally{NOHEAD=false}
+  return out;
+}
+
+/* ---------- القائمة: على الجوال تنفتح كصفحة فهرس ---------- */
+function navItems(src){
+  var out=[];
+  if(PG!=="home")out.push({href:"index.html",text:"الرئيسية"});
+  src.forEach(function(s){out.push({href:anchor(s),text:s.nav,cur:!!SUBPAGE[s.type]&&PG===s.type})});
+  if(AB&&String(AB.menu||"").trim())out.push({href:"about.html",text:AB.menu,cur:PG==="about"});
+  return out;
+}
+function linkA(l,cls){var ext=/^https?:/i.test(l.url);return '<a class="'+cls+'" href="'+esc(safeUrl(l.url))+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(l.text)+'</a>'}
 function render(content){
   C=content;
   WA=String(C.brand.whatsapp||CFG.whatsapp||"").replace(/\D/g,""); hasWA=/^\d{8,15}$/.test(WA);
@@ -163,26 +219,76 @@ function render(content){
   var folio={}, n=0;
   secs.forEach(function(s){if(s.type!=="hero"&&s.type!=="band")folio[s.id]=++n});
   var ctx={secs:secs,folio:folio};
-  var navs=secs.filter(function(s){return s.nav});
-  var reqSec=secs.filter(function(s){return s.type==="request"})[0];
+  var navSrc=(PAGE==="about"?((HB&&HB.sections)||[]):C.sections).filter(function(s){return !s.hidden&&R[s.type]&&s.nav});
+  var items=navItems(navSrc), links=vis(C.brand.links).filter(function(l){return l.text&&l.url}), cta=esc(C.brand.cta||"اطلب خدمة");
+  var main;
+  if(SUB){var me=secs.filter(function(s){return s.type===SUB})[0];
+    main=me?subMain(me,C.sections.indexOf(me),ctx):pageHead({title:"الصفحة غير متاحة الآن",sub:""},'<p style="margin-top:18px"><a class="btn" href="index.html">الرجوع للرئيسية</a></p>');}
+  else main=C.sections.map(function(s,i){return s.hidden||!R[s.type]?"":(PG==="home"&&SUBPAGE[s.type]?teaser(s,i):R[s.type](s,i,ctx))}).join("");
   var html='<a class="skip" href="request.html">انتقل إلى طلب الخدمة</a>'+
-    '<div class="top" data-sec="brand"><div class="wrap"><header class="mast"><a class="brand" href="'+(PAGE==="about"?"index.html":"#top")+'"><img class="logo" src="img/wordmark-blue.png" alt="'+esc(C.brand.name)+'" width="56" height="46"><span>'+esc(C.brand.tagline)+'</span></a>'+
-    '<span class="beta">إصدار تجريبي</span><button type="button" class="trk-btn" id="trk-open">تتبّع طلبك</button><nav aria-label="أقسام الصفحة">'+
-    vis(C.brand.links).filter(function(l){return l.text&&l.url}).map(function(l){var ext=/^https?:/i.test(l.url);return '<a class="xl" href="'+esc(safeUrl(l.url))+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(l.text)+'</a>'}).join("")+
-    (PAGE==="about"?'<a href="index.html">الرئيسية</a>':'')+
-    navs.map(function(s){return '<a href="'+anchor(s)+'">'+esc(s.nav)+'</a>'}).join("")+aboutLink()+
-    '<a class="btn" href="request.html">'+esc(C.brand.cta)+'</a></nav></header></div></div>'+
-    '<main id="top">'+C.sections.map(function(s,i){return s.hidden||!R[s.type]?"":R[s.type](s,i,ctx)}).join("")+'</main>'+
+    '<div class="top" data-sec="brand"><div class="wrap"><header class="mast"><a class="brand" href="'+(PG==="home"?"#top":"index.html")+'"><img class="logo" src="img/wordmark-blue.png" alt="'+esc(C.brand.name)+'" width="56" height="46"><span>'+esc(C.brand.tagline)+'</span></a>'+
+    '<span class="beta">إصدار تجريبي</span><span class="mright"><button type="button" class="trk-btn" id="trk-open">تتبّع طلبك</button><a class="btn mcta" href="request.html">'+cta+'</a>'+
+    '<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="فتح القائمة"><span></span><span></span><span></span></button></span>'+
+    '<nav aria-label="أقسام الموقع">'+links.map(function(l){return linkA(l,"xl")}).join("")+
+    items.map(function(it){return '<a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'>'+esc(it.text)+'</a>'}).join("")+
+    '<a class="btn" href="request.html">'+cta+'</a></nav></header></div></div>'+
+    '<div class="drawer" id="drawer" hidden><div class="dsheet" role="dialog" aria-modal="true" aria-labelledby="dr-h">'+
+      '<div class="dtop"><h2 id="dr-h">الفهرس</h2><button type="button" class="dclose" aria-label="إغلاق القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+      '<ol class="toc">'+items.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span><i></i><b>'+(k+1)+'</b></a></li>'}).join("")+'</ol>'+
+      '<div class="dacts"><a class="btn" href="request.html">'+cta+'</a><button type="button" class="btn line" data-trk>تتبّع طلبك</button></div>'+
+      '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socials()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span></div>'+
+    '</div></div>'+
+    '<main id="top"'+(SUB?' class="sp sp-'+SUB+'"':'')+'>'+main+'</main>'+
     '<div class="wrap" data-sec="brand"><footer><img src="img/mark-64.png" alt="" width="40" height="40" style="display:block"><b>'+esc(C.brand.name)+'</b><span>'+esc(C.brand.tagline)+'</span>'+socials()+
     (C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+(C.brand.domain?'<span class="handle">'+esc(C.brand.domain)+'</span>':'')+
     (C.brand.year?'<span>© '+esc(C.brand.year)+'</span>':'')+'</footer></div>';
   var y=window.scrollY;
+  document.documentElement.classList.remove("dopen");
   $("site").innerHTML=html;
   if(PREVIEW)window.scrollTo(0,y);
-  if(C.seo){if(C.seo.title)document.title=C.seo.title;var md=document.querySelector('meta[name=description]');if(md&&C.seo.description)md.setAttribute("content",C.seo.description)}
+  if(C.seo&&!SUB){if(C.seo.title)document.title=C.seo.title;var md=document.querySelector('meta[name=description]');if(md&&C.seo.description)md.setAttribute("content",C.seo.description)}
   document.body.classList.remove("loading");
-  watchNav(); loadWorks();
+  watchNav(); loadWorks(); reveal();
+  if(SUB==="campaigns"&&location.hash==="#pub"){var pb=document.querySelector('.aud [data-tab="b"]');if(pb)setTab(pb.parentNode,pb)}
   if(!PREVIEW&&location.hash&&!render.jumped){render.jumped=true;var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
+}
+
+/* ---------- drawer ---------- */
+var REDUCE=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+function drawer(open,refocus){
+  var d=$("drawer"), b=document.querySelector(".burger"), R2=document.documentElement; if(!d)return;
+  if(open){d.hidden=false;void d.offsetWidth;R2.classList.add("dopen");if(b)b.setAttribute("aria-expanded","true");var f=d.querySelector(".dclose");if(f)f.focus({preventScroll:true});return}
+  if(!R2.classList.contains("dopen"))return;
+  R2.classList.remove("dopen");if(b)b.setAttribute("aria-expanded","false");
+  setTimeout(function(){if(!R2.classList.contains("dopen"))d.hidden=true},REDUCE?0:420);
+  if(refocus&&b)b.focus({preventScroll:true});
+}
+document.addEventListener("click",function(e){
+  if(!e.target.closest)return;
+  if(e.target.closest(".burger")){drawer(true);return}
+  if(e.target.closest(".dclose")||e.target.id==="drawer"){drawer(false,true);return}
+  if(e.target.closest(".drawer a,.drawer [data-trk]"))drawer(false,false);
+});
+document.addEventListener("keydown",function(e){
+  if(!document.documentElement.classList.contains("dopen"))return;
+  if(e.key==="Escape"){drawer(false,true);return}
+  if(e.key==="Tab"){var f=$("drawer").querySelectorAll("a,button"),a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
+});
+addEventListener("resize",function(){if(innerWidth>760)drawer(false,false)});
+
+/* ---------- الحركة: كل قسم يدخل، والقلم يمرّ على عنوانه ---------- */
+if(!REDUCE&&!PREVIEW&&"IntersectionObserver" in window)document.documentElement.classList.add("anim");
+var RV_SEL=".card,.tz-toc li,.strip a,.why>div,.steps li,.faq details,.work,.quotes figure";
+var ro=null;
+function reveal(){
+  if(!document.documentElement.classList.contains("anim"))return;
+  if(ro)ro.disconnect();
+  ro=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add("in");ro.unobserve(e.target)}})},{rootMargin:"0px 0px -10% 0px"});
+  each(document.querySelectorAll("main section,.phead"),function(s){
+    each(s.querySelectorAll(RV_SEL),function(el,k){el.style.setProperty("--k",Math.min(k,7))});
+    ro.observe(s);
+  });
 }
 
 /* ---------- tabs (event delegation so it survives re-rendering) ---------- */
@@ -300,7 +406,7 @@ if(PREVIEW){
     if(e.origin!==location.origin)return;
     var m=e.data||{};
     if(m.type==="waraq-content"&&m.id===PAGE){if(m.request&&m.request.parts)whoOpts=reqWho(m.request);
-      if(PAGE==="about"){AB=m.content;render(compose(m.home||WaraqContent.defaults("home"),m.content))}else{if(m.about)AB=m.about;render(m.content)}mark(m.focus)}
+      if(PAGE==="about"){AB=m.content;HB=m.home||WaraqContent.defaults("home");render(compose(HB,m.content))}else{if(m.about)AB=m.about;render(m.content)}mark(m.focus)}
     if(m.type==="waraq-focus")mark(m.sec,true);
   });
   document.addEventListener("click",function(e){

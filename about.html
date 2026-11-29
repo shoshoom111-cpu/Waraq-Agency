@@ -365,16 +365,125 @@ dialog.trk::backdrop{background:rgba(22,34,58,.45)}
 .work p{margin:0;color:var(--muted);font-size:.95rem}
 .work .wlink{margin-top:auto;padding-top:6px;font-family:var(--display);font-weight:700;font-size:.9rem;color:var(--brand,#0F30B3);text-decoration:none}
 .work .wlink:hover{text-decoration:underline}
+
+/* ===== صفحات ثانوية + مختصراتها في الرئيسية + قائمة الجوال + الحركة ===== */
+.arr{width:1.05em;height:1.05em;fill:none;stroke:currentColor;stroke-width:2.2;flex-shrink:0;transition:translate .25s var(--ease)}
+a:hover>.arr,a:hover .go .arr{translate:-3px 0}
+.mright{justify-self:end;display:flex;align-items:center;gap:8px}
+.mast .mcta,.burger{display:none}
+.dopen .sup-btn{display:none!important}
+
+/* مختصر الخدمات: سطر فهرس لكل خدمة */
+.tz-toc{list-style:none;margin:0;padding:0;border-top:2px solid var(--ink)}
+.tz-toc a{display:flex;align-items:baseline;gap:12px;padding:15px 0;border-bottom:1px solid var(--rule);text-decoration:none;font-family:var(--display);font-weight:700;font-size:1.12rem}
+.tz-toc a span{background:linear-gradient(var(--mark),var(--mark)) no-repeat right bottom .1em/0 .42em;transition:background-size .3s var(--ease)}
+.tz-toc a:hover span{background-size:100% .42em}
+.tz-toc a i{flex:1;border-bottom:2px dotted var(--rule);transform:translateY(-.3em)}
+.tz-toc a b{font-size:.9rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tz-more{display:flex;margin-top:24px}
+/* مختصر الحملات: شريط بطاقات يتسحّب بالإصبع على الجوال */
+.strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.strip a{position:relative;background:var(--sheet);border:1.5px solid var(--rule);padding:22px 20px 18px;text-decoration:none;display:flex;flex-direction:column;gap:6px;min-height:170px;transition:border-color .2s,box-shadow .3s var(--ease),transform .3s var(--ease)}
+.strip a:hover{border-color:var(--ink);box-shadow:var(--lift);transform:translateY(-3px)}
+.strip a.star{border:2px solid var(--ink);background:linear-gradient(var(--mark),var(--mark)) top/100% 6px no-repeat,var(--sheet)}
+.strip .lbl{font-family:var(--display);font-size:.78rem;font-weight:700;color:var(--muted)}
+.strip h3{font-size:1.18rem;font-weight:800}
+.strip p{font-size:.95rem;color:var(--muted);line-height:1.65}
+.strip .go{margin-top:auto;padding-top:8px;display:inline-flex;align-items:center;gap:6px;font-family:var(--display);font-weight:700;font-size:.88rem;color:var(--brand,#0F30B3)}
+.strip a:nth-child(n+5){display:none}
+.jband h2{margin-bottom:6px}
+
+/* رأس الصفحة الثانوية */
+.phead{padding:44px 0 34px;border-bottom:2px solid var(--ink)}
+.crumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-family:var(--display);font-size:.85rem;color:var(--muted);margin-bottom:16px}
+.crumb a{text-decoration:none}.crumb a:hover{color:var(--ink);text-decoration:underline}
+.crumb [aria-current]{color:var(--ink)}
+.phead h1{font-size:clamp(2.1rem,5.4vw,3.5rem)}
+.phead h1::after{content:"";display:block;width:2.4em;height:.2em;background:var(--mark);margin-top:10px}
+.phead .lead{margin:16px 0 0;max-width:36em}
+.sp section:first-child{border-top:0}
+.sp .endcta{border-top:0;padding-top:20px}
+.perks{margin-top:30px}
+.jgo{margin-top:28px}
+.jsteps{border-top:0}
+.jh{font-size:clamp(1.5rem,3.4vw,2rem);font-weight:800;margin-bottom:30px}
+
+/* الحركة: القلم يمرّ على عنوان كل قسم لما يوصله القارئ، والعناصر تطلع ورا بعض */
+.anim main section .head h2,.anim .jh{background:linear-gradient(var(--mark),var(--mark)) no-repeat right bottom .1em/0 .36em;transition:background-size .9s .12s var(--ease)}
+.anim main section.in .head h2,.anim .in .jh,.anim .jsteps.in .jh{background-size:100% .36em}
+.anim main section :is(.card,.tz-toc li,.strip a,.why>div,.steps li,.faq details,.work,.quotes figure),
+.anim .phead :is(.why>div){opacity:0;translate:0 16px;transition:opacity .6s var(--ease),translate .75s var(--ease);transition-delay:calc(var(--k,0)*70ms + 80ms)}
+.anim main section.in :is(.card,.tz-toc li,.strip a,.why>div,.steps li,.faq details,.work,.quotes figure),
+.anim .phead.in :is(.why>div){opacity:1;translate:none}
+.anim .phead h1,.anim .phead .lead,.anim .crumb{animation:rise .8s var(--ease) both}
+.anim .phead .lead{animation-delay:.08s}
+@keyframes rise{from{opacity:0;translate:0 14px}to{opacity:1;translate:none}}
+
+/* قائمة الجوال: صفحة فهرس تنفتح من جهة الكعب (يمين) */
+.drawer{position:fixed;inset:0;z-index:60;background:rgba(22,34,58,0);transition:background-color .4s var(--ease)}
+.dopen .drawer{background:rgba(22,34,58,.45)}
+html.dopen{overflow:hidden}
+.dsheet{position:absolute;top:0;bottom:0;right:0;width:min(400px,88vw);background:var(--sheet);display:flex;flex-direction:column;gap:20px;
+  padding:calc(16px + env(safe-area-inset-top)) 24px calc(22px + env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;
+  box-shadow:-28px 0 56px -26px rgba(22,34,58,.5);clip-path:inset(0 0 0 100%);transition:clip-path .5s var(--ease)}
+.dopen .dsheet{clip-path:inset(0)}
+.dtop{display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:2px solid var(--ink)}
+.dtop h2{font-size:1.35rem;font-weight:800}
+.dclose{width:44px;height:44px;display:grid;place-content:center;border:1.5px solid var(--ink);background:none;color:var(--ink);cursor:pointer;transition:background-color .2s}
+.dclose:hover{background:var(--mark)}
+.dclose svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2}
+.dsheet .toc a{font-family:var(--display);font-weight:700;font-size:1.12rem;padding:11px 0}
+.dsheet .toc a[aria-current] span{background-size:100% .42em}
+.dsheet .toc li{opacity:0;translate:14px 0;transition:opacity .45s var(--ease),translate .55s var(--ease);transition-delay:calc(.14s + var(--k,0)*45ms)}
+.dopen .dsheet .toc li{opacity:1;translate:none}
+.dacts{display:grid;gap:10px}
+.dacts .btn{justify-content:center;padding:12px 18px;font-size:1rem}
+.dfoot{margin-top:auto;display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding-top:16px;border-top:1px solid var(--rule);color:var(--muted)}
+.dlinks{display:flex;flex-wrap:wrap;gap:8px}
+.dlinks .xl{font-family:var(--display);font-weight:700;font-size:.88rem;border:1.5px solid var(--ink);padding:4px 12px;text-decoration:none}
+.dfoot .beta{justify-self:auto}
+
+@media (max-width:760px){
+  .mast{grid-template-columns:auto 1fr;padding:10px 0;border-bottom:2px solid var(--ink)}
+  .mast nav,.mast .beta,.mast .trk-btn{display:none}
+  .mast .mcta{display:inline-flex;padding:8px 14px;font-size:.86rem}
+  .burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:44px;height:44px;border:1.5px solid var(--ink);background:var(--sheet);cursor:pointer;padding:0}
+  .burger span{display:block;width:20px;height:2px;background:var(--ink)}
+  .burger span:nth-child(2){width:14px;align-self:center;translate:3px 0}
+  .brand .logo{height:40px}
+  .brand span{display:none}
+  [id]{scroll-margin-top:76px}
+  .hero{padding:34px 0 46px}
+  .lead{font-size:1.06rem;margin:16px 0 22px}
+  section{padding:50px 0}
+  .head{margin-bottom:22px}
+  .aud{display:flex}.aud button{flex:1;padding:10px 12px}
+  .band{flex-direction:column;align-items:stretch;padding:26px 22px}
+  .band .btn,.card .btn,.tz-more .btn{justify-content:center;align-self:stretch}
+  .tz-more .btn{flex:1}
+  .strip{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-20px;padding:4px 20px 16px;scroll-padding-inline:20px;scrollbar-width:none;gap:12px}
+  .strip::-webkit-scrollbar{display:none}
+  .strip a{flex:0 0 78%;scroll-snap-align:start;min-height:180px}
+  .strip a:nth-child(n+5){display:flex}
+  .phead{padding:30px 0 28px}
+  .perks{grid-template-columns:1fr}
+  .jgo{display:flex;justify-content:center}
+}
+@media (min-width:761px) and (max-width:1000px){.strip{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){
+  .dsheet{clip-path:none}.dsheet .toc li{opacity:1;translate:none}
+  .anim main section *,.anim .phead *{opacity:1!important;translate:none!important;animation:none!important}
+}
 </style>
 </head>
 <body class="loading" data-page="about">
 <div id="site"></div>
 <noscript><div class="wrap" style="padding:40px 0"><h1>من نحن</h1><p>وكالة رحلة ورق للدعاية والإعلان: تسويق متخصص للكتب، للمؤلفين ودور النشر. <a href="request.html">اطلب خدمة</a></p></div></noscript>
-<script src="config.js?v=202611291432"></script>
-<script src="js/appcheck.js?v=202611291432"></script>
-<script src="js/content.js?v=202611291432"></script>
-<script src="js/visit.js?v=202611291432"></script>
-<script src="js/track.js?v=202611291432"></script>
-<script src="js/home.js?v=202611291432"></script>
+<script src="config.js?v=202611291500"></script>
+<script src="js/appcheck.js?v=202611291500"></script>
+<script src="js/content.js?v=202611291500"></script>
+<script src="js/visit.js?v=202611291500"></script>
+<script src="js/track.js?v=202611291500"></script>
+<script src="js/home.js?v=202611291500"></script>
 </body>
 </html>

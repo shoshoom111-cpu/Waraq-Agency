@@ -41,7 +41,7 @@
   function rid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 12); }
 
   /* زيارة الصفحة */
-  var page = /request/.test(location.pathname) ? "request" : /privacy/.test(location.pathname) ? "privacy" : /about/.test(location.pathname) ? "about" : "home";
+  var page = /request/.test(location.pathname) ? "request" : /privacy/.test(location.pathname) ? "privacy" : /about/.test(location.pathname) ? "about" : /services/.test(location.pathname) ? "services" : /campaigns/.test(location.pathname) ? "campaigns" : /join/.test(location.pathname) ? "join" : "home";
   if (ok && !bot && !staff) {
     var seen = "waraq-seen:" + page, fresh = true;
     try { fresh = !sessionStorage.getItem(seen); sessionStorage.setItem(seen, "1"); } catch (e) {}

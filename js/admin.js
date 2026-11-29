@@ -317,7 +317,7 @@ function renderMsgs() {
   $("empty").hidden = true;
   $("list").innerHTML = all.map(m => {
     const open = openId === m.id, n = waNum(m.contact), mail = /@/.test(m.contact || "");
-    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن" })[m.page] || m.page || "")}</dd></dl>
+    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق" })[m.page] || m.page || "")}</dd></dl>
       <p style="white-space:pre-wrap;margin:10px 0 14px;line-height:1.9">${esc(m.msg || "")}</p>
       <div class="acts">${!mail && n.length >= 10 ? `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(m.name || "")}" data-wam="${esc("أهلًا " + (m.name || "") + "، معك " + agency() + ". بخصوص رسالتك: ")}">رد بالواتساب</button>` : ""}${mail ? `<a class="btn sm" href="mailto:${esc(m.contact)}?subject=${encodeURIComponent("رد من " + agency())}">رد بالبريد</a>` : ""}
       ${m.state === "new" ? `<button class="btn line sm" type="button" data-mdone="${esc(m.id)}">تم الرد</button>` : `<button class="btn line sm" type="button" data-mnew="${esc(m.id)}">رجّعها جديدة</button>`}
@@ -354,7 +354,7 @@ function renderVisits() {
     <div class="vgrid">
       <div class="vcard"><h3>من وين جوا</h3>${bars(count(firsts, v => srcName(v.src)), x => x)}</div>
       <div class="vcard"><h3>الأجهزة</h3>${bars(count(firsts, v => v.device === "mobile" ? "جوال" : "كمبيوتر"), x => x)}</div>
-      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن" })[v.page] || v.page), x => x)}</div>
+      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق" })[v.page] || v.page), x => x)}</div>
     </div></li>`;
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => selectTab(b)));
@@ -545,6 +545,8 @@ function loadContent(id) {
 function prep(id, json) {
   const D = JSON.parse(json);
   if (id === "home" || id === "about") (D.sections || []).forEach(s => { if (s && s.type === "join") s.data.fields = WC.joinFields(s.data); });
+  // صفحة الانضمام: المميزات والخطوات تطلع في المحرر بنصها الحالي بدل ما تكون فاضية
+  if (id === "home") { const JD = WC.defaults("home").sections.find(s => s.type === "join").data; (D.sections || []).forEach(s => { if (s && s.type === "join") ["perks", "steps", "teaser", "formTitle", "stepsTitle"].forEach(k => { if (s.data[k] === undefined) s.data[k] = WC.clone(JD[k]); }); }); }
   // نصوص جديدة ما انحفظت قبل (مثل «التالي» و«غيّر الحملة»): تطلع في المحرر بنصها الحالي بدل ما تكون فاضية
   if (id === "request") { const DF = WC.defaults("request"); Object.keys(DF).forEach(k => { if (typeof DF[k] === "string" && D[k] == null) D[k] = DF[k]; }); }
   if (id === "request") { WC.normRequest(D); reqFields(D).forEach(f => { if (Array.isArray(f.options)) f.options.forEach((o, i) => { if (o && !o.id) o.id = "o" + i; }); }); }
@@ -660,6 +662,12 @@ const TYPES = {
 const CARD = [S("label", "الوسم الصغير"), S("title", "اسم الحملة", "text", { title: true }), S("text", "الوصف"), S("items", "المميزات", "area", { hint: "كل سطر ميزة" }), S("pick", "تنختار في صفحة الطلب «وش تحتاج؟»", "ref", { src: "picks" }), S("star", "تمييزها (الأكثر طلبًا)", "bool")];
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "a")] = L("a", "حملات التبويب الأول", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "b")] = L("b", "حملات التبويب الثاني", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
+/* الخدمات والحملات والانضمام صار لها صفحات، والرئيسية تعرض مختصرها وزر يفتح صفحتها */
+const TEASER = S("teaser", "نص الزر اللي يفتح صفحتها من الرئيسية");
+TYPES.services.fields.push(TEASER); TYPES.campaigns.fields.push(TEASER);
+TYPES.join.fields.push(S("teaser", "نص الزر اللي يفتح صفحة الانضمام"), S("formTitle", "عنوان النموذج في صفحة الانضمام"),
+  L("perks", "مميزات الانضمام (أعلى صفحة الانضمام)", [S("title", "الميزة", "text", { title: true }), S("text", "الشرح", "area")], { title: "ميزة جديدة", text: "" }, "title"),
+  S("stepsTitle", "عنوان الخطوات"), L("steps", "خطوات الانضمام", [S("title", "الخطوة", "text", { title: true }), S("text", "الشرح")], { title: "خطوة جديدة", text: "" }, "title"));
 const BRAND = [S("name", "اسم الوكالة", "text", { title: true }), S("tagline", "الوصف القصير"), S("cta", "زر «اطلب خدمة» في الأعلى"), S("whatsapp", "رقم الواتساب", "text", { hint: "بالصيغة الدولية مثل 9665XXXXXXXX. فاضي = أزرار الواتساب مخفية", ltr: true }),
   S("handle", "اسم الحساب", "text", { ltr: true }), S("domain", "الدومين", "text", { ltr: true }), S("year", "سنة الحقوق"),
   L("socials", "الحسابات", [S("name", "المنصة", "text", { title: true }), S("url", "الرابط", "text", { ltr: true })], { name: "منصة", url: "https://" }, "name"),
