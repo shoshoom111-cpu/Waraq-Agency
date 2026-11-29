@@ -103,6 +103,27 @@ function normField(f){
   if(!CHOICE[f.type]&&Array.isArray(f.options))f.options=f.options.map(function(o){return o.t}).join("\n");
   return f;
 }
+/* صفحة «من نحن» (about.html): نفس أقسام الصفحة الأساسية، وتاخذ الشعار والحسابات من الصفحة الأساسية.
+   menu = اسمها في الشريط العلوي (فاضي = ما يظهر الرابط). */
+var ABOUT={
+  v:1,
+  menu:"من نحن",
+  seo:{title:"من نحن | وكالة رحلة ورق للدعاية والإعلان",description:"تعرّف على وكالة رحلة ورق للدعاية والإعلان: وكالة متخصصة في تسويق الكتب للمؤلفين ودور النشر."},
+  sections:[
+    {id:"about-hero",type:"hero",nav:"",toc:"",data:{title:"وكالة متخصصة في تسويق",highlight:"الكتب",
+      lead:"وكالة رحلة ورق للدعاية والإعلان تساعد المؤلفين ودور النشر على إيصال كتبهم إلى قرّائها: حملات ينفّذها مسوقون في منصات التواصل، حضور في معارض الكتاب، أمسيات ولقاءات، وبوسترات ومقاطع جاهزة للنشر.",
+      cta1:"",cta2:"",tocTitle:"",bullets:[{text:"للمؤلفين"},{text:"لدور النشر"}]}},
+    {id:"story",type:"text",nav:"",toc:"قصتنا",data:{title:"قصتنا",sub:"",
+      text:"نؤمن أن كل كتاب جيد يستحق قرّاء يعرفونه.\n\nولأن تسويق الكتاب يختلف عن تسويق أي منتج آخر، تخصصنا فيه: نفهم الكتاب وجمهوره أولًا، ثم نختار الطريقة التي توصله إليهم."}},
+    {id:"values",type:"cols",nav:"",toc:"ما يميزنا",data:{title:"ما يميزنا",sub:"",items:[
+      {title:"متخصصون في الكتب",text:"عملنا كله في تسويق الكتب، للمؤلفين ودور النشر."},
+      {title:"مسوقون مختارون",text:"نختار لكل كتاب مسوقين يناسب جمهورهم نوعه."},
+      {title:"وضوح في النتائج",text:"نتابع النشر والمواعيد، ونسلّمك رابط كل منشور."}]}},
+    {id:"about-band",type:"band",nav:"",toc:"",data:{title:"لديك كتاب يستحق قرّاء أكثر؟",text:"أخبرنا عن كتابك، ونقترح لك ما يناسبه.",button:"اطلب خدمة",who:"",pick:""}}
+  ]
+};
+function def(id){return clone(id==="home"?HOME:id==="about"?ABOUT:REQUEST)}
+
 /* خانات نموذج «انضم إلى شبكة المسوقين». key يربط الخانة بعمود في لوحة المسوقين؛ الخانة بدون key تنحفظ كإجابة إضافية.
    الاسم والحساب ثابتين (ما ينحذفون ولا ينخفون). */
 var JOIN_FIELDS=[
@@ -150,19 +171,19 @@ function fetchContent(id){
 }
 
 window.WaraqContent={
-  defaults:function(id){return clone(id==="home"?HOME:REQUEST)},
+  defaults:function(id){return def(id)},
   CORE:CORE,LOCKED:LOCKED,JOIN_FIELDS:JOIN_FIELDS,joinFields:joinFields,clone:clone,normField:normField,normRequest:normRequest,CHOICE:CHOICE,
   cached:function(id){return readCache(id)},
   /* cb(content, fromNetwork) قد تُستدعى مرتين: من النسخة المحفوظة في الجهاز ثم من القاعدة إذا اختلفت */
   load:function(id,cb){
     var c=readCache(id), first=c||null, done=false;
-    var timer=setTimeout(function(){if(!done){done=true;cb(first||clone(id==="home"?HOME:REQUEST),false)}},first?0:1500);
+    var timer=setTimeout(function(){if(!done){done=true;cb(first||def(id),false)}},first?0:1500);
     fetchContent(id).then(function(remote){
-      var v=remote||clone(id==="home"?HOME:REQUEST);
+      var v=remote||def(id);
       if(remote)writeCache(id,remote);else{try{localStorage.removeItem(cacheKey(id))}catch(e){}}
       if(!done){done=true;clearTimeout(timer);cb(v,true)}
       else if(JSON.stringify(v)!==JSON.stringify(first))cb(v,true);
-    },function(){if(!done){done=true;clearTimeout(timer);cb(first||clone(id==="home"?HOME:REQUEST),false)}});
+    },function(){if(!done){done=true;clearTimeout(timer);cb(first||def(id),false)}});
   }
 };
 })();

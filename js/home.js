@@ -4,6 +4,11 @@
 "use strict";
 var CFG=window.WARAQ||{}, FB=CFG.firebase||{};
 var PREVIEW=/[?&]preview=1/.test(location.search);
+/* نفس الملف يرسم الصفحة الأساسية وصفحة «من نحن» (body data-page="about") */
+var PAGE=document.body.getAttribute("data-page")==="about"?"about":"home";
+var AB=null, HB=null;   // محتوى «من نحن» (لرابطها في الشريط) ومحتوى الصفحة الأساسية (لشعار صفحة «من نحن»)
+function compose(h,a){return {brand:h.brand,seo:a.seo||{},sections:a.sections||[]}}
+function aboutLink(){return AB&&String(AB.menu||"").trim()?'<a href="about.html"'+(PAGE==="about"?' aria-current="page"':'')+'>'+esc(AB.menu)+'</a>':""}
 var hasDB=!!(FB.apiKey&&FB.projectId&&FB.appId);
 var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
 var C=null, WA="", hasWA=false;
@@ -161,10 +166,11 @@ function render(content){
   var navs=secs.filter(function(s){return s.nav});
   var reqSec=secs.filter(function(s){return s.type==="request"})[0];
   var html='<a class="skip" href="request.html">انتقل إلى طلب الخدمة</a>'+
-    '<div class="top" data-sec="brand"><div class="wrap"><header class="mast"><a class="brand" href="#top"><img class="logo" src="img/wordmark-blue.png" alt="'+esc(C.brand.name)+'" width="56" height="46"><span>'+esc(C.brand.tagline)+'</span></a>'+
+    '<div class="top" data-sec="brand"><div class="wrap"><header class="mast"><a class="brand" href="'+(PAGE==="about"?"index.html":"#top")+'"><img class="logo" src="img/wordmark-blue.png" alt="'+esc(C.brand.name)+'" width="56" height="46"><span>'+esc(C.brand.tagline)+'</span></a>'+
     '<span class="beta">إصدار تجريبي</span><button type="button" class="trk-btn" id="trk-open">تتبّع طلبك</button><nav aria-label="أقسام الصفحة">'+
     vis(C.brand.links).filter(function(l){return l.text&&l.url}).map(function(l){var ext=/^https?:/i.test(l.url);return '<a class="xl" href="'+esc(safeUrl(l.url))+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(l.text)+'</a>'}).join("")+
-    navs.map(function(s){return '<a href="'+anchor(s)+'">'+esc(s.nav)+'</a>'}).join("")+
+    (PAGE==="about"?'<a href="index.html">الرئيسية</a>':'')+
+    navs.map(function(s){return '<a href="'+anchor(s)+'">'+esc(s.nav)+'</a>'}).join("")+aboutLink()+
     '<a class="btn" href="request.html">'+esc(C.brand.cta)+'</a></nav></header></div></div>'+
     '<main id="top">'+C.sections.map(function(s,i){return s.hidden||!R[s.type]?"":R[s.type](s,i,ctx)}).join("")+'</main>'+
     '<div class="wrap" data-sec="brand"><footer><img src="img/mark-64.png" alt="" width="40" height="40" style="display:block"><b>'+esc(C.brand.name)+'</b><span>'+esc(C.brand.tagline)+'</span>'+socials()+
@@ -293,14 +299,15 @@ if(PREVIEW){
   window.addEventListener("message",function(e){
     if(e.origin!==location.origin)return;
     var m=e.data||{};
-    if(m.type==="waraq-content"&&m.id==="home"){if(m.request&&m.request.parts)whoOpts=reqWho(m.request);render(m.content);mark(m.focus)}
+    if(m.type==="waraq-content"&&m.id===PAGE){if(m.request&&m.request.parts)whoOpts=reqWho(m.request);
+      if(PAGE==="about"){AB=m.content;render(compose(m.home||WaraqContent.defaults("home"),m.content))}else{if(m.about)AB=m.about;render(m.content)}mark(m.focus)}
     if(m.type==="waraq-focus")mark(m.sec,true);
   });
   document.addEventListener("click",function(e){
     var a=e.target.closest("a,button[type=submit]");if(a)e.preventDefault();
-    var s=e.target.closest("[data-sec]");if(s&&host)host.postMessage({type:"waraq-pick",id:"home",sec:s.dataset.sec},"*");
+    var s=e.target.closest("[data-sec]");if(s&&host)host.postMessage({type:"waraq-pick",id:PAGE,sec:s.dataset.sec},"*");
   },true);
-  if(host)host.postMessage({type:"waraq-ready",id:"home"},"*");
+  if(host)host.postMessage({type:"waraq-ready",id:PAGE},"*");
 }
 function reqWho(r){var out=null;(r.parts||[]).forEach(function(p){(p.fields||[]).forEach(function(f){if(f.key==="who")out=(Array.isArray(f.options)?f.options.filter(function(o){return !o.hidden}).map(function(o){return o.t}):lines(f.options)).filter(function(x){return x.charAt(0)!=="#"})})});return out}
 function mark(sec,scroll){
@@ -316,9 +323,18 @@ if(!PREVIEW){
   var dirty=false;
   document.addEventListener("input",function(e){if(e.target.closest&&e.target.closest("#mk-form"))dirty=true});
   document.addEventListener("change",function(e){if(e.target.closest&&e.target.closest("#mk-form"))dirty=true});
-  WaraqContent.load("home",function(c,net){
-    if(C&&net&&dirty)return;   // ما نعيد الرسم والزائر يكتب في نموذج الانضمام
-    try{render(c)}catch(err){if(window.console)console.warn("render:",err);try{localStorage.removeItem("waraq-content-home")}catch(x){}render(WaraqContent.defaults("home"))}
-  });
+  var safe=function(id,fn){try{fn()}catch(err){if(window.console)console.warn("render:",err);try{localStorage.removeItem("waraq-content-"+id)}catch(x){}
+    if(PAGE==="about")render(compose(WaraqContent.defaults("home"),WaraqContent.defaults("about")));else render(WaraqContent.defaults("home"))}};
+  if(PAGE==="about"){
+    var both=function(id){if(HB&&AB&&!(C&&dirty))safe(id,function(){render(compose(HB,AB))})};
+    WaraqContent.load("home",function(c){HB=c;both("home")});
+    WaraqContent.load("about",function(a){AB=a;both("about")});
+  }else{
+    WaraqContent.load("home",function(c,net){
+      if(C&&net&&dirty)return;   // ما نعيد الرسم والزائر يكتب في نموذج الانضمام
+      HB=c;safe("home",function(){render(c)});
+    });
+    WaraqContent.load("about",function(a){AB=a;if(HB&&!dirty)safe("home",function(){render(HB)})});
+  }
 }
 })();

@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const toAr = (n) => String(n);
 const GATES = ["g-config","g-login","g-noadmin"];
-const VIEWS = { requests:"v-requests", home:"v-editor", form:"v-editor", history:"v-history", settings:"v-settings", privacy:"v-privacy" };
+const VIEWS = { requests:"v-requests", home:"v-editor", about:"v-editor", form:"v-editor", history:"v-history", settings:"v-settings", privacy:"v-privacy" };
 function gate(id) { GATES.forEach(g => $(g).hidden = g !== id); document.querySelectorAll(".view").forEach(v => v.hidden = true); $("appnav").hidden = true; }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
@@ -70,8 +70,8 @@ function route() {
   VIEW = v;
   document.querySelectorAll(".view").forEach(el => el.hidden = el.id !== VIEWS[v]);
   document.querySelectorAll(".appnav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("frame").classList.toggle("wide", v === "home" || v === "form");
-  if (v === "home") openEditor("home"); else if (v === "form") openEditor("request");
+  $("frame").classList.toggle("wide", v === "home" || v === "form" || v === "about");
+  if (v === "home") openEditor("home"); else if (v === "form") openEditor("request"); else if (v === "about") openEditor("about");
   if (v === "history") loadHistory();
   if (v === "privacy") loadPolicy();
   if (v === "settings") { renderTeam(); renderTpl(); loadAgr(); }
@@ -317,7 +317,7 @@ function renderMsgs() {
   $("empty").hidden = true;
   $("list").innerHTML = all.map(m => {
     const open = openId === m.id, n = waNum(m.contact), mail = /@/.test(m.contact || "");
-    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية" })[m.page] || m.page || "")}</dd></dl>
+    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن" })[m.page] || m.page || "")}</dd></dl>
       <p style="white-space:pre-wrap;margin:10px 0 14px;line-height:1.9">${esc(m.msg || "")}</p>
       <div class="acts">${!mail && n.length >= 10 ? `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(m.name || "")}" data-wam="${esc("أهلًا " + (m.name || "") + "، معك " + agency() + ". بخصوص رسالتك: ")}">رد بالواتساب</button>` : ""}${mail ? `<a class="btn sm" href="mailto:${esc(m.contact)}?subject=${encodeURIComponent("رد من " + agency())}">رد بالبريد</a>` : ""}
       ${m.state === "new" ? `<button class="btn line sm" type="button" data-mdone="${esc(m.id)}">تم الرد</button>` : `<button class="btn line sm" type="button" data-mnew="${esc(m.id)}">رجّعها جديدة</button>`}
@@ -354,7 +354,7 @@ function renderVisits() {
     <div class="vgrid">
       <div class="vcard"><h3>من وين جوا</h3>${bars(count(firsts, v => srcName(v.src)), x => x)}</div>
       <div class="vcard"><h3>الأجهزة</h3>${bars(count(firsts, v => v.device === "mobile" ? "جوال" : "كمبيوتر"), x => x)}</div>
-      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية" })[v.page] || v.page), x => x)}</div>
+      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن" })[v.page] || v.page), x => x)}</div>
     </div></li>`;
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => selectTab(b)));
@@ -524,9 +524,10 @@ $("csv").addEventListener("click", () => {
 /* =============== content: load / publish =============== */
 const ED = {
   home: { id: "home", title: "تعديل الصفحة الأساسية", page: "index.html", data: null, saved: null, undo: [], loading: null },
-  request: { id: "request", title: "تعديل صفحة الطلبات", page: "request.html", data: null, saved: null, undo: [], loading: null }
+  request: { id: "request", title: "تعديل صفحة الطلبات", page: "request.html", data: null, saved: null, undo: [], loading: null },
+  about: { id: "about", title: "تعديل صفحة من نحن", page: "about.html", data: null, saved: null, undo: [], loading: null }
 };
-const OPEN = { home: {}, request: {} };
+const OPEN = { home: {}, request: {}, about: {} };
 let CUR = null;
 function loadContent(id) {
   const E = ED[id];
@@ -543,7 +544,7 @@ function loadContent(id) {
 /* request options get a hidden stable id, so a renamed option can be followed everywhere it is used */
 function prep(id, json) {
   const D = JSON.parse(json);
-  if (id === "home") (D.sections || []).forEach(s => { if (s && s.type === "join") s.data.fields = WC.joinFields(s.data); });
+  if (id === "home" || id === "about") (D.sections || []).forEach(s => { if (s && s.type === "join") s.data.fields = WC.joinFields(s.data); });
   // نصوص جديدة ما انحفظت قبل (مثل «التالي» و«غيّر الحملة»): تطلع في المحرر بنصها الحالي بدل ما تكون فاضية
   if (id === "request") { const DF = WC.defaults("request"); Object.keys(DF).forEach(k => { if (typeof DF[k] === "string" && D[k] == null) D[k] = DF[k]; }); }
   if (id === "request") { WC.normRequest(D); reqFields(D).forEach(f => { if (Array.isArray(f.options)) f.options.forEach((o, i) => { if (o && !o.id) o.id = "o" + i; }); }); }
@@ -618,7 +619,7 @@ async function publish(id, json, note, force) {
   try { localStorage.setItem("waraq-content-" + id, json); } catch {}
 }
 const isDirty = (id) => ED[id].data && JSON.stringify(ED[id].data) !== ED[id].saved;
-const anyDirty = () => isDirty("home") || isDirty("request");
+const anyDirty = () => isDirty("home") || isDirty("request") || isDirty("about");
 window.addEventListener("beforeunload", (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* =============== editor schema =============== */
@@ -720,8 +721,13 @@ function listHTML(f, p, arr) {
 
 /* ---- home panel ---- */
 function homePanel(D) {
-  const open = OPEN.home, n = D.sections.length;
-  let h = `<details class="card" data-k="brand"${open.brand ? " open" : ""}><summary><span class="t">معلومات عامة <small>الاسم، الواتساب، الحسابات، البحث</small></span></summary><div class="body">${fieldsHTML(BRAND, "brand", D.brand)}
+  const isAbout = CUR && CUR.id === "about", open = OPEN[isAbout ? "about" : "home"], n = D.sections.length;
+  let h = isAbout
+    ? `<details class="card" data-k="brand"${open.brand ? " open" : ""}><summary><span class="t">معلومات الصفحة <small>رابطها في الشريط العلوي، البحث</small></span></summary><div class="body">
+      ${inputHTML(S("menu", "اسمها في الشريط العلوي", "text", { hint: "فاضي = يختفي رابط الصفحة من الشريط" }), "", D)}
+      <p class="hint">الشعار والحسابات وزر «اطلب خدمة» تتعدّل من «تعديل الصفحة الأساسية» ← معلومات عامة.</p>
+      <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`
+    : `<details class="card" data-k="brand"${open.brand ? " open" : ""}><summary><span class="t">معلومات عامة <small>الاسم، الواتساب، الحسابات، البحث</small></span></summary><div class="body">${fieldsHTML(BRAND, "brand", D.brand)}
     <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`;
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام الصفحة بالترتيب</h4>`;
   h += D.sections.map((s, i) => {
@@ -818,7 +824,7 @@ async function openEditor(id) {
   const E = ED[id]; CUR = E;
   $("ed-title").textContent = E.title; $("ed-note").value = "";
   panel.innerHTML = '<div class="skel"></div><div class="skel"></div><div class="skel"></div>';
-  try { await Promise.all([loadContent("home"), loadContent("request")]); }
+  try { await Promise.all([loadContent("home"), loadContent("request"), loadContent("about")]); }
   catch (err) { panel.innerHTML = `<div class="empty"><h2>تعذّر التحميل</h2><p>${esc(err.code || err.message)}</p></div>`; return; }
   if (CUR !== E) return;
   $("ed-draft").innerHTML = E.draft ? `<div class="restore"><span>عندك تعديلات من قبل ما انحفظت على هذي الصفحة.</span><span class="acts"><button class="btn sm" type="button" id="dr-use">استرجاعها</button><button class="btn line sm" type="button" id="dr-drop">تجاهلها</button></span></div>` : "";
@@ -833,7 +839,7 @@ $("ed-draft").addEventListener("click", (e) => {
 });
 function renderPanel() {
   const y = panel.scrollTop;
-  panel.innerHTML = CUR.id === "home" ? homePanel(CUR.data) : requestPanel(CUR.data);
+  panel.innerHTML = CUR.id === "request" ? requestPanel(CUR.data) : homePanel(CUR.data);
   panel.scrollTop = y; updateState(); fillWorkImgs();
 }
 /* صور «أعمالنا»: تنصغّر (أطول ضلع ١٢٠٠) وتنحفظ JPEG في works/معرّف، والقسم يحفظ المعرّف بس */
@@ -888,11 +894,11 @@ function changed(rerender) {
 }
 function sendPreview(focus) {
   if (!CUR || !frame.contentWindow) return;
-  frame.contentWindow.postMessage({ type: "waraq-content", id: CUR.id, content: CUR.data, home: ED.home.data, request: ED.request.data, focus }, location.origin);
+  frame.contentWindow.postMessage({ type: "waraq-content", id: CUR.id, content: CUR.data, home: ED.home.data, request: ED.request.data, about: ED.about.data, focus }, location.origin);
 }
 function focusPreview(details) {
   if (!frame.contentWindow) return;
-  if (CUR.id === "home") { const s = details.dataset.sec ?? (details.dataset.k === "brand" ? "brand" : null); if (s != null) frame.contentWindow.postMessage({ type: "waraq-focus", sec: s }, location.origin); }
+  if (CUR.id === "home" || CUR.id === "about") { const s = details.dataset.sec ?? (details.dataset.k === "brand" ? "brand" : null); if (s != null) frame.contentWindow.postMessage({ type: "waraq-focus", sec: s }, location.origin); }
   else { const sel = details.dataset.fid ? { field: details.dataset.fid } : details.dataset.part != null ? { part: +details.dataset.part } : details.dataset.k === "texts" ? { box: "intro" } : null;
     if (sel) frame.contentWindow.postMessage({ type: "waraq-focus", sel }, location.origin); }
 }
@@ -903,7 +909,7 @@ window.addEventListener("message", (e) => {
   if (m.type === "waraq-ready") sendPreview();
   if (m.type === "waraq-pick") {
     let key = null;
-    if (m.id === "home") key = m.sec === "brand" ? "brand" : CUR.data.sections[+m.sec] && "sec:" + CUR.data.sections[+m.sec].id;
+    if (m.id === "home" || m.id === "about") key = m.sec === "brand" ? "brand" : CUR.data.sections[+m.sec] && "sec:" + CUR.data.sections[+m.sec].id;
     else if (m.sel) {
       if (m.sel.field) { const pi = CUR.data.parts.findIndex(p => p.fields.some(f => f.id === m.sel.field)); if (pi > -1) { OPEN.request["part:" + CUR.data.parts[pi].id] = true; key = "fld:" + m.sel.field; } }
       else if (m.sel.part != null && CUR.data.parts[m.sel.part]) key = "part:" + CUR.data.parts[m.sel.part].id;
@@ -962,7 +968,7 @@ panel.addEventListener("click", (e) => {
   if (op === "sec-add") {
     const t = $("sec-type").value, T = TYPES[t]; if (!T) return;
     const data = T.make(), s = { id: uid(t + "-"), type: t, nav: "", toc: data.title || "", data };
-    D.sections.splice(Math.max(0, D.sections.length - 2), 0, s); OPEN.home["sec:" + s.id] = true;
+    D.sections.splice(Math.max(0, D.sections.length - (CUR.id === "about" ? 1 : 2)), 0, s); OPEN[CUR.id]["sec:" + s.id] = true;
     changed(true); setTimeout(() => panel.querySelector(`[data-k="sec:${s.id}"]`)?.scrollIntoView({ block: "center" }), 50); return;
   }
   if (op === "sub-add") {
@@ -1038,18 +1044,18 @@ document.querySelectorAll("[data-dev]").forEach(b => b.addEventListener("click",
 $("ed-show").addEventListener("click", () => $("prev").classList.add("open"));
 $("ed-hide").addEventListener("click", () => $("prev").classList.remove("open"));
 document.addEventListener("keydown", (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && (VIEW === "home" || VIEW === "form")) { e.preventDefault(); if (!$("ed-save").disabled) $("ed-save").click(); }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && (VIEW === "home" || VIEW === "form") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("ed-undo").click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s" && (VIEW === "home" || VIEW === "form" || VIEW === "about")) { e.preventDefault(); if (!$("ed-save").disabled) $("ed-save").click(); }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z" && (VIEW === "home" || VIEW === "form" || VIEW === "about") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) { e.preventDefault(); $("ed-undo").click(); }
   if (e.key === "Escape" && !$("modal").hidden) closeModal();
 });
 
 /* =============== history =============== */
-const KIND = { home: "الصفحة الأساسية", request: "صفحة الطلبات" };
+const KIND = { home: "الصفحة الأساسية", request: "صفحة الطلبات", about: "صفحة من نحن" };
 let HIST = [], hKind = "all", MODAL = null;
 async function loadHistory() {
   $("hist").innerHTML = '<div class="skel"></div><div class="skel"></div>'; $("h-empty").hidden = true;
   try {
-    await Promise.all([loadContent("home"), loadContent("request")]);
+    await Promise.all([loadContent("home"), loadContent("request"), loadContent("about")]);
     const s = await F.getDocs(F.query(F.collection(db, "siteHistory"), F.orderBy("at", "desc"), F.limit(300)));
     HIST = s.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) }));
     renderHistory();
@@ -1093,9 +1099,9 @@ document.querySelectorAll("[data-orig]").forEach(b => b.addEventListener("click"
 function openModal(h) {
   MODAL = h; $("modal-t").textContent = KIND[h.kind] + " · " + when(h.at) + (h.note ? " · " + h.note : "");
   $("modal-restore").hidden = h.json === ED[h.kind].pub;
-  $("modal").hidden = false; $("modal-frame").src = (h.kind === "home" ? "index.html" : "request.html") + "?preview=1&v=" + h.id;
+  $("modal").hidden = false; $("modal-frame").src = ((ED[h.kind] && ED[h.kind].page) || "index.html") + "?preview=1&v=" + h.id;
 }
-function sendModal() { if (MODAL) $("modal-frame").contentWindow.postMessage({ type: "waraq-content", id: MODAL.kind, content: JSON.parse(MODAL.json), home: ED.home.data, request: ED.request.data }, location.origin); }
+function sendModal() { if (MODAL) $("modal-frame").contentWindow.postMessage({ type: "waraq-content", id: MODAL.kind, content: JSON.parse(MODAL.json), home: ED.home.data, request: ED.request.data, about: ED.about.data }, location.origin); }
 function closeModal() { $("modal").hidden = true; $("modal-frame").src = "about:blank"; MODAL = null; }
 $("modal-close").addEventListener("click", closeModal);
 $("modal-restore").addEventListener("click", (e) => { if (MODAL) { if (!arm(e.currentTarget, "اضغطي مرة ثانية للتأكيد.")) return; restore(MODAL.kind, MODAL.json, "استرجاع نسخة " + when(MODAL.at), e.currentTarget); } });
