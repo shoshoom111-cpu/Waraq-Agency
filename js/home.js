@@ -240,7 +240,7 @@ function render(content){
       '<div class="dtop"><h2 id="dr-h">الفهرس</h2><button type="button" class="dclose" aria-label="إغلاق القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
       '<ol class="toc">'+items.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span>'+ARROW+'</a></li>'}).join("")+'</ol>'+
       '<div class="dacts"><button type="button" class="btn line" data-trk>تتبّع طلبك</button></div>'+
-      '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socIcons()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span></div>'+
+      '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socIcons()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span><img class="dmark" src="img/mark-192.png" alt="" width="48" height="48"></div>'+
     '</div></div>'+
     '<main id="top"'+(SUB?' class="sp sp-'+SUB+'"':'')+'>'+main+'</main>'+
     footerHTML();
@@ -250,7 +250,7 @@ function render(content){
   if(PREVIEW)window.scrollTo(0,y);
   if(C.seo&&!SUB){if(C.seo.title)document.title=C.seo.title;var md=document.querySelector('meta[name=description]');if(md&&C.seo.description)md.setAttribute("content",C.seo.description)}
   document.body.classList.remove("loading");
-  watchNav(); loadWorks(); reveal();
+  watchNav(); loadWorks(); reveal(); watchBase();
   if(SUB==="campaigns"&&location.hash==="#pub"){var pb=document.querySelector('.aud [data-tab="b"]');if(pb)setTab(pb.parentNode,pb)}
   if(!PREVIEW&&location.hash&&!render.jumped){render.jumped=true;var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 }
@@ -288,7 +288,16 @@ function footerHTML(){
     '<div class="cbrand"><img src="img/wordmark-white.png" alt="'+esc(b.name)+'" width="78" height="64"><p>'+esc(b.tagline)+'</p>'+(b.handle?'<span class="handle">'+esc(b.handle)+'</span>':'')+'</div>'+
     '<nav class="cblk" aria-label="روابط سريعة"><h2>روابط سريعة</h2><ul class="cql">'+ql.map(function(x){return '<li><a href="'+x[0]+'">'+esc(x[1])+'</a></li>'}).join("")+'<li><button type="button" data-trk>تتبّع طلبك</button></li></ul></nav>'+
     (ct.length?'<div class="cblk"><h2>تواصل معنا</h2><ul class="cct">'+ct.join("")+'</ul></div>':'')+
-    '</div><div class="cbase"><span>'+(b.year?'© '+esc(b.year)+' ':'')+esc(b.name)+'</span>'+(b.domain?'<span class="handle">'+esc(b.domain)+'</span>':'')+'</div></div></footer>';
+    '</div><div class="cbase"><span>'+(b.year?'© '+esc(b.year)+' ':'')+esc(b.name)+'</span>'+(b.domain?'<span class="handle">'+esc(b.domain)+'</span>':'')+'<img class="cmark" src="img/mark-192.png" alt="" width="48" height="48"></div></div></footer>';
+}
+
+/* زر «دعم فني» يختفي لما يوصل الزائر لآخر سطر في الموقع، عشان ما يزحم الشعار */
+var bo=null;
+function watchBase(){
+  var el=document.querySelector(".cbase"); if(!el||!("IntersectionObserver" in window))return;
+  if(bo)bo.disconnect();
+  bo=new IntersectionObserver(function(es){document.documentElement.classList.toggle("atbase",es[0].isIntersecting)});
+  bo.observe(el);
 }
 
 /* ---------- drawer ---------- */

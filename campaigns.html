@@ -609,16 +609,40 @@ footer.colo{display:block;padding:0;margin-top:40px;background:var(--ink);color:
 .dsoc a{width:44px;height:44px;display:grid;place-content:center;border:1.5px solid var(--ink);color:var(--ink);transition:background-color .2s,color .2s,border-color .2s}
 .dsoc a:hover{background:var(--brand,#0F30B3);border-color:var(--brand,#0F30B3);color:#fff}
 .dsoc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* أسفل الموقع والقائمة: الشعار على اليسار، تمرير الأيقونات أبيض، والتواصل جنب الروابط على الجوال */
+.cct a:hover .ci{background:#fff;border-color:#fff;color:var(--ink)}
+.cct a:hover span:not(.ci){text-decoration:underline;text-decoration-color:#fff}
+.cbase{align-items:center}
+.cmark{display:block;width:48px;height:48px;margin-inline-start:auto}
+.dmark{display:block;width:48px;height:48px;align-self:flex-end;margin-top:6px}
+@media (max-width:760px){
+  .colo .cgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 18px}
+  .colo .cbrand{grid-column:1/-1}
+  .cct a{gap:10px}
+  .ci{width:36px;height:36px}
+}
+
+/* آخر سطر أسفل الموقع: خلفية بيضاء بعرض الشاشة */
+.cbase{background:#fff;color:var(--muted);border-top:0;box-shadow:0 0 0 100vmax #fff;clip-path:inset(0 -100vmax)}
+.cbase .handle{color:var(--ink)}
+
+/* آخر سطر: أنظف، والشعار بحجم الكلام */
+.cbase{padding:16px 0 calc(16px + env(safe-area-inset-bottom));gap:6px 18px}
+.cmark{width:40px;height:40px}
+.sup-btn{transition:opacity .3s,translate .3s}
+.atbase .sup-btn{opacity:0;translate:0 12px;pointer-events:none}
+@media (max-width:760px){.cbase{padding-bottom:calc(16px + env(safe-area-inset-bottom))}}
 </style>
 </head>
 <body class="loading" data-page="campaigns">
 <div id="site"></div>
 <noscript><div class="wrap" style="padding:40px 0"><h1>الحملات الجاهزة</h1><p>حملات تسويق جاهزة للمؤلفين ولدور النشر. <a href="request.html">اطلب خدمة</a></p></div></noscript>
-<script src="config.js?v=202611291601"></script>
-<script src="js/appcheck.js?v=202611291601"></script>
-<script src="js/content.js?v=202611291601"></script>
-<script src="js/visit.js?v=202611291601"></script>
-<script src="js/track.js?v=202611291601"></script>
-<script src="js/home.js?v=202611291601"></script>
+<script src="config.js?v=202611291624"></script>
+<script src="js/appcheck.js?v=202611291624"></script>
+<script src="js/content.js?v=202611291624"></script>
+<script src="js/visit.js?v=202611291624"></script>
+<script src="js/track.js?v=202611291624"></script>
+<script src="js/home.js?v=202611291624"></script>
 </body>
 </html>
