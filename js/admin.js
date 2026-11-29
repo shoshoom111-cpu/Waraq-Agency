@@ -674,7 +674,8 @@ const BRAND = [S("name", "اسم الوكالة", "text", { title: true }), S("t
   L("links", "أزرار في الشريط العلوي", [S("text", "نص الزر", "text", { title: true }), S("url", "الرابط", "text", { ltr: true, hint: "رابط كامل يبدأ بـ https:// أو اسم صفحة" })], { text: "زر جديد", url: "https://" }, "text"),
   S("contactTitle", "عنوان «تواصل معنا» أسفل الموقع", "text", { hint: "فاضي = «تواصل معنا»" }),
   S("footNames", "أسفل الموقع: إظهار الأسماء جنب الأيقونات (بدونه: أيقونات بس جنب بعض)", "bool"),
-  L("footBlocks", "أقسام إضافية أسفل الموقع (زي «تواصل معنا»)", [S("title", "عنوان القسم", "text", { title: true }),
+  S("contactNoMenu", "إخفاء أيقونات «تواصل معنا» من القائمة (الفهرس)", "bool"),
+  L("footBlocks", "أقسام إضافية أسفل الموقع (زي «تواصل معنا»)", [S("title", "عنوان القسم", "text", { title: true }), S("noMenu", "إخفاء هذا القسم من القائمة (الفهرس)", "bool"),
     L("items", "الروابط", [S("name", "الاسم", "text", { title: true, hint: "يطلع لما تفعّلين إظهار الأسماء" }), S("url", "الرابط", "text", { ltr: true, hint: "https://… أو mailto:بريد" })], { name: "", url: "https://" }, "name")],
     { title: "قسم جديد", items: [] }, "title")];
 const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"), S("description", "وصف الصفحة في نتائج البحث", "area")];

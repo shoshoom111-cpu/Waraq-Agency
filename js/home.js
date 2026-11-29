@@ -270,8 +270,24 @@ var IC={
 function socIcon(u){u=String(u||"").toLowerCase();return /^mailto:/.test(u)?IC.mail:/wa\.me|whatsapp/.test(u)?IC.wa:u.indexOf("instagram")>-1?IC.ig:u.indexOf("tiktok")>-1?IC.tt:/(^|\/\/|\.)(x|twitter)\.com/.test(u)?IC.x:u.indexOf("snapchat")>-1?IC.sc:/youtu/.test(u)?IC.yt:IC.link}
 function socName(u){u=String(u||"").toLowerCase();return /^mailto:/.test(u)?"البريد":/wa\.me|whatsapp/.test(u)?"واتساب":u.indexOf("instagram")>-1?"إنستقرام":u.indexOf("tiktok")>-1?"تيك توك":/(^|\/\/|\.)(x|twitter)\.com/.test(u)?"إكس":u.indexOf("snapchat")>-1?"سناب شات":/youtu/.test(u)?"يوتيوب":"رابط"}
 /* أيقونات الحسابات (في القائمة) */
-function socIcons(){var l=vis(C.brand.socials).filter(function(x){return x.url});if(!l.length)return "";
-  return '<div class="dsoc">'+l.map(function(x){return '<a href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener" aria-label="'+esc(x.name)+'" title="'+esc(x.name)+'">'+socIcon(x.url)+'</a>'}).join("")+'</div>'}
+/* عناصر «تواصل معنا» والأقسام الإضافية — نفسها أسفل الموقع وفي القائمة */
+function contactItems(b){
+  var ct=[];
+  if(hasWA)ct.push({href:wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+b.name+"."),icon:IC.wa,label:"واتساب",ext:1});
+  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email||"")))ct.push({href:"mailto:"+b.email,icon:IC.mail,label:b.email,ltr:1});
+  vis(b.socials).filter(function(x){return x.url}).forEach(function(x){ct.push({href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url),ltr:/^mailto:/i.test(x.url)&&!String(x.name||"").trim()})});
+  return ct;
+}
+function blockItems(bl){return vis(bl.items).filter(function(x){return x.url}).map(function(x){
+  return {href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url)}})}
+function iconRow(items){return '<div class="dsoc">'+items.map(function(it){return '<a href="'+esc(it.href)+'"'+(it.ext?' target="_blank" rel="noopener"':'')+' aria-label="'+esc(it.label)+'" title="'+esc(it.label)+'">'+it.icon+'</a>'}).join("")+'</div>'}
+/* القائمة: أيقونات «تواصل معنا» وأقسامك، إلا اللي مخفي من القائمة */
+function socIcons(){
+  var b=C.brand||{}, out="", ct=b.contactNoMenu?[]:contactItems(b);
+  if(ct.length)out+=iconRow(ct);
+  vis(b.footBlocks).forEach(function(bl){if(bl.noMenu)return;var it=blockItems(bl);if(it.length)out+=(bl.title?'<p class="dsh">'+esc(bl.title)+'</p>':'')+iconRow(it)});
+  return out;
+}
 function footerHTML(){
   var b=C.brand||{}, H=PAGE==="about"?((HB&&HB.sections)||[]):C.sections;
   var has=function(t){return H.some(function(s){return s.type===t&&!s.hidden})};
@@ -281,21 +297,17 @@ function footerHTML(){
   if(has("campaigns"))ql.push(["campaigns.html","الحملات الجاهزة"]);
   if(has("join"))ql.push(["join.html","انضم كمسوق"]);
   ql.push(["request.html",b.cta||"اطلب خدمة"],["privacy.html","سياسة الخصوصية"]);
-  var ct=[];
-  if(hasWA)ct.push({href:wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+b.name+"."),icon:IC.wa,label:"واتساب",ext:1});
-  if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email||"")))ct.push({href:"mailto:"+b.email,icon:IC.mail,label:b.email,ltr:1});
-  vis(b.socials).filter(function(x){return x.url}).forEach(function(x){ct.push({href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url),ltr:/^mailto:/i.test(x.url)&&!String(x.name||"").trim()})});
+  var ct=contactItems(b);
   var names=b.footNames===true;
   var block=function(title,items){if(!items.length)return "";
     return '<div class="cblk"><h2>'+esc(title)+'</h2><ul class="cct'+(names?'':' ionly')+'">'+items.map(function(it){
       return '<li><a href="'+esc(it.href)+'"'+(it.ext?' target="_blank" rel="noopener"':'')+(names?'':' aria-label="'+esc(it.label)+'" title="'+esc(it.label)+'"')+'><span class="ci">'+it.icon+'</span>'+
         (names?(it.ltr?'<bdi dir="ltr">'+esc(it.label)+'</bdi>':'<span>'+esc(it.label)+'</span>'):'')+'</a></li>'}).join("")+'</ul></div>'};
-  var extra=vis(b.footBlocks).map(function(bl){return block(bl.title||"",vis(bl.items).filter(function(x){return x.url}).map(function(x){
-    return {href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url)}}))}).join("");
+  var extra=vis(b.footBlocks).map(function(bl){return block(bl.title||"",blockItems(bl))}).join("");
   return '<footer class="colo" data-sec="brand"><div class="wrap"><div class="cgrid">'+
     '<div class="cbrand"><img src="img/wordmark-white.png" alt="'+esc(b.name)+'" width="78" height="64"><p>'+esc(b.tagline)+'</p>'+(b.handle?'<span class="handle">'+esc(b.handle)+'</span>':'')+'</div>'+
     '<nav class="cblk" aria-label="روابط سريعة"><h2>روابط سريعة</h2><ul class="cql">'+ql.map(function(x){return '<li><a href="'+x[0]+'">'+esc(x[1])+'</a></li>'}).join("")+'<li><button type="button" data-trk>تتبّع طلبك</button></li></ul></nav>'+
-    block(b.contactTitle||"تواصل معنا",ct)+extra+
+    '<div class="cside">'+block(b.contactTitle||"تواصل معنا",ct)+extra+'</div>'+
     '</div><div class="cbase"><span>'+(b.year?'© '+esc(b.year)+' ':'')+esc(b.name)+'</span>'+(b.domain?'<span class="handle">'+esc(b.domain)+'</span>':'')+'<img class="cmark" src="img/mark-192.png" alt="" width="48" height="48"></div></div></footer>';
 }
 
