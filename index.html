@@ -593,16 +593,34 @@ footer.colo{display:block;padding:0;margin-top:40px;background:var(--ink);color:
   .hero{padding:30px 0 34px}
   .hero h1{font-size:clamp(2.5rem,11vw,3.1rem)}
 }
+
+/* القائمة (الفهرس) على كل الأجهزة، بدل صف الروابط */
+.mast{padding:12px 0;border-bottom:2px solid var(--ink)}
+.mast nav{display:none!important}
+.burger{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;width:44px;height:44px;border:1.5px solid var(--ink);background:var(--sheet);cursor:pointer;padding:0;transition:background-color .2s}
+.burger:hover{background:var(--mark)}
+.burger span{display:block;width:20px;height:2px;background:var(--ink)}
+.burger span:nth-child(2){width:14px;align-self:center;translate:3px 0}
+[id]{scroll-margin-top:90px}
+
+/* القائمة على الكمبيوتر والتابلت: بدون «تتبّع طلبك» و«مجلة ورق» و«إصدار تجريبي» (موجودة في الشريط العلوي) */
+@media (min-width:761px){.drawer .dacts,.drawer .dlinks,.drawer .dfoot .beta{display:none}}
+
+/* أيقونات برامج التواصل في القائمة */
+.dsoc{display:flex;flex-wrap:wrap;gap:10px}
+.dsoc a{width:44px;height:44px;display:grid;place-content:center;border:1.5px solid var(--ink);color:var(--ink);transition:background-color .2s,color .2s,border-color .2s}
+.dsoc a:hover{background:var(--brand,#0F30B3);border-color:var(--brand,#0F30B3);color:#fff}
+.dsoc svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 </style>
 </head>
 <body class="loading">
 <div id="site"></div>
 <noscript><div class="wrap" style="padding:40px 0"><h1>وكالة رحلة ورق للدعاية والإعلان</h1><p>تسويق متخصص للمؤلفين ودور النشر. <a href="request.html">اطلب خدمة</a></p></div></noscript>
-<script src="config.js?v=202611291549"></script>
-<script src="js/appcheck.js?v=202611291549"></script>
-<script src="js/content.js?v=202611291549"></script>
-<script src="js/visit.js?v=202611291549"></script>
-<script src="js/track.js?v=202611291549"></script>
-<script src="js/home.js?v=202611291549"></script>
+<script src="config.js?v=202611291601"></script>
+<script src="js/appcheck.js?v=202611291601"></script>
+<script src="js/content.js?v=202611291601"></script>
+<script src="js/visit.js?v=202611291601"></script>
+<script src="js/track.js?v=202611291601"></script>
+<script src="js/home.js?v=202611291601"></script>
 </body>
 </html>

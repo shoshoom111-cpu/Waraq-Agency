@@ -239,8 +239,8 @@ function render(content){
     '<div class="drawer" id="drawer" hidden><div class="dsheet" role="dialog" aria-modal="true" aria-labelledby="dr-h">'+
       '<div class="dtop"><h2 id="dr-h">الفهرس</h2><button type="button" class="dclose" aria-label="إغلاق القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
       '<ol class="toc">'+items.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+esc(it.href)+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span>'+ARROW+'</a></li>'}).join("")+'</ol>'+
-      '<div class="dacts"><a class="btn" href="request.html">'+cta+'</a><button type="button" class="btn line" data-trk>تتبّع طلبك</button></div>'+
-      '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socials()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span></div>'+
+      '<div class="dacts"><button type="button" class="btn line" data-trk>تتبّع طلبك</button></div>'+
+      '<div class="dfoot">'+(links.length?'<div class="dlinks">'+links.map(function(l){return linkA(l,"xl")}).join("")+'</div>':'')+socIcons()+(C.brand.handle?'<span class="handle">'+esc(C.brand.handle)+'</span>':'')+'<span class="beta">إصدار تجريبي</span></div>'+
     '</div></div>'+
     '<main id="top"'+(SUB?' class="sp sp-'+SUB+'"':'')+'>'+main+'</main>'+
     footerHTML();
@@ -261,13 +261,16 @@ var IC={
   wa:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-3.9A8 8 0 1 1 8 19z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.3-2-.9-.9.8a4 4 0 0 1-2.4-2.4l.8-.9-.9-2z"/></svg>',
   ig:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><path d="M16.8 7.2h.01"/></svg>',
   tt:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 4c.4 2.6 2.2 4.3 5 4.5"/></svg>',
-  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>',
+  x:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 4.5h4L19.5 19.5h-4z"/><path d="M19 5l-6.3 6.8M11.3 12.6L5 19"/></svg>',
   sc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c3 0 4.6 2.2 4.6 4.8v2.4l1.9.8-1.5 1.2c.5 1.4 1.7 2.3 3 2.6-.9 1-2.4 1-3.4 1.3-.6 1-1.7 2.2-4.6 2.2s-4-1.2-4.6-2.2c-1-.3-2.5-.3-3.4-1.3 1.3-.3 2.5-1.2 3-2.6L5.5 12l1.9-.8V8.8C7.4 6.2 9 4 12 4z"/></svg>',
   yt:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>',
   mail:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13"/><path d="M4 6l8 7 8-7"/></svg>',
   link:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
 };
 function socIcon(u){u=String(u||"").toLowerCase();return u.indexOf("instagram")>-1?IC.ig:u.indexOf("tiktok")>-1?IC.tt:/(^|\/\/|\.)(x|twitter)\.com/.test(u)?IC.x:u.indexOf("snapchat")>-1?IC.sc:/youtu/.test(u)?IC.yt:IC.link}
+/* أيقونات الحسابات (في القائمة) */
+function socIcons(){var l=vis(C.brand.socials).filter(function(x){return x.url});if(!l.length)return "";
+  return '<div class="dsoc">'+l.map(function(x){return '<a href="'+esc(safeUrl(x.url))+'" target="_blank" rel="noopener" aria-label="'+esc(x.name)+'" title="'+esc(x.name)+'">'+socIcon(x.url)+'</a>'}).join("")+'</div>'}
 function footerHTML(){
   var b=C.brand||{}, H=PAGE==="about"?((HB&&HB.sections)||[]):C.sections;
   var has=function(t){return H.some(function(s){return s.type===t&&!s.hidden})};
@@ -278,7 +281,7 @@ function footerHTML(){
   if(has("join"))ql.push(["join.html","انضم كمسوق"]);
   ql.push(["request.html",b.cta||"اطلب خدمة"],["privacy.html","سياسة الخصوصية"]);
   var ct=[];
-  if(hasWA)ct.push('<li><a href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+b.name+"."))+'" target="_blank" rel="noopener"><span class="ci">'+IC.wa+'</span><span>واتساب <bdi dir="ltr" class="num">+'+esc(WA)+'</bdi></span></a></li>');
+  if(hasWA)ct.push('<li><a href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+b.name+"."))+'" target="_blank" rel="noopener"><span class="ci">'+IC.wa+'</span><span>واتساب</span></a></li>');
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email||"")))ct.push('<li><a href="mailto:'+esc(b.email)+'"><span class="ci">'+IC.mail+'</span><bdi dir="ltr">'+esc(b.email)+'</bdi></a></li>');
   vis(b.socials).filter(function(s){return s.url}).forEach(function(s){ct.push('<li><a href="'+esc(safeUrl(s.url))+'" target="_blank" rel="noopener"><span class="ci">'+socIcon(s.url)+'</span><span>'+esc(s.name)+'</span></a></li>')});
   return '<footer class="colo" data-sec="brand"><div class="wrap"><div class="cgrid">'+
@@ -310,7 +313,6 @@ document.addEventListener("keydown",function(e){
   if(e.key==="Tab"){var f=$("drawer").querySelectorAll("a,button"),a=f[0],z=f[f.length-1];
     if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}
 });
-addEventListener("resize",function(){if(innerWidth>760)drawer(false,false)});
 
 /* ---------- الحركة: كل قسم يدخل، والقلم يمرّ على عنوانه ---------- */
 if(!REDUCE&&!PREVIEW&&"IntersectionObserver" in window)document.documentElement.classList.add("anim");
