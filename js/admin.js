@@ -6,7 +6,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"
 const toAr = (n) => String(n);
 const GATES = ["g-config","g-login","g-noadmin"];
 const VIEWS = { requests:"v-requests", home:"v-editor", about:"v-editor", form:"v-editor", history:"v-history", settings:"v-settings", privacy:"v-privacy" };
-function gate(id) { GATES.forEach(g => $(g).hidden = g !== id); document.querySelectorAll(".view").forEach(v => v.hidden = true); $("appnav").hidden = true; }
+function gate(id) { GATES.forEach(g => $(g).hidden = g !== id); document.querySelectorAll(".view").forEach(v => v.hidden = true); $("appnav").hidden = true; $("dash").hidden = true; }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
 function arm(btn, msg) {
@@ -57,7 +57,7 @@ A.onAuthStateChanged(auth, (user) => {
   unsubs.forEach(u => u()); unsubs = []; USER = user;
   $("me").hidden = !user;
   if (!user) { gate("g-login"); return; }
-  GATES.forEach(g => $(g).hidden = true); $("appnav").hidden = false;
+  GATES.forEach(g => $(g).hidden = true); $("appnav").hidden = false; $("dash").hidden = false;
   try { localStorage.setItem("waraq-staff", "1"); } catch (e) {}
   startRequests(); loadSettings(); route();
 });
@@ -67,7 +67,7 @@ let VIEW = null;
 function route() {
   if (!USER) return;
   let v = location.hash.slice(1); if (!VIEWS[v]) v = "requests";
-  VIEW = v;
+  VIEW = v; document.body.dataset.view = v;
   document.querySelectorAll(".view").forEach(el => el.hidden = el.id !== VIEWS[v]);
   document.querySelectorAll(".appnav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
   $("frame").classList.toggle("wide", v === "home" || v === "form" || v === "about");
@@ -363,6 +363,11 @@ document.querySelector(".tabs").addEventListener("keydown", (e) => {
   const tabs = [...document.querySelectorAll(".tabs button")], i = tabs.findIndex(b => b.getAttribute("aria-selected") === "true");
   const other = tabs[(i + (e.key === "ArrowLeft" ? 1 : tabs.length - 1)) % tabs.length]; selectTab(other); other.focus();
 });
+/* البطاقات فوق: طلبات الخدمة وغيرها تفتح صفحة الطلبات، و«أعمالنا» يفتح صفحته في المحرر */
+$("tiles").addEventListener("click", (e) => {
+  if (e.target.closest("button[data-col]") && location.hash !== "#requests" && location.hash !== "") location.hash = "#requests";
+  const w = e.target.closest("[data-open]"); if (w) { OPEN.home.pg = w.dataset.open.replace("pg:", ""); if (location.hash === "#home" && CUR && CUR.id === "home") { renderPanel(); const want = prevUrl(curPg()); if (!frame.src.endsWith(want)) frame.src = want; } }
+});
 function selectTab(b) { document.querySelectorAll(".tabs button").forEach(x => { const on = x === b; x.setAttribute("aria-selected", on); x.tabIndex = on ? 0 : -1; }); col = b.dataset.col; filter = "all"; openId = null; renderReq(); }
 $("q").addEventListener("input", (e) => { query = e.target.value.trim().toLowerCase(); renderReq(); });
 $("chips").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (!b) return; filter = b.dataset.f; openId = null; renderReq(); });
@@ -645,7 +650,7 @@ const TYPES = {
   campaigns: { name: "الحملات الجاهزة", unique: true, fields: [TITLE, SUB, S("tabA", "اسم التبويب الأول"), S("tabB", "اسم التبويب الثاني"), S("button", "نص زر الحملة"), S("more", "نص زر التفاصيل في البطاقة", "text", { hint: "فاضي = «التفاصيل»" }),
       L("a", "حملات التبويب الأول", null, null, "title"), L("b", "حملات التبويب الثاني", null, null, "title")],
     make: () => ({ title: "حملات جاهزة", sub: "", tabA: "للمؤلفين", tabB: "لدور النشر", button: "اطلب هذه الحملة", a: [], b: [] }) },
-  cols: { name: "أعمدة", fields: [TITLE, SUB, L("items", "الأعمدة", [S("title", "العنوان", "text", { title: true }), S("text", "النص", "area")], { title: "عنوان جديد", text: "" }, "title")],
+  cols: { name: "أعمدة", fields: [TITLE, SUB, L("items", "الأسباب", [S("title", "العنوان", "text", { title: true }), S("text", "النص", "area")], { title: "عنوان جديد", text: "" }, "title")],
     make: () => ({ title: "لماذا نحن", sub: "", items: [{ title: "عنوان", text: "" }, { title: "عنوان", text: "" }, { title: "عنوان", text: "" }] }) },
   steps: { name: "خطوات", fields: [TITLE, SUB, L("items", "الخطوات", [S("title", "الخطوة", "text", { title: true }), S("text", "الشرح", "area")], { title: "خطوة جديدة", text: "" }, "title")],
     make: () => ({ title: "كيف نعمل", sub: "", items: [{ title: "الخطوة الأولى", text: "" }, { title: "الخطوة الثانية", text: "" }, { title: "الخطوة الثالثة", text: "" }] }) },
@@ -676,6 +681,11 @@ const TYPES = {
     S("button", "زر الإرسال"), S("okTitle", "عنوان رسالة النجاح"), S("okText", "نص رسالة النجاح", "area")],
     make: () => WC.defaults("home").sections.find(s => s.type === "join").data }
 };
+TYPES.free = { name: "عناصر حرة", fields: [S("title", "العنوان (اختياري)", "text", { title: true }), S("sub", "السطر تحت العنوان (اختياري)"),
+  L("items", "العناصر", [S("kind", "نوع العنصر", "select", { re: true, opts: [["text", "نص"], ["button", "زر"], ["image", "صورة"]] }), S("text", "النص (للزر: نص الزر، للصورة: وصف تحتها)", "area", { rows: 2, title: true }),
+    S("link", "الرابط", "text", { ltr: true, only2: "button" }), S("style", "شكل الزر", "select", { only2: "button", opts: [["", "أزرق"], ["line", "أبيض بإطار"], ["acc", "أصفر"]] }), S("img", "الصورة", "img", { only2: "image" })],
+    { kind: "text", text: "", link: "", style: "", img: "" }, "text")],
+  make: () => ({ title: "", sub: "", items: [{ kind: "text", text: "اكتبي هنا." }, { kind: "button", text: "اطلب خدمة", link: "request.html", style: "" }] }) };
 const CARD = [S("label", "الوسم الصغير"), S("title", "اسم الحملة", "text", { title: true }), S("text", "الوصف"), S("items", "المميزات", "area", { hint: "كل سطر ميزة" }), S("pick", "تنختار في صفحة الطلب «وش تحتاج؟»", "ref", { src: "picks" }), S("star", "تمييزها (الأكثر طلبًا)", "bool")];
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "a")] = L("a", "حملات التبويب الأول", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "b")] = L("b", "حملات التبويب الثاني", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
@@ -730,6 +740,12 @@ function inputHTML(f, base, obj) {
     `<label class="btn line sm">${v ? "تغيير الصورة" : "اختاري صورة"}<input type="file" accept="image/*" data-imgp="${p}" hidden></label>` +
     (v ? `<button type="button" class="btn line sm" data-imgdel="${p}">إزالة</button>` : "") + `<span class="saved" data-imgmsg="${p}" aria-live="polite"></span></div></div>`;
   if (f.only && obj && (obj.kind || "image") !== f.only) return "";
+  if (f.only2 && obj && (obj.kind || "text") !== f.only2) return "";
+  if (f.t === "order") {
+    const arr = Array.isArray(v) ? v : [];
+    return `<div class="lst"><h4>${esc(f.l)}</h4><p class="hint">الواجهة دايم أول شي. رتّبي الباقي بالأسهم، والعين تخفي القسم بدون ما ينحذف.</p>` + arr.map((it, i) =>
+      `<div class="ordrow${it.hidden ? " off" : ""}"><span>${esc(HOME_SEC_NAMES[it.id] || it.id)}</span>${ops(p, i, arr.length, it, { noDel: true })}</div>`).join("") + `</div>`;
+  }
   if (f.t === "catsel") {
     const secP = base.replace(/\.items\.\d+$/, ""), cats = String((getP(CUR.data, secP) || {}).cats || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
     const all = v && !cats.includes(v) ? cats.concat([v]) : cats;
@@ -770,7 +786,7 @@ function homePanel(D) {
       <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`
     : `<details class="card" data-k="brand"${open.brand ? " open" : ""}><summary><span class="t">معلومات عامة <small>الاسم، الواتساب، الحسابات، البحث</small></span></summary><div class="body">${fieldsHTML(BRAND, "brand", D.brand)}
     <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`;
-  if (!isAbout && D.pages) h += pagesPanel(D.pages, open);
+  if (!isAbout && D.pages) return sitePanel(D, open);
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام الصفحة بالترتيب</h4>`;
   h += D.sections.map((s, i) => {
     const T = TYPES[s.type] || { name: s.type, fields: [] }, k = "sec:" + s.id;
@@ -785,7 +801,27 @@ function homePanel(D) {
 }
 
 /* ---- «نصوص الصفحات»: نصوص النسخة الجديدة (الواجهة، الرحلة، الدعوة، عناوين الصفحات، من نحن، تواصل معنا) ---- */
-const PH = [S("eyebrow", "الكلمة الصغيرة فوق العنوان"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحت العنوان", "area")];
+const PH = [S("eyebrow", "الكلمة الصغيرة فوق العنوان"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحت العنوان", "area"),
+  S("seoTitle", "عنوان الصفحة في قوقل والتبويب"), S("seoDesc", "وصف الصفحة في نتائج قوقل", "area", { rows: 2, hint: "جملة أو جملتين" }),
+  S("hideNav", "إخفاء الصفحة من القائمة وأسفل الموقع (تظل تنفتح برابطها)", "bool")];
+/* أقسام كل صفحة: الاسم، والخانات اللي تخصها */
+const ONAMES = { stack: "الخدمات", why: "لماذا ورق", faq: "الأسئلة الشائعة", cta: "البطاقة الزرقاء الأخيرة", campaigns: "الحملات", grid: "الأعمال والتصنيفات", story: "القصة", values: "القيم", process: "منهجنا",
+  fast: "الطريق الأسرع", channels: "قنواتنا", support: "الدعم الفني", who: "البطاقات الداكنة", join: "المميزات ونموذج الانضمام", track: "مربع التتبّع" };
+const FAQP = [["p", "faq", "العنوان"], ["s", "faq", "الأسئلة (نفسها في الخدمات والحملات)", ["items"]]];
+const PSEC = {
+  services: { stack: [["s", "services", "الخدمات", ["items"]]], why: [["p", "servicesWhy", "العنوان"], ["s", "cols", "الأسباب", ["items"]]], faq: FAQP },
+  campaigns: { campaigns: [["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "button", "a", "b"]]], faq: FAQP },
+  works: { grid: [["s", "works", "الأعمال والتصنيفات", ["cats", "items"]]] },
+  about: { story: [["pf", "about", "القصة", ["story"]]], values: [["pf", "about", "القيم", ["values"]]], process: [["p", "about.process", "العنوان"], ["p", "", "المحطات (نفس محطات الرئيسية)"]] },
+  contact: { fast: [["p", "contact.fast", "الطريق الأسرع"]], channels: [["p", "contact.channels", "قنواتنا"]], support: [["p", "contact.support", "الدعم الفني"]], who: [["pf", "contact", "البطاقات", ["who", "note"]]] },
+  join: { join: [["p", "join", "المميزات وعنوان النموذج"], ["s", "join", "نموذج الانضمام", ["fields", "button", "okTitle", "okText"]]] },
+  track: { track: [] }
+};
+const FONT_OPTS = [["EYEN Ammon", "عين عمّون (خط الموقع)"], ["Felfel", "فلفل (خط الموقع)"], ["IBM Plex Sans Arabic", "آي بي إم بلكس"], ["Tajawal", "تجوّل"], ["Cairo", "القاهرة"], ["Almarai", "المراعي"], ["Noto Kufi Arabic", "نوتو كوفي"], ["Readex Pro", "ريدكس"], ["Amiri", "أميري (نسخ)"], ["Lalezar", "لاله‌زار (عريض)"]];
+const LOOK = [S("display", "خط العناوين", "select", { opts: FONT_OPTS }), S("body", "خط النصوص", "select", { opts: FONT_OPTS }),
+  S("scale", "حجم النص في الموقع", "select", { opts: [["85", "أصغر"], ["90", "أصغر شوي"], ["100", "عادي"], ["110", "أكبر شوي"], ["120", "أكبر"]] })];
+const ANNC = [S("on", "إظهار الشريط", "bool"), S("text", "نص الشريط", "text", { hint: "مثل: خصم ٢٠٪ على حملات معرض الرياض" }), S("link", "رابط عند الضغط (اختياري)", "text", { ltr: true, hint: "رابط يبدأ بـ https:// أو اسم صفحة مثل campaigns.html" })];
+const HOME_SEC_NAMES = { marquee: "الشريط المتحرك", works: "من أعمالنا", journey: "رحلة كتابك", why: "لماذا رحلة ورق", cta: "البطاقة الزرقاء الأخيرة" };
 const PAGES_UI = [
   ["الواجهة (الصفحة الرئيسية)", "home", [S("badge", "الشارة فوق العنوان"), S("line1", "العنوان: السطر الأول"), S("line2", "العنوان: السطر الثاني"), S("highlight", "الكلمة الملوّنة بالأزرق"), S("lead", "النص تحت العنوان", "area"),
     S("cta1", "الزر الأول (اطلب خدمة)"), S("cta2", "الزر الثاني (الخدمات)"), S("cover", "الجملة على غلاف الكتاب"),
@@ -810,6 +846,130 @@ const PAGES_UI = [
   ["تواصل معنا: البطاقات الداكنة", "contact", [L("who", "البطاقات", [S("title", "العنوان", "text", { title: true }), S("text", "النص"), S("link", "نص الرابط"), S("href", "الرابط", "text", { ltr: true })], { title: "عنوان", text: "", link: "", href: "request.html" }, "title"), S("note", "السطر الأخير")]],
   ["صفحة الانضمام", "join", [L("perks", "المميزات المرقّمة", [S("title", "الميزة", "text", { title: true }), S("text", "الشرح")], { title: "ميزة جديدة", text: "" }, "title"), S("formTitle", "عنوان النموذج")]]
 ];
+/* المحرر بترتيب صفحات الموقع: كل صفحة صندوق فيه نصوصها وقوائمها بنفس ترتيبها في الموقع، والمعاينة تفتح نفس الصفحة */
+const UI = (path) => PAGES_UI.find(x => x[1] === path);
+const pick = (type, keys) => keys.map(k => (TYPES[type].fields.find(f => f.k === k))).filter(Boolean);
+const SITE_PAGES = [
+  { k: "home", name: "الصفحة الرئيسية", page: "index.html", parts: [["o", "homeOrder", "ترتيب أقسام الرئيسية"], ["seo", "", "الظهور في قوقل (الصفحة الرئيسية)"], ["p", "home", "الواجهة"], ["p", "home.works", "من أعمالنا"], ["p", "home.journey", "رحلة كتابك"], ["p", "", "محطات الرحلة"], ["p", "home.why", "لماذا رحلة ورق"], ["p", "cta", "البطاقة الزرقاء الأخيرة (في كل الصفحات)"]] },
+  { k: "services", name: "خدماتنا", page: "services.html", parts: [["p", "pages.services", "عنوان الصفحة"], ["s", "services", "الخدمات", ["items"]], ["p", "servicesWhy", "لماذا ورق"], ["s", "cols", "أسباب «لماذا ورق»", ["items"]], ["p", "faq", "الأسئلة الشائعة (هنا وفي الحملات)"], ["s", "faq", "الأسئلة", ["items"]]] },
+  { k: "campaigns", name: "الحملات", page: "campaigns.html", parts: [["p", "pages.campaigns", "عنوان الصفحة"], ["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "button", "a", "b"]]] },
+  { k: "works", name: "أعمالنا", page: "works.html", parts: [["p", "pages.works", "عنوان الصفحة"], ["s", "works", "الأعمال والتصنيفات", ["cats", "items"]]] },
+  { k: "about", name: "من نحن", page: "about.html", parts: [["p", "pages.about", "عنوان الصفحة"], ["p", "about", "القصة والقيم"], ["p", "about.process", "منهجنا (محطاته نفس محطات الرحلة في الصفحة الرئيسية)"]] },
+  { k: "contact", name: "تواصل معنا", page: "contact.html", parts: [["p", "pages.contact", "عنوان الصفحة"], ["p", "contact.fast", "الطريق الأسرع"], ["p", "contact.channels", "قنواتنا (الحسابات من «معلومات عامة»)"], ["p", "contact.support", "الدعم الفني"], ["p", "contact", "البطاقات الداكنة"]] },
+  { k: "join", name: "انضم كمسوق", page: "join.html", parts: [["p", "pages.join", "عنوان الصفحة"], ["p", "join", "المميزات وعنوان النموذج"], ["s", "join", "نموذج الانضمام", ["fields", "button", "okTitle", "okText"]]] },
+  { k: "track", name: "تتبّع طلبك", page: "track.html", parts: [["p", "pages.track", "عنوان الصفحة"]] },
+  { k: "look", name: "الخطوط والإعلان", page: "index.html", parts: [["f", "style", "الخطوط وحجم النص", LOOK], ["f", "announce", "شريط الإعلان أعلى الموقع", ANNC]] }
+];
+/* صفحات الموقع تبويبات: تختارين صفحة وتطلع نصوصها لحالها، والمعاينة تفتح نفس الصفحة */
+function curPg() { const k = OPEN.home.pg; if (/^c:\d+$/.test(k || "") && CUR && CUR.data.pages && (CUR.data.pages.custom || [])[+k.slice(2)]) return k; return k === "brand" || SITE_PAGES.some(G => G.k === k) ? k : "home"; }
+function pgPage(k) { if (/^c:\d+$/.test(k || "")) { const c = ((CUR && CUR.data.pages && CUR.data.pages.custom) || [])[+k.slice(2)]; return "page.html?p=" + encodeURIComponent((c && c.slug) || ""); } const G = SITE_PAGES.find(x => x.k === k); return G ? G.page : "index.html"; }
+function prevUrl(k) { const u = pgPage(k); return u + (u.includes("?") ? "&" : "?") + "preview=1"; }
+/* أقسام مضافة: أنواع تنضاف لأي صفحة */
+const XTYPES = [["free", "عناصر حرة (نص، أزرار، صور)"], ["text", "نص حر"], ["quotes", "آراء العملاء"], ["faq", "أسئلة"], ["cols", "بطاقات"], ["steps", "خطوات"], ["band", "شريط دعوة"]];
+/* «عناصر إضافية» داخل الصناديق */
+const BLOCK = [S("kind", "نوع العنصر", "select", { re: true, opts: [["text", "نص"], ["button", "زر"], ["image", "صورة"]] }),
+  S("text", "النص (للزر: نص الزر، للصورة: وصف تحتها)", "area", { rows: 2, title: true }),
+  S("link", "الرابط", "text", { ltr: true, only2: "button", hint: "https://… أو اسم صفحة مثل request.html" }),
+  S("style", "شكل الزر", "select", { only2: "button", opts: [["", "أزرق"], ["line", "أبيض بإطار"], ["acc", "أصفر"]] }),
+  S("img", "الصورة", "img", { only2: "image" })];
+const BLOCKS_L = (label) => L("items", label, BLOCK, { kind: "text", text: "", link: "", style: "", img: "" }, "text");
+function blocksField(key, PD) {
+  const bl = PD.blocks || {};
+  return `<div class="xblk">${inputHTML(L(key, "عناصر إضافية (نص، زر، صورة)", BLOCK, { kind: "text", text: "", link: "", style: "", img: "" }, "text"), "pages.blocks", bl)}</div>`;
+}
+function extraBlock(path, arr, open) {
+  arr = Array.isArray(arr) ? arr : [];
+  return `<div class="xsecs"><h4 class="hint" style="margin:18px 2px 8px">أقسام مضافة (تطلع قبل البطاقة الزرقاء الأخيرة)</h4>` + arr.map((s, i) => {
+    const T = TYPES[s.type] || { name: s.type, fields: [] }, k = path + "." + i, fl = T.fields.filter(f => f.k !== "teaser" && f.k !== "nav");
+    return `<details class="card hsec${s.hidden ? " off" : ""}" data-k="${k}"${open[k] ? " open" : ""}><summary><span class="t">${esc(T.name)}<small class="tt">${esc((s.data && s.data.title) || "")}${s.hidden ? " (مخفي)" : ""}</small></span>${ops(path, i, arr.length, s)}</summary><div class="body">${fieldsHTML(fl, k + ".data", s.data || {})}</div></details>`;
+  }).join("") + `<div class="addrow"><select data-xtype aria-label="نوع القسم">${XTYPES.map(([t, n]) => `<option value="${t}">${n}</option>`).join("")}</select><button class="btn sm" type="button" data-op="xsec-add" data-p="${path}">+ إضافة قسم</button></div></div>`;
+}
+/* صناديق كل صفحة: العنوان والعناصر اللي تخص نفس القسم مع بعض */
+const BOXES = {
+  services: [["عنوان الصفحة وقوقل", [0]], ["الخدمات", [1]], ["لماذا ورق", [2, 3]], ["الأسئلة الشائعة (تطلع هنا وفي الحملات)", [4, 5]]],
+  campaigns: [["عنوان الصفحة وقوقل", [0]], ["الحملات", [1, 2]]],
+  works: [["عنوان الصفحة وقوقل", [0]], ["الأعمال والتصنيفات", [1]]],
+  about: [["عنوان الصفحة وقوقل", [0]], ["القصة والقيم", [1]], ["منهجنا", [2]]],
+  contact: [["عنوان الصفحة وقوقل", [0]], ["الطريق الأسرع", [1]], ["قنواتنا", [2]], ["الدعم الفني", [3]], ["البطاقات الداكنة", [4]]],
+  join: [["عنوان الصفحة وقوقل", [0]], ["المميزات المرقّمة", [1]], ["نموذج الانضمام", [2]]],
+  track: [["عنوان الصفحة وقوقل", [0]]]
+};
+function sitePanel(D, open) {
+  const PD = D.pages, cur = curPg();
+  const CP = Array.isArray(PD.custom) ? PD.custom : [];
+  const tabs = `<div class="pgtabs" role="tablist" aria-label="صفحات الموقع">` + SITE_PAGES.concat(CP.map((c, i) => ({ k: "c:" + i, name: (c.nav || c.title || "صفحة") + (c.hidden ? " (مخفية)" : "") })), [{ k: "brand", name: "معلومات عامة" }]).map(G =>
+    `<button type="button" role="tab" data-pg="${G.k}" aria-selected="${G.k === cur}">${esc(G.name)}</button>`).join("") + `<button type="button" class="newpg" data-op="page-add">+ صفحة جديدة</button></div>`;
+  if (/^c:\d+$/.test(cur)) {
+    const i = +cur.slice(2), c = CP[i], base = "pages.custom." + i;
+    const F = [S("nav", "اسمها في القائمة"), S("showNav", "تطلع في القائمة وأسفل الموقع", "bool"), S("slug", "رابط الصفحة", "text", { ltr: true, hint: "حروف إنجليزية وأرقام وشرطة بس. الرابط: page.html?p=الرابط" }),
+      S("eyebrow", "الكلمة الصغيرة فوق العنوان"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحت العنوان", "area"), S("seoTitle", "عنوان الصفحة في قوقل"), S("seoDesc", "وصف الصفحة في قوقل", "area", { rows: 2 })];
+    return tabs + `<div class="pgbody" data-k="pg:${cur}"><div class="pghead"><h3>${esc(c.title || "صفحة")}</h3><span class="acts"><a class="btn line sm" href="${pgPage(cur)}" target="_blank" rel="noopener">فتح الصفحة</a>${ops("pages.custom", i, CP.length, c)}</span></div>` +
+      `<details class="card hsec" data-k="cp:${i}:info"${open["cp:" + i + ":info"] !== false ? " open" : ""}><summary><span class="t">معلومات الصفحة<small class="tt">${esc(c.slug || "")}</small></span></summary><div class="body">${fieldsHTML(F, base, c)}</div></details>` +
+      extraBlock(base + ".sections", c.sections, open) + `</div>`;
+  }
+  if (cur === "brand") return tabs + `<div class="pgbody" data-k="brand"><div class="pghead"><h3>معلومات عامة</h3><span class="hint">الاسم، الواتساب، الحسابات، والظهور في قوقل</span></div>${fieldsHTML(BRAND, "brand", D.brand)}<div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div>`;
+  const G = SITE_PAGES.find(x => x.k === cur);
+  if (G.k === "home") return tabs + `<div class="pgbody" data-k="pg:home"><div class="pghead"><h3>${esc(G.name)}</h3><a class="btn line sm" href="${G.page}" target="_blank" rel="noopener">فتح الصفحة</a></div>${homeCards(D, open)}${extraBlock("pages.extra.home", (PD.extra || {}).home, open)}</div>`;
+  const partHTML = ([kind, path, title, keys], inBox) => {
+    const h = inBox ? `<h4>${esc(title)}</h4>` : "";
+    if (kind === "p") { const u = UI(path); if (!u) return ""; return `<div class="lst">${h}${fieldsHTML(u[2], "pages" + (path ? "." + path : ""), path ? getP(PD, path) : PD)}</div>`; }
+    if (kind === "f") return `<div class="lst">${h}${fieldsHTML(keys, "pages." + path, PD[path] || {})}</div>`;
+    if (kind === "seo") return `<div class="lst">${h}${fieldsHTML(SEO, "seo", D.seo || {})}</div>`;
+    const i = D.sections.findIndex(x => x && x.type === path);
+    if (i < 0) return `<div class="lst">${h}<p class="hint">هذا القسم مو موجود. <button class="btn line sm" type="button" data-op="sec-make" data-t="${path}">إضافته</button></p></div>`;
+    return `<div class="lst" data-sec="${i}">${h}${fieldsHTML(pick(path, keys), "sections." + i + ".data", D.sections[i].data)}</div>`;
+  };
+  const subOf = ([kind, path]) => {
+    if (kind === "p" || kind === "pf") { const v = path ? getP(PD, path) : null; return v ? (v.title || v.eyebrow || v.story || v.note || "") : ""; }
+    if (kind === "f") { const v = PD[path] || {}; return path === "announce" ? (v.on ? v.text || "" : "مطفي") : [v.display, v.body].filter(Boolean).join(" · "); }
+    const x = D.sections.find(y => y && y.type === path); if (!x) return "";
+    const n = (x.data.items || x.data.a || []).length; return n ? "العدد: " + toAr(n) : (x.data.title || "");
+  };
+  if (PSEC[G.k]) {
+    const order = ((PD.order || {})[G.k]) || [], partP = (x) => x[0] === "pf" ? `<div class="lst"><h4>${esc(x[2])}</h4>${fieldsHTML(UI(x[1])[2].filter(f => x[3].includes(f.k)), "pages." + x[1], getP(PD, x[1]))}</div>` : partHTML(x, true);
+    const bx = (k, name, sub, inner, opsH, hidden) => `<details class="card hsec${hidden ? " off" : ""}" data-k="${k}"${open[k] ? " open" : ""}><summary><span class="t">${esc(name)}<small class="tt">${esc(sub || "")}${hidden ? " (مخفي)" : ""}</small></span>${opsH || ""}</summary><div class="body">${inner}</div></details>`;
+    const headB = bx("ob:" + G.k + ":head", "عنوان الصفحة وقوقل", (getP(PD, "pages." + G.k) || {}).title, partHTML(["p", "pages." + G.k, ""], false) + blocksField(G.k + ":head", PD));
+    const secs = order.map((o, i) => {
+      const inner = o.id === "cta" ? fieldsHTML(UI("cta")[2], "pages.cta", PD.cta) + blocksField("cta", PD) + `<p class="hint">نص البطاقة نفسه في كل الصفحات. الإخفاء هنا لهذي الصفحة بس.</p>`
+        : ((PSEC[G.k][o.id] || []).map(partP).join("") || `<p class="hint">ما فيه نصوص تتعدّل هنا.</p>`) + blocksField(G.k + ":" + o.id, PD);
+      const sub = o.id === "cta" ? PD.cta.title : subOf((PSEC[G.k][o.id] || [])[0] || ["", ""]);
+      return bx("ob:" + G.k + ":" + o.id, ONAMES[o.id] || o.id, sub, inner, ops("pages.order." + G.k, i, order.length, o, { noDel: true }), o.hidden);
+    }).join("");
+    return tabs + `<div class="pgbody" data-k="pg:${G.k}"><div class="pghead"><h3>${esc(G.name)}</h3><a class="btn line sm" href="${G.page}" target="_blank" rel="noopener">فتح الصفحة</a></div>${headB}${secs}${extraBlock("pages.extra." + G.k, (PD.extra || {})[G.k], open)}</div>`;
+  }
+  const groups = (BOXES[G.k] || G.parts.map((x, n) => [x[2], [n]])).map(([t, idx]) => [t, idx.map(n => G.parts[n]).filter(Boolean)]);
+  const body = groups.map(([t, parts], gi) => {
+    const k = "bx:" + G.k + ":" + gi, multi = parts.length > 1;
+    const head = parts[0] && parts[0][0] === "p" && /^pages\./.test(parts[0][1]) ? blocksField(G.k + ":head", PD) : "";
+    return `<details class="card hsec" data-k="${k}"${open[k] ? " open" : ""}><summary><span class="t">${esc(t)}<small class="tt">${esc(subOf(parts[0]) || "")}</small></span></summary><div class="body">${parts.map(x => partHTML(x, multi)).join("")}${head}</div></details>`;
+  }).join("");
+  return tabs + `<div class="pgbody" data-k="pg:${G.k}"><div class="pghead"><h3>${esc(G.name)}</h3><a class="btn line sm" href="${G.page}" target="_blank" rel="noopener">فتح الصفحة</a></div>${body}${G.k === "look" ? "" : extraBlock("pages.extra." + G.k, (PD.extra || {})[G.k], open)}</div>`;
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("#panel [data-pg]"); if (!b || !CUR || CUR.id !== "home") return;
+  OPEN.home.pg = b.dataset.pg; renderPanel(); panel.scrollTop = 0;
+  const want = prevUrl(curPg()); if (!frame.src.endsWith(want)) frame.src = want;
+});
+/* الصفحة الرئيسية: كل قسم صندوق فيه نصوصه وأسهم الترتيب والعين، بنفس ترتيبه في الموقع */
+function homeCards(D, open) {
+  const PD = D.pages, order = Array.isArray(PD.homeOrder) ? PD.homeOrder : [], heroF = UI("home")[2].filter(f => f.k !== "marquee");
+  const box = (k, name, inner, opsHTML, hidden, sub) => `<details class="card hsec${hidden ? " off" : ""}" data-k="${k}"${open[k] ? " open" : ""}><summary><span class="t">${esc(name)}<small class="tt">${esc(sub || "")}${hidden ? " (مخفي)" : ""}</small></span>${opsHTML || ""}</summary><div class="body">${inner}</div></details>`;
+  const wi = D.sections.findIndex(x => x && x.type === "works");
+  const SUBT = { marquee: () => String(PD.home.marquee || "").split(/\r?\n/)[0], works: () => PD.home.works.title, journey: () => PD.home.journey.title, why: () => PD.home.why.eyebrow, cta: () => PD.cta.title };
+  const lst = (t, html) => `<div class="lst"><h4>${esc(t)}</h4>${html}</div>`;
+  const BODY = {
+    marquee: () => fieldsHTML(UI("home")[2].filter(f => f.k === "marquee"), "pages.home", PD.home),
+    works: () => lst("عنوان القسم في الرئيسية", fieldsHTML(UI("home.works")[2], "pages.home.works", PD.home.works)) +
+      (wi < 0 ? `<p class="hint">ما فيه قسم أعمال. <button class="btn line sm" type="button" data-op="sec-make" data-t="works">إضافته</button></p>`
+        : `<div data-sec="${wi}">${fieldsHTML(pick("works", ["cats", "items"]), "sections." + wi + ".data", D.sections[wi].data)}</div>`),
+    journey: () => lst("عنوان القسم", fieldsHTML(UI("home.journey")[2], "pages.home.journey", PD.home.journey)) + fieldsHTML(UI("")[2], "pages", PD),
+    why: () => fieldsHTML(UI("home.why")[2], "pages.home.why", PD.home.why) + blocksField("home:why", PD),
+    cta: () => fieldsHTML(UI("cta")[2], "pages.cta", PD.cta) + blocksField("cta", PD) + `<p class="hint">نفس البطاقة تطلع آخر كل صفحات الموقع.</p>`
+  };
+  return box("hs:hero", "الواجهة", fieldsHTML(heroF, "pages.home", PD.home) + blocksField("home:hero", PD) + `<p class="hint">الواجهة دايم أول شي في الصفحة.</p>`, "", false, [PD.home.line1, PD.home.line2, PD.home.highlight].join(" ")) +
+    order.map((it, i) => BODY[it.id] ? box("hs:" + it.id, HOME_SEC_NAMES[it.id] || it.id, BODY[it.id](), ops("pages.homeOrder", i, order.length, it, { noDel: true }), it.hidden, SUBT[it.id] ? SUBT[it.id]() : "") : "").join("") +
+    box("hs:seo", "الظهور في قوقل", fieldsHTML(SEO, "seo", D.seo || {}), "", false, (D.seo || {}).title || "");
+}
 function pagesPanel(PD, open) {
   return `<details class="card" data-k="pages"${open.pages ? " open" : ""}><summary><span class="t">نصوص الصفحات <small>الواجهة، الرحلة، الدعوة الأخيرة، عناوين الصفحات، من نحن، تواصل معنا</small></span></summary><div class="body">` +
     PAGES_UI.map(([t, path, schema]) => `<div class="lst"><h4>${esc(t)}</h4>${fieldsHTML(schema, "pages" + (path ? "." + path : ""), path ? getP(PD, path) : PD)}</div>`).join("") + `</div></details>`;
@@ -902,7 +1062,7 @@ async function openEditor(id) {
   if (CUR !== E) return;
   $("ed-draft").innerHTML = E.draft ? `<div class="restore"><span>عندك تعديلات من قبل ما انحفظت على هذي الصفحة.</span><span class="acts"><button class="btn sm" type="button" id="dr-use">استرجاعها</button><button class="btn line sm" type="button" id="dr-drop">تجاهلها</button></span></div>` : "";
   renderPanel();
-  const want = E.page + "?preview=1";
+  const want = id === "home" ? prevUrl(curPg()) : E.page + "?preview=1";
   if (!frame.src.endsWith(want)) frame.src = want; else sendPreview();
 }
 $("ed-draft").addEventListener("click", (e) => {
@@ -1011,7 +1171,9 @@ window.addEventListener("message", (e) => {
 });
 panel.addEventListener("toggle", (e) => {
   const d = e.target; if (!d.dataset || !d.dataset.k || !CUR) return;
-  OPEN[CUR.id][d.dataset.k] = d.open; if (d.open) focusPreview(d);
+  OPEN[CUR.id][d.dataset.k] = d.open;
+  if (d.open && d.dataset.page && CUR.id === "home") { panel.querySelectorAll("details[data-page][open]").forEach(x => { if (x !== d) { x.open = false; OPEN.home[x.dataset.k] = false; } }); const want = d.dataset.page + "?preview=1"; if (!frame.src.endsWith(want)) frame.src = want; return; }
+  if (d.open) focusPreview(d);
 }, true);
 panel.addEventListener("input", (e) => {
   const el = e.target, p = el.dataset.p; if (!p || !CUR) return;
@@ -1053,11 +1215,28 @@ panel.addEventListener("click", (e) => {
   const op = b.dataset.op, p = b.dataset.p, i = +b.dataset.i, D = CUR.data;
   if (op === "del") { if (!arm(b, "اضغطي الحذف مرة ثانية للتأكيد. وتقدرين تتراجعين بزر «تراجع».")) return; }
   pushUndo();
+  if (op === "sec-make") {
+    const t = b.dataset.t, T = TYPES[t]; if (!T || !T.make) return;
+    const data = T.make(); D.sections.push({ id: uid(t + "-"), type: t, nav: "", toc: data.title || "", data }); changed(true); return;
+  }
   if (op === "sec-add") {
     const t = $("sec-type").value, T = TYPES[t]; if (!T) return;
     const data = T.make(), s = { id: uid(t + "-"), type: t, nav: "", toc: data.title || "", data };
     D.sections.splice(Math.max(0, D.sections.length - (CUR.id === "about" ? 1 : 2)), 0, s); OPEN[CUR.id]["sec:" + s.id] = true;
     changed(true); setTimeout(() => panel.querySelector(`[data-k="sec:${s.id}"]`)?.scrollIntoView({ block: "center" }), 50); return;
+  }
+  if (op === "xsec-add") {
+    const t = (b.parentNode.querySelector("[data-xtype]") || {}).value, T = TYPES[t]; if (!T || !T.make) return;
+    if (p.startsWith("pages.extra.")) { D.pages.extra = D.pages.extra || {}; const pk = p.slice(12); if (!Array.isArray(D.pages.extra[pk])) D.pages.extra[pk] = []; }
+    const arr = getP(D, p); if (!Array.isArray(arr)) return;
+    arr.push({ id: uid(t + "-"), type: t, data: T.make() }); OPEN.home[p + "." + (arr.length - 1)] = true; changed(true); return;
+  }
+  if (op === "page-add") {
+    D.pages.custom = Array.isArray(D.pages.custom) ? D.pages.custom : [];
+    let n = D.pages.custom.length + 1; while (D.pages.custom.some(c => c.slug === "page-" + n)) n++;
+    D.pages.custom.push({ slug: "page-" + n, nav: "صفحة جديدة", showNav: true, eyebrow: "", title: "صفحة جديدة", lead: "", seoTitle: "", seoDesc: "", sections: [{ id: uid("text-"), type: "text", data: { title: "", sub: "", text: "اكتبي هنا محتوى الصفحة." } }] });
+    OPEN.home.pg = "c:" + (D.pages.custom.length - 1); changed(true);
+    setTimeout(() => { const want = prevUrl(curPg()); if (!frame.src.endsWith(want)) frame.src = want; }, 400); return;
   }
   if (op === "sub-add") {
     let arr = getP(D, p); if (!Array.isArray(arr)) { setP(D, p, []); arr = getP(D, p); }

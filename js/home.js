@@ -5,7 +5,7 @@
 var CFG=window.WARAQ||{}, FB=CFG.firebase||{};
 var PREVIEW=/[?&]preview=1/.test(location.search);
 /* نفس الملف يرسم الصفحة الأساسية وصفحة «من نحن» (body data-page="about") */
-var PG=document.body.getAttribute("data-page")||"home";   // home | about | services | campaigns | join | works | contact | track
+var PG=document.body.getAttribute("data-page")||"home";   // home | about | services | campaigns | join | works | contact | track | page
 var PAGE=PG==="about"?"about":"home";   // أي محتوى تقرأ الصفحة
 var AB=null, HB=null;   // محتوى «من نحن» (لرابطها في الشريط) ومحتوى الصفحة الأساسية (لشعار صفحة «من نحن»)
 function compose(h,a){return {brand:h.brand,seo:a.seo||{},sections:a.sections||[],pages:h.pages}}
@@ -284,9 +284,11 @@ function render(content){
   ctx0.folio=folio;
   var P=window.WaraqPagesUse?WaraqPagesUse(C.pages):window.WaraqPages, cta=esc(C.brand.cta||"اطلب خدمة"); WITEMS=[];
   PCUR=P; var main=buildMain(ctx,P);
-  var navL=P.nav.map(function(n){return {href:n[0],text:n[1],cur:PG===n[2]}});
+  var cq=new URLSearchParams(location.search).get("p")||"";
+  var hid=function(k){return k&&k!=="home"&&((P.pages||{})[k]||{}).hideNav};
+  var navL=P.nav.filter(function(n){return !hid(n[2])}).map(function(n){return {href:n[0],text:n[1],cur:PG===n[2]}}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return {href:"page.html?p="+encodeURIComponent(c.slug),text:c.nav||c.title||"",cur:PG==="page"&&cq===c.slug}}));
   var html='<a class="skip" href="request.html">انتقل إلى طلب الخدمة</a><div class="prog" aria-hidden="true"></div>'+
-    '<div class="top" data-sec="brand"><header class="mast"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
+    '<div class="top" data-sec="brand">'+annc(P)+'<header class="mast"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
     '<nav aria-label="أقسام الموقع">'+navL.map(function(it){return '<a href="'+it.href+'"'+(it.cur?' aria-current="page"':'')+'>'+esc(it.text)+'</a>'}).join("")+'</nav>'+
     '<span class="mright"><a class="btn mcta" href="request.html">'+cta+ic("ul","ul")+'</a>'+
     '<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="فتح القائمة"><span></span><span></span><span></span></button></span></header></div>'+
@@ -299,11 +301,12 @@ function render(content){
   document.documentElement.classList.remove("dopen");
   $("site").innerHTML=html;
   if(PREVIEW)window.scrollTo(0,y);
-  var pgs=window.WaraqPages.pages[PG]; if(pgs&&pgs.seo)document.title=pgs.seo; PCUR=P;
+  PCUR=P; applyStyle(P.style); seo(P);
   document.body.classList.remove("loading");
   ctx0.folio=folio;
   watchNav(); loadWorks(); reveal(); watchBase(); fx();
   if(PG==="track"&&window.WaraqTrack)WaraqTrack.mount();
+  loadWorks();
   if(SUB==="campaigns"&&location.hash==="#pub"){var pb=document.querySelector('.aud [data-tab="b"]');if(pb)setTab(pb.parentNode,pb)}
   if(!PREVIEW&&location.hash&&!render.jumped){render.jumped=true;var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 }
@@ -313,19 +316,41 @@ function render(content){
 function secOf(t){var k=-1;C.sections.forEach(function(x,j){if(k<0&&x.type===t&&!x.hidden)k=j});return k}
 function withHead(t,h){var k=secOf(t);if(k<0)return null;var x=C.sections[k];return [{id:x.id,type:x.type,nav:x.nav,data:Object.assign({},x.data,{eyebrow:h.eyebrow,title:h.title,sub:h.sub||h.lead||""})},k]}
 var PCUR=null;
+/* عناصر إضافية داخل الأقسام (نص، زر، صورة) */
+function blocksOf(list){return (list||[]).filter(function(b){return b&&!b.hidden}).map(function(b){
+  if(b.kind==="button"){var u=safeUrl(b.link||""),ext=/^https?:/i.test(u);return '<a class="btn '+(b.style==="line"?"line ":b.style==="acc"?"acc ":"")+'big xb-btn" href="'+esc(u)+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(b.text||"زر")+'</a>'}
+  if(b.kind==="image")return b.img?'<figure class="xb-img"><img data-work="'+esc(b.img)+'" alt="'+esc(b.text||"")+'" loading="lazy">'+(b.text?'<figcaption>'+esc(b.text)+'</figcaption>':'')+'</figure>':'';
+  return String(b.text||"").trim()?'<p class="xb-text">'+esc(b.text).replace(/\n/g,"<br>")+'</p>':'';
+}).join("")}
+function blocksHTML(key){var P=PCUR||{},h=blocksOf(((P.blocks||{})[key])||[]);return h?'<div class="xblocks">'+h+'</div>':''}
+/* شريط الإعلان أعلى الموقع */
+function annc(P){var a=P.announce||{};if(!a.on||!String(a.text||"").trim())return "";var u=String(a.link||"").trim(),ok=/^(https?:\/\/|[\w.\-]+\.html)/i.test(u);
+  return '<div class="annc">'+(ok?'<a href="'+esc(u)+'"'+(/^https?:/i.test(u)?' target="_blank" rel="noopener"':'')+'>':'<span>')+esc(a.text)+(ok?' <b aria-hidden="true">←</b></a>':'</span>')+'</div>'}
+/* الخطوط وحجم النص من الإدارة */
+var FONTS_G={"IBM Plex Sans Arabic":"IBM+Plex+Sans+Arabic:wght@400;700","Tajawal":"Tajawal:wght@400;700;900","Cairo":"Cairo:wght@400;700;900","Almarai":"Almarai:wght@400;700;800","Noto Kufi Arabic":"Noto+Kufi+Arabic:wght@400;700;900","Readex Pro":"Readex+Pro:wght@400;700","Amiri":"Amiri:wght@400;700","Lalezar":"Lalezar"};
+function fontLink(f){if(!FONTS_G[f]||document.querySelector('link[data-font="'+f+'"]'))return;var l=document.createElement("link");l.rel="stylesheet";l.dataset.font=f;l.href="https://fonts.googleapis.com/css2?family="+FONTS_G[f]+"&display=swap";document.head.appendChild(l)}
+function applyStyle(st){st=st||{};var R2=document.documentElement,d=String(st.display||"EYEN Ammon"),b=String(st.body||"Felfel"),sc=Math.max(80,Math.min(130,parseInt(st.scale,10)||100));
+  fontLink(d);fontLink(b);
+  R2.style.setProperty("--display",'"Outfit","'+d.replace(/"/g,"")+'","Felfel",system-ui,sans-serif');
+  R2.style.setProperty("--body",'"Outfit","'+b.replace(/"/g,"")+'",system-ui,sans-serif');
+  R2.style.fontSize=sc===100?"":sc+"%"; document.body.style.fontSize=sc===100?"":(17*sc/100).toFixed(1)+"px"}
+/* الظهور في قوقل لكل صفحة */
+function seo(P){var h=(P.pages||{})[PG]||{}, t="", ds="";
+  if(PG==="home"){t=(C.seo||{}).title||"";ds=(C.seo||{}).description||""}else if(PG==="page"){var cp=customPage(P)||{};t=cp.seoTitle||((cp.title||"")+" | رحلة ورق");ds=cp.seoDesc||cp.lead||""}else{t=h.seoTitle||h.seo||"";ds=h.seoDesc||""}
+  if(t)document.title=t; if(ds){var md=document.querySelector('meta[name=description]');if(md)md.setAttribute("content",ds)}}
 function phead(k,extra){var h=((PCUR||window.WaraqPages).pages||{})[k]||window.WaraqPages.pages[k]||{title:""};
   return '<header class="phead grain"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><span class="eyebrow ph-e">— '+esc(h.eyebrow||"")+'</span>'+
-    '<h1>'+words(h.title,.1)+'</h1>'+(h.lead?'<p class="lead">'+esc(h.lead)+'</p>':'')+(extra||"")+'</div></header>'}
+    '<h1>'+words(h.title,.1)+'</h1>'+(h.lead?'<p class="lead">'+esc(h.lead)+'</p>':'')+(extra||"")+blocksHTML(k+":head")+'</div></header>'}
 function ctaNew(P){var c=P.cta;
   return '<section class="ctaw"><div class="wrap"><div class="band"><img class="bship" src="'+SHIP+'" alt="" aria-hidden="true">'+WAVES+
-    '<h2>'+esc(c.title)+'<span class="op">'+esc(c.highlight)+'</span></h2><p>'+esc(c.lead)+'</p><span class="mag"><a class="btn light big" href="request.html">'+esc(c.button)+ic("ul","ul")+'</a></span></div></div></section>'}
+    '<h2>'+esc(c.title)+'<span class="op">'+esc(c.highlight)+'</span></h2><p>'+esc(c.lead)+'</p><span class="mag"><a class="btn light big" href="request.html">'+esc(c.button)+ic("ul","ul")+'</a></span>'+blocksHTML("cta")+'</div></div></section>'}
 function heroNew(P){var h=P.home, n1=h.line1.split(/\s+/).length, n2=h.line2.split(/\s+/).length;
   return '<section class="hero grain" id="hero"><div class="blob b1"></div><div class="blob b2"></div>'+
     '<svg class="trail" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true"><defs><mask id="trm" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="800"><path class="trm" pathLength="1" d="M1150 120 C 900 60, 820 380, 600 330 S 260 560, 40 700"/></mask></defs><path class="trd" mask="url(#trm)" d="M1150 120 C 900 60, 820 380, 600 330 S 260 560, 40 700"/></svg>'+
     '<div class="wrap hgrid"><div><span class="badge">'+ic("spark")+esc(h.badge)+'</span>'+
     '<h1>'+words(h.line1)+'<br>'+words(h.line2,.2)+'<span class="hl">'+words(h.highlight,.3)+'<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M4 14 Q 60 2, 110 10 T 196 8"/></svg></span></h1>'+
     '<p class="lead">'+esc(h.lead)+'</p>'+
-    '<div class="cta"><span class="mag"><a class="btn big" href="request.html">'+esc(h.cta1)+ic("ul","ul")+'</a></span><a class="btn line big" href="services.html">'+esc(h.cta2)+'</a></div>'+
+    '<div class="cta"><span class="mag"><a class="btn big" href="request.html">'+esc(h.cta1)+ic("ul","ul")+'</a></span><a class="btn line big" href="services.html">'+esc(h.cta2)+'</a></div>'+blocksHTML("home:hero")+
     '</div><div class="stage" aria-hidden="true"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div>'+
     '<div class="book"><div class="book3d">'+[0,1,2,3,4,5].map(function(k){return '<div class="page" style="transform:translateZ('+(-6-k*6)+'px)"></div>'}).join("")+'<div class="back"></div>'+
     '<div class="cover"><img class="cship" src="img/mark-512.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
@@ -425,12 +450,16 @@ function contactPage(P){var c=P.contact, b=C.brand||{}, chans=[];
 function buildMain(ctx,P){
   var out="", x;
   if(PG==="home"){
-    out=heroNew(P)+marqueeNew(P);
-    var wall=worksItems(), wf=wall.filter(function(x){return x.featured!==false}), wi=wf.length?wf:wall, wh=P.home.works;
-    if(wi.length)out+='<section id="works"><div class="wrap"><div class="wrow"><div class="head"><div><span class="eyebrow">— '+esc(wh.eyebrow)+'</span><h2>'+esc(wh.title)+'</h2><p class="hsub">'+esc(wh.lead)+'</p></div></div>'+
+    out=heroNew(P);
+    var wall=worksItems(), wf=wall.filter(function(x){return x.featured!==false}), wi=wf.length?wf:wall, wh=P.home.works, HS={};
+    HS.marquee=function(){return marqueeNew(P)};
+    HS.works=function(){return !wi.length?"":'<section id="works"><div class="wrap"><div class="wrow"><div class="head"><div><span class="eyebrow">— '+esc(wh.eyebrow)+'</span><h2>'+esc(wh.title)+'</h2><p class="hsub">'+esc(wh.lead)+'</p></div></div>'+
       '<div class="rail-btns"><button type="button" class="rb" data-rail="1" aria-label="الأعمال السابقة">'+ARROWR+'</button><button type="button" class="rb" data-rail="-1" aria-label="الأعمال التالية">'+ARROW+'</button><a class="allw" href="works.html">'+esc(wh.all)+ARROW+'</a></div></div>'+
-      '<div class="works rail">'+wi.map(workFig).join("")+'</div></div></section>';
-    out+=journeyNew(P)+'<section id="why" class="whytext"><div class="wrap"><span class="eyebrow">— '+esc(P.home.why.eyebrow)+'</span>'+bigText(P.home.why.text)+'</div></section>'+ctaNew(P);
+      '<div class="works rail">'+wi.map(workFig).join("")+'</div></div></section>'};
+    HS.journey=function(){return journeyNew(P)};
+    HS.why=function(){return '<section id="why" class="whytext"><div class="wrap"><span class="eyebrow">— '+esc(P.home.why.eyebrow)+'</span>'+bigText(P.home.why.text)+blocksHTML("home:why")+'</div></section>'};
+    HS.cta=function(){return ctaNew(P)};
+    (P.homeOrder||[]).forEach(function(x){if(x&&!x.hidden&&HS[x.id])out+=HS[x.id]()});
   }else if(PG==="services"){
     out=phead("services");
     if((x=withHead("services",{}))){var sv=C.sections[x[1]];out+=R.services(sv,x[1],ctx)}
@@ -456,16 +485,48 @@ function buildMain(ctx,P){
     out=phead("contact")+contactPage(P);
   }else if(PG==="track"){
     out=phead("track")+'<section class="tpage"><div class="wrap"><div id="trk-page"></div></div></section>'+ctaNew(P);
+  }else if(PG==="page"){
+    var cp=customPage(P);
+    if(!cp)out='<header class="phead grain"><div class="wrap"><h1>الصفحة غير موجودة</h1><p class="lead"><a class="btn" href="index.html">الرجوع للرئيسية</a></p></div></header>';
+    else out='<header class="phead grain"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap">'+(cp.eyebrow?'<span class="eyebrow ph-e">— '+esc(cp.eyebrow)+'</span>':'')+'<h1>'+words(cp.title||"",.1)+'</h1>'+(cp.lead?'<p class="lead">'+esc(cp.lead)+'</p>':'')+'</div></header>'+
+      extraHTML(cp.sections,ctx)+ctaNew(P);
+    return out;
   }else if(PG==="join"){
     var J=P.join, k=secOf("join");
     out=phead("join")+'<section class="jpage"><div class="wrap jgrid"><div class="jperks">'+J.perks.map(function(p,n){return '<div class="jp"><span>'+(n+1)+'</span><div><h3>'+esc(p.title)+'</h3><p>'+esc(p.text)+'</p></div></div>'}).join("")+'</div>'+
       (k>-1?'<div class="jform">'+R.join({id:C.sections[k].id,type:"join",data:Object.assign({},C.sections[k].data,{title:J.formTitle,sub:"",eyebrow:""})},k,ctx).replace(/^<section[^>]*><div class="wrap">/,"").replace(/<\/div><\/section>$/,"")+'</div>':'')+'</div></section>';
   }
+  var X=extraHTML(((P.extra||{})[PG])||[],ctx), ORD=(P.order||{})[PG];
+  if(Array.isArray(ORD)){
+    /* أقسام الصفحة بالترتيب المحفوظ، والمخفي ما يطلع، وعناصر كل قسم داخله */
+    var parts=out.split(/(?=<section[\s>]|<header class="phead)/), head0="", by={}, rest=[];
+    parts.forEach(function(h){var id=secId(h);if(id==="head")head0+=h;else if(id&&!by[id])by[id]=h;else rest.push(h)});
+    out=head0; var put=false;
+    ORD.forEach(function(o){if(!o||o.hidden||!by[o.id])return;if(o.id==="cta"&&X){out+=X;put=true}out+=o.id==="cta"?by[o.id]:addB(by[o.id],PG+":"+o.id)});
+    out+=rest.join("");
+    if(X&&!put)out+=X;
+    return out;
+  }
+  if(X){var cta=ctaNew(P),ix=out.lastIndexOf(cta);out=ix>-1?out.slice(0,ix)+X+out.slice(ix):out+X}
   return out;
 }
+function secId(h){
+  if(/^<header class="phead/.test(h))return "head";
+  var m=h.match(/^<section[^>]*class="([^"]*)"/), c=m?m[1]:"";
+  var MAP={stack:"stack",whys:"why",faqs:"faq",ctaw:"cta",wpage:"grid",story:"story",vals:"values",proc:"process","ct-fast":"fast","ct-ch":"channels","ct-sup":"support","ct-who":"who",tpage:"track",jpage:"join"};
+  var k=c.split(/\s+/).filter(function(x){return MAP[x]})[0]; if(k)return MAP[k];
+  if(/class="crow"/.test(h))return "campaigns";
+  return "";
+}
+function addB(h,key){var b=blocksHTML(key);if(!b)return h;var i=h.lastIndexOf('</div></section>');return i>-1?h.slice(0,i)+b+h.slice(i):h+b}
+/* أقسام مضافة من الإدارة (نص حر، آراء، أسئلة، بطاقات، خطوات، شريط دعوة) */
+var XTYPES={text:1,quotes:1,faq:1,cols:1,steps:1,band:1,free:1};
+R.free=function(s,i,ctx){var d=s.data||{};return wrapSec(s,i,(d.title||d.sub?head(0,d,true):'')+'<div class="xblocks free">'+blocksOf(d.items)+'</div>')};
+function extraHTML(list,ctx){return (list||[]).map(function(s,n){if(!s||s.hidden||!XTYPES[s.type]||!R[s.type])return "";var x={id:s.id||("x"+n),type:s.type,data:s.data||{}};try{return s.type==="steps"?wrapSec(x,900+n,head(0,x.data,true)+stepsList(vis(x.data.items))):R[s.type](x,900+n,ctx)}catch(e){return ""}}).join("")}
+function customPage(P){var q=new URLSearchParams(location.search).get("p")||"";return (P.custom||[]).filter(function(c){return c&&!c.hidden&&String(c.slug||"")===q})[0]||null}
 function footNew(P){
   return '<footer class="sfoot" data-sec="brand"><div class="wrap"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
-    '<p>'+esc(P.copyright)+' '+new Date().getFullYear()+'</p><nav aria-label="روابط الموقع">'+P.foot.map(function(l){return '<a href="'+l[0]+'"'+(l[2]?' class="dim"':'')+'>'+esc(l[1])+'</a>'}).join("")+'</nav></div></footer>';
+    '<p>'+esc(P.copyright)+' '+new Date().getFullYear()+'</p><nav aria-label="روابط الموقع">'+P.foot.filter(function(l){var n=(P.nav||[]).filter(function(x){return x[0]===l[0]})[0];return !(n&&((P.pages||{})[n[2]]||{}).hideNav)&&!(l[0]==="join.html"&&((P.pages||{}).join||{}).hideNav)}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return ["page.html?p="+encodeURIComponent(c.slug),c.nav||c.title||""]})).map(function(l){return '<a href="'+l[0]+'"'+(l[2]?' class="dim"':'')+'>'+esc(l[1])+'</a>'}).join("")+'</nav></div></footer>';
 }
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-wcat]");if(!b)return;var c=b.dataset.wcat;
   each(document.querySelectorAll("[data-wcat]"),function(x){x.setAttribute("aria-pressed",x===b)});
@@ -755,6 +816,7 @@ if(PREVIEW){
   window.addEventListener("message",function(e){
     if(e.origin!==location.origin)return;
     var m=e.data||{};
+    if(m.type==="waraq-content"&&PAGE==="about"&&m.id==="home"){HB=m.content;AB=m.about||AB||WaraqContent.defaults("about");render(compose(HB,AB));return}
     if(m.type==="waraq-content"&&m.id===PAGE){if(m.request&&m.request.parts)whoOpts=reqWho(m.request);
       if(PAGE==="about"){AB=m.content;HB=m.home||WaraqContent.defaults("home");render(compose(HB,m.content))}else{if(m.about)AB=m.about;render(m.content)}mark(m.focus)}
     if(m.type==="waraq-focus")mark(m.sec,true);

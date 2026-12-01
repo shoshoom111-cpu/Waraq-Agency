@@ -287,7 +287,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612020100">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612020700">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -300,11 +300,23 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
       <button class="btn line sm" id="logout" type="button">تسجيل الخروج</button>
     </div>
   </header>
+  <div class="dash" id="dash" hidden>
+    <a class="dcontent" href="#home" data-view="home"><span><b>محتوى الموقع</b><small>نصوص كل الصفحات، الخدمات، الحملات، أعمالنا، الأسئلة، صفحة الطلب</small></span><span class="pen" aria-hidden="true">✎</span></a>
+    <div class="tiles tabs" id="tiles" role="tablist" aria-label="الطلبات">
+        <button type="button" role="tab" aria-selected="true" data-col="requests"><b>طلبات الخدمة</b> <span class="c num" data-count="requests">٠</span></button>
+        <button type="button" role="tab" aria-selected="false" data-col="joinRequests" tabindex="-1"><b>طلبات المسوقين</b> <span class="c num" data-count="joinRequests">٠</span></button>
+        <button type="button" role="tab" aria-selected="false" data-col="drafts" tabindex="-1"><b>غير مكتملة</b> <span class="c num" data-count="drafts">٠</span></button>
+        <button type="button" role="tab" aria-selected="false" data-col="messages" tabindex="-1"><b>الدعم الفني</b> <span class="c num" data-count="messages">٠</span></button>
+        <button type="button" role="tab" aria-selected="false" data-col="visits" tabindex="-1"><b>الزوار</b><span class="c">↗</span></button>
+        <a class="tile" href="#home" data-open="pg:works" data-view="works"><b>أعمالنا</b><span class="c">✎</span></a>
+        <a class="tile" href="#settings" data-view="settings"><b>الإعدادات والفريق</b><span class="c">⚙</span></a>
+      </div>
+  </div>
   <nav class="appnav" id="appnav" aria-label="صفحات الإدارة" hidden>
-    <a href="#requests" data-view="requests">الطلبات <span class="c num" id="nav-new" hidden></span></a>
-    <a href="#home" data-view="home">تعديل الصفحة الأساسية <span class="dot" data-dirty="home" hidden></span></a>
-    <a href="#about" data-view="about">تعديل صفحة من نحن <span class="dot" data-dirty="about" hidden></span></a>
-    <a href="#form" data-view="form">تعديل صفحة الطلبات <span class="dot" data-dirty="request" hidden></span></a>
+    <a href="#requests" data-view="requests" hidden>الطلبات <span class="c num" id="nav-new" hidden></span></a>
+    <a href="#home" data-view="home">صفحات الموقع <span class="dot" data-dirty="home" hidden></span></a>
+    <a href="#about" data-view="about" hidden>تعديل صفحة من نحن <span class="dot" data-dirty="about" hidden></span></a>
+    <a href="#form" data-view="form">صفحة الطلب <span class="dot" data-dirty="request" hidden></span></a>
     <a href="#privacy" data-view="privacy">سياسة الخصوصية</a>
     <a href="#history" data-view="history">السجل والنسخ</a>
     <a href="#settings" data-view="settings">الإعدادات</a>
@@ -324,13 +336,6 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 
   <main id="v-requests" class="view" hidden>
     <div class="bar">
-      <div class="tabs" role="tablist" aria-label="نوع الطلبات">
-        <button type="button" role="tab" aria-selected="true" data-col="requests">طلبات الخدمة <span class="c num" data-count="requests">٠</span></button>
-        <button type="button" role="tab" aria-selected="false" data-col="joinRequests" tabindex="-1">طلبات المسوقين <span class="c num" data-count="joinRequests">٠</span></button>
-        <button type="button" role="tab" aria-selected="false" data-col="drafts" tabindex="-1">غير مكتملة <span class="c num" data-count="drafts">٠</span></button>
-        <button type="button" role="tab" aria-selected="false" data-col="messages" tabindex="-1">الدعم الفني <span class="c num" data-count="messages">٠</span></button>
-        <button type="button" role="tab" aria-selected="false" data-col="visits" tabindex="-1">الزوار</button>
-      </div>
       <div class="tools">
         <input class="search" id="q" type="search" placeholder="ابحث برقم الطلب، الاسم، الكتاب…" aria-label="بحث">
         <button class="btn sm" type="button" id="nr-open">+ إضافة طلب</button>
@@ -462,12 +467,12 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612020100"></script>
-<script src="js/appcheck.js?v=202612020100"></script>
-<script src="js/content.js?v=202612020100"></script>
-<script src="js/privacy.js?v=202612020100"></script>
-<script src="js/agreement-default.js?v=202612020100"></script>
-<script src="js/pages.js?v=202612020100"></script>
-<script type="module" src="js/admin.js?v=202612020100"></script>
+<script src="config.js?v=202612020700"></script>
+<script src="js/appcheck.js?v=202612020700"></script>
+<script src="js/content.js?v=202612020700"></script>
+<script src="js/privacy.js?v=202612020700"></script>
+<script src="js/agreement-default.js?v=202612020700"></script>
+<script src="js/pages.js?v=202612020700"></script>
+<script type="module" src="js/admin.js?v=202612020700"></script>
 </body>
 </html>

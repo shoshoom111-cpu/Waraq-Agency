@@ -16,6 +16,21 @@ window.WaraqPages = {
     ["contact.html", "تواصل معنا"], ["track.html", "تتبّع طلبك"], ["join.html", "للمسوقين"], ["privacy.html", "سياسة الخصوصية"], ["admin.html", "الإدارة", "dim"]
   ],
   copyright: "وكالة رحلة ورق للدعاية والاعلان - جميع الحقوق محفوظة ©",
+  style: { display: "EYEN Ammon", body: "Felfel", scale: "100" },
+  announce: { on: false, text: "", link: "" },
+  homeOrder: [{ id: "marquee" }, { id: "works" }, { id: "journey" }, { id: "why" }, { id: "cta" }],
+  extra: {},
+  blocks: {},
+  order: {
+    services: [{ id: "stack" }, { id: "why" }, { id: "faq" }, { id: "cta" }],
+    campaigns: [{ id: "campaigns" }, { id: "faq" }, { id: "cta" }],
+    works: [{ id: "grid" }, { id: "cta" }],
+    about: [{ id: "story" }, { id: "values" }, { id: "process" }, { id: "cta" }],
+    contact: [{ id: "fast" }, { id: "channels" }, { id: "support" }, { id: "who" }],
+    join: [{ id: "join" }],
+    track: [{ id: "track" }, { id: "cta" }]
+  },
+  custom: [],
   home: {
     badge: "تسويق متخصص للمؤلفين ودور النشر",
     line1: "كل كتاب", line2: "يستحق", highlight: "رحلة",
@@ -91,7 +106,7 @@ window.WaraqPages = {
     e.home.marquee = BASE.home.marquee.join("\n");
     e.home.stats = BASE.home.stats.map(function (x) { return { n: x[0], l: x[1] }; });
     delete e.nav; delete e.foot; delete e.copyright;
-    Object.keys(e.pages).forEach(function (k) { delete e.pages[k].seo; });
+    Object.keys(e.pages).forEach(function (k) { e.pages[k].seoTitle = e.pages[k].seo || ""; e.pages[k].seoDesc = ""; delete e.pages[k].seo; });
     return e;
   };
   /* المحفوظ (شكل المحرر) ← شكل الموقع */
@@ -112,6 +127,17 @@ window.WaraqPages = {
     if (s.join && Array.isArray(s.join.perks)) { out.join.perks = s.join.perks; delete s.join.perks; }
     if (s.home && Array.isArray(s.home.marquee)) { out.home.marquee = s.home.marquee; delete s.home.marquee; }
     if (s.home && Array.isArray(s.home.stats)) { out.home.stats = s.home.stats; delete s.home.stats; }
+    if (s.order && typeof s.order === "object") Object.keys(BASE.order).forEach(function (pg) {
+      var arr = s.order[pg]; if (!Array.isArray(arr)) return;
+      var ids = {}, list = arr.filter(function (x) { if (!x || !x.id || ids[x.id]) return false; ids[x.id] = 1; return BASE.order[pg].some(function (b) { return b.id === x.id; }); });
+      BASE.order[pg].forEach(function (b) { if (!ids[b.id]) list.push(clone(b)); });
+      out.order[pg] = list; delete s.order[pg];
+    });
+    if (Array.isArray(s.homeOrder)) {
+      var ids = {}; out.homeOrder = s.homeOrder.filter(function (x) { if (!x || !x.id || ids[x.id]) return false; ids[x.id] = 1; return BASE.homeOrder.some(function (b) { return b.id === x.id; }); });
+      BASE.homeOrder.forEach(function (b) { if (!ids[b.id]) out.homeOrder.push(clone(b)); });
+      delete s.homeOrder;
+    }
     return merge(out, s);
   };
   W.WaraqPagesMerge = merge;
