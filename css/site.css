@@ -886,3 +886,24 @@ main{overflow-x:clip}
   .phead{padding-top:170px}
   [id]{scroll-margin-top:140px}
 }
+
+/* أعمالنا: بطاقة تنضغط وتفتح العمل كبير */
+.wopen{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;text-align:inherit}
+.wopen .wimg{position:relative;display:grid;place-items:center;aspect-ratio:4/3}
+.wopen .wimg img{object-fit:contain}
+.wkic{display:grid;place-items:center;width:100%;height:100%;color:var(--primary)}
+.wkic .ic{width:56px;height:56px;stroke-width:1.6}
+.wplay{position:absolute;inset:auto auto 12px 12px;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:rgba(20,26,53,.7);color:#fff}
+.wplay .ic{width:26px;height:26px}
+dialog.wbox{border:0;padding:0;width:min(64rem,calc(100vw - 24px));max-height:92dvh;overflow:auto;border-radius:1.4rem;background:var(--card);color:var(--fg);box-shadow:0 30px 60px -20px rgba(20,26,53,.5)}
+dialog.wbox::backdrop{background:rgba(20,26,53,.6);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+.wbin{position:relative;display:grid;gap:12px;padding:56px 16px 16px}
+.wx{position:absolute;top:10px;left:10px;display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:1.6rem;line-height:1;cursor:pointer}
+.wmedia{position:relative;height:min(62dvh,640px);border-radius:1rem;overflow:hidden;background:var(--muted);display:grid;place-items:center}
+.wmedia img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.wmedia iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
+.wbin h2{font-size:1.4rem}
+.wbin>p{color:var(--mfg)}
+.wnav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.wmv{display:flex;align-items:center;gap:8px;color:var(--mfg);font-size:.9rem}
+.wnav .btn .ic{width:18px;height:18px}

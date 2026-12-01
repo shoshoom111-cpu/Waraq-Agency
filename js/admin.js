@@ -556,6 +556,7 @@ function prep(id, json) {
   // صفحة الانضمام: المميزات والخطوات تطلع في المحرر بنصها الحالي بدل ما تكون فاضية
   if (id === "home") { const JD = WC.defaults("home").sections.find(s => s.type === "join").data; (D.sections || []).forEach(s => { if (s && s.type === "join") ["perks", "steps", "teaser", "formTitle", "stepsTitle"].forEach(k => { if (s.data[k] === undefined) s.data[k] = WC.clone(JD[k]); }); }); }
   // نصوص جديدة ما انحفظت قبل (مثل «التالي» و«غيّر الحملة»): تطلع في المحرر بنصها الحالي بدل ما تكون فاضية
+  if (id === "home" && window.WaraqPagesEdit) D.pages = WaraqPagesMerge(WaraqPagesEdit(), D.pages || {});
   if (id === "request") { const DF = WC.defaults("request"); Object.keys(DF).forEach(k => { if (typeof DF[k] === "string" && D[k] == null) D[k] = DF[k]; }); }
   if (id === "request") { WC.normRequest(D); reqFields(D).forEach(f => { if (Array.isArray(f.options)) f.options.forEach((o, i) => { if (o && !o.id) o.id = "o" + i; }); }); }
   return D;
@@ -653,8 +654,16 @@ const TYPES = {
   faq: { name: "أسئلة شائعة", fields: [TITLE, SUB, L("items", "الأسئلة", [S("q", "السؤال", "text", { title: true }), S("a", "الجواب", "area")], { q: "سؤال جديد؟", a: "" }, "q")],
     make: () => ({ title: "أسئلة شائعة", sub: "", items: [{ q: "سؤال جديد؟", a: "" }] }) },
   text: { name: "نص حر", fields: [TITLE, SUB, S("text", "النص", "area", { rows: 8, hint: "سطر فاضي بين الفقرات" })], make: () => ({ title: "عنوان", sub: "", text: "" }) },
-  works: { name: "أعمالنا", fields: [TITLE, SUB, L("items", "الأعمال", [S("img", "الصورة", "img"), S("title", "العنوان", "text", { title: true }), S("text", "وصف قصير", "area"), S("link", "الرابط", "text", { ltr: true, hint: "منشور أو مقطع أو صفحة الكتاب. اختياري" }), S("linkText", "نص الرابط", "text", { hint: "فاضي = «شوف العمل»" })], { img: "", title: "عمل جديد", text: "", link: "", linkText: "" }, "title")],
-    make: () => ({ title: "أعمالنا", sub: "نماذج من حملات وتصاميم سويناها لكتّاب ودور نشر.", items: [] }) },
+  works: { name: "أعمالنا", fields: [TITLE, SUB, S("cats", "التصنيفات", "area", { rows: 3, hint: "كل سطر تصنيف، مثل: تصاميم، فيديوهات، مستندات. تطلع أزرار تصفية في صفحة «أعمالنا»" }),
+      L("items", "الأعمال", [S("kind", "نوع العمل", "select", { re: true, opts: [["image", "صورة"], ["video", "مقطع فيديو"], ["document", "مستند"], ["link", "رابط لعمل"]] }),
+        S("title", "العنوان", "text", { title: true }), S("text", "وصف قصير", "area"), S("cat", "التصنيف", "catsel"),
+        S("img", "الصورة (للمقطع والمستند والرابط: صورة الغلاف، اختيارية)", "img"),
+        S("file", "ملف المستند (PDF حتى ٦٠٠ كيلوبايت)", "file", { only: "document" }),
+        S("link", "الرابط", "text", { ltr: true, hint: "للمقطع: رابط يوتيوب أو تيك توك أو إنستقرام أو درايف. للمستند الكبير: رابط درايف. للرابط: رابط العمل" }),
+        S("linkText", "نص زر الرابط", "text", { hint: "فاضي = «رابط العمل»" }),
+        S("featured", "يظهر في الصفحة الرئيسية", "bool")],
+      { kind: "image", img: "", file: "", title: "عمل جديد", text: "", cat: "", link: "", linkText: "", featured: true }, "title")],
+    make: () => ({ title: "أعمالنا", sub: "نماذج من حملات وتصاميم سويناها لكتّاب ودور نشر.", cats: "تصاميم\nفيديوهات\nمستندات", items: [] }) },
   quotes: { name: "آراء العملاء", fields: [TITLE, SUB, L("items", "الآراء", [S("quote", "الرأي", "area"), S("name", "الاسم", "text", { title: true }), S("role", "الصفة أو الكتاب")], { quote: "", name: "اسم العميل", role: "" }, "name")],
     make: () => ({ title: "قالوا عنا", sub: "", items: [{ quote: "", name: "اسم العميل", role: "" }] }) },
   request: { name: "قسم اطلب خدمة", unique: true, fields: [TITLE, SUB, S("boxTitle", "عنوان المربع"), S("boxText", "نص المربع", "area"), S("button", "نص الزر"), S("waButton", "زر الواتساب"), S("socialText", "نص الحسابات")],
@@ -720,6 +729,16 @@ function inputHTML(f, base, obj) {
     (v ? `<img data-wimg="${esc(v)}" alt="">` : `<span class="hint">ما فيه صورة</span>`) +
     `<label class="btn line sm">${v ? "تغيير الصورة" : "اختاري صورة"}<input type="file" accept="image/*" data-imgp="${p}" hidden></label>` +
     (v ? `<button type="button" class="btn line sm" data-imgdel="${p}">إزالة</button>` : "") + `<span class="saved" data-imgmsg="${p}" aria-live="polite"></span></div></div>`;
+  if (f.only && obj && (obj.kind || "image") !== f.only) return "";
+  if (f.t === "catsel") {
+    const secP = base.replace(/\.items\.\d+$/, ""), cats = String((getP(CUR.data, secP) || {}).cats || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const all = v && !cats.includes(v) ? cats.concat([v]) : cats;
+    return `<div class="fld"><label for="${id}">${esc(f.l)} <small>(التصنيفات تنكتب فوق في «التصنيفات»)</small></label><select id="${id}" data-p="${p}"><option value="">بدون تصنيف</option>${all.map(c => `<option${c === v ? " selected" : ""}>${esc(c)}</option>`).join("")}</select></div>`;
+  }
+  if (f.t === "file") return `<div class="fld"><span class="lab">${esc(f.l)}</span><div class="imgpick">` +
+    (v ? `<span class="hint">📄 فيه ملف مرفوع</span>` : `<span class="hint">ما فيه ملف</span>`) +
+    `<label class="btn line sm">${v ? "تغيير الملف" : "اختاري ملف PDF"}<input type="file" accept="application/pdf" data-filep="${p}" hidden></label>` +
+    (v ? `<button type="button" class="btn line sm" data-imgdel="${p}">إزالة</button>` : "") + `<span class="saved" data-imgmsg="${p}" aria-live="polite"></span></div></div>`;
   if (f.t === "bool") return `<label class="chk"><input type="checkbox" data-p="${p}"${v ? " checked" : ""}>${esc(f.l)}</label>`;
   if (f.t === "area") return `<div class="fld"><label for="${id}">${esc(f.l)}${hint}</label><textarea id="${id}" data-p="${p}" rows="${f.rows || 3}">${esc(v)}</textarea></div>`;
   if (f.t === "ref") {
@@ -751,6 +770,7 @@ function homePanel(D) {
       <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`
     : `<details class="card" data-k="brand"${open.brand ? " open" : ""}><summary><span class="t">معلومات عامة <small>الاسم، الواتساب، الحسابات، البحث</small></span></summary><div class="body">${fieldsHTML(BRAND, "brand", D.brand)}
     <div class="lst"><h4>الظهور في قوقل</h4>${fieldsHTML(SEO, "seo", D.seo || {})}</div></div></details>`;
+  if (!isAbout && D.pages) h += pagesPanel(D.pages, open);
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام الصفحة بالترتيب</h4>`;
   h += D.sections.map((s, i) => {
     const T = TYPES[s.type] || { name: s.type, fields: [] }, k = "sec:" + s.id;
@@ -762,6 +782,37 @@ function homePanel(D) {
   const addable = Object.entries(TYPES).filter(([t, T]) => T.make && !(T.unique && have.has(t)));
   h += `<div class="addrow" style="margin:6px 0 30px"><select id="sec-type" aria-label="نوع القسم">${addable.map(([t, T]) => `<option value="${t}">${esc(T.name)}</option>`).join("")}</select><button class="btn sm" type="button" data-op="sec-add">+ إضافة قسم</button></div>`;
   return h;
+}
+
+/* ---- «نصوص الصفحات»: نصوص النسخة الجديدة (الواجهة، الرحلة، الدعوة، عناوين الصفحات، من نحن، تواصل معنا) ---- */
+const PH = [S("eyebrow", "الكلمة الصغيرة فوق العنوان"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحت العنوان", "area")];
+const PAGES_UI = [
+  ["الواجهة (الصفحة الرئيسية)", "home", [S("badge", "الشارة فوق العنوان"), S("line1", "العنوان: السطر الأول"), S("line2", "العنوان: السطر الثاني"), S("highlight", "الكلمة الملوّنة بالأزرق"), S("lead", "النص تحت العنوان", "area"),
+    S("cta1", "الزر الأول (اطلب خدمة)"), S("cta2", "الزر الثاني (الخدمات)"), S("cover", "الجملة على غلاف الكتاب"),
+    L("stats", "الأرقام على غلاف الكتاب", [S("n", "الرقم", "text", { title: true, ltr: true }), S("l", "تحته")], { n: "0", l: "" }, "n"),
+    S("marquee", "الشريط المتحرك", "area", { rows: 5, hint: "كل سطر كلمة" })]],
+  ["الرئيسية: من أعمالنا", "home.works", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحته"), S("all", "زر «كل الأعمال»")]],
+  ["الرئيسية: رحلة كتابك", "home.journey", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("go", "البطاقة الأخيرة"), S("button", "زر البطاقة الأخيرة")]],
+  ["محطات الرحلة (الرئيسية ومن نحن)", "", [L("steps", "المحطات", [S("title", "المحطة", "text", { title: true }), S("text", "الشرح", "area")], { title: "محطة جديدة", text: "" }, "title")]],
+  ["الرئيسية: لماذا رحلة ورق", "home.why", [S("eyebrow", "الكلمة الصغيرة"), S("text", "الجملة الكبيرة", "area")]],
+  ["الدعوة الأخيرة (البطاقة الزرقاء)", "cta", [S("title", "السطر الأول", "text", { title: true }), S("highlight", "السطر الثاني"), S("lead", "النص تحته"), S("button", "الزر")]],
+  ["عنوان صفحة الخدمات", "pages.services", PH], ["عنوان صفحة الحملات", "pages.campaigns", PH], ["عنوان صفحة أعمالنا", "pages.works", PH],
+  ["عنوان صفحة من نحن", "pages.about", PH], ["عنوان صفحة تواصل معنا", "pages.contact", PH], ["عنوان صفحة الانضمام", "pages.join", PH], ["عنوان صفحة تتبّع طلبك", "pages.track", PH],
+  ["صفحة الخدمات: لماذا ورق", "servicesWhy", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true })]],
+  ["الأسئلة الشائعة (الخدمات والحملات)", "faq", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("sub", "النص تحته")]],
+  ["صفحة الحملات: العنوان فوق الحملات", "campaignsHead", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("sub", "النص تحته")]],
+  ["صفحة من نحن", "about", [S("story", "جملة القصة الكبيرة", "area"),
+    L("values", "القيم", [S("title", "القيمة", "text", { title: true }), S("text", "الشرح"), S("icon", "الأيقونة", "select", { opts: [["feather", "ريشة"], ["target", "هدف"], ["heart", "قلب"], ["spark", "نجمة"], ["users", "أشخاص"]] })], { title: "قيمة جديدة", text: "", icon: "spark" }, "title")]],
+  ["صفحة من نحن: منهجنا", "about.process", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("lead", "النص تحته", "area")]],
+  ["تواصل معنا: الطريق الأسرع", "contact.fast", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true }), S("text", "النص", "area"), S("button", "الزر")]],
+  ["تواصل معنا: قنواتنا", "contact.channels", [S("eyebrow", "الكلمة الصغيرة"), S("title", "العنوان", "text", { title: true })]],
+  ["تواصل معنا: الدعم الفني", "contact.support", [S("title", "العنوان", "text", { title: true }), S("text", "النص", "area")]],
+  ["تواصل معنا: البطاقات الداكنة", "contact", [L("who", "البطاقات", [S("title", "العنوان", "text", { title: true }), S("text", "النص"), S("link", "نص الرابط"), S("href", "الرابط", "text", { ltr: true })], { title: "عنوان", text: "", link: "", href: "request.html" }, "title"), S("note", "السطر الأخير")]],
+  ["صفحة الانضمام", "join", [L("perks", "المميزات المرقّمة", [S("title", "الميزة", "text", { title: true }), S("text", "الشرح")], { title: "ميزة جديدة", text: "" }, "title"), S("formTitle", "عنوان النموذج")]]
+];
+function pagesPanel(PD, open) {
+  return `<details class="card" data-k="pages"${open.pages ? " open" : ""}><summary><span class="t">نصوص الصفحات <small>الواجهة، الرحلة، الدعوة الأخيرة، عناوين الصفحات، من نحن، تواصل معنا</small></span></summary><div class="body">` +
+    PAGES_UI.map(([t, path, schema]) => `<div class="lst"><h4>${esc(t)}</h4>${fieldsHTML(schema, "pages" + (path ? "." + path : ""), path ? getP(PD, path) : PD)}</div>`).join("") + `</div></details>`;
 }
 
 /* ---- request form panel ---- */
@@ -896,6 +947,21 @@ panel.addEventListener("change", async (e) => {
     await F.setDoc(F.doc(db, "works", id), { data, at: F.serverTimestamp() });
     WIMG.set(id, data); pushUndo(); setP(CUR.data, p, id); changed(true);
   } catch (err) { if (msg) { msg.className = "saved err"; msg.textContent = "ما انرفعت: " + (err.code || err.message); } }
+});
+/* ملف مستند (PDF صغير) لـ«أعمالنا»: ينحفظ مثل الصور في works/معرّف */
+panel.addEventListener("change", async (e) => {
+  const el = e.target; if (!el.dataset || el.dataset.filep == null || !CUR || !el.files || !el.files[0]) return;
+  const p = el.dataset.filep, msg = panel.querySelector(`[data-imgmsg="${CSS.escape(p)}"]`), file = el.files[0];
+  const say = (t, bad) => { if (msg) { msg.className = "saved" + (bad ? " err" : ""); msg.textContent = t; } };
+  if (file.type !== "application/pdf") return say("الملف لازم يكون PDF.", true);
+  if (file.size > 600 * 1024) return say("الملف أكبر من ٦٠٠ كيلوبايت. ارفعيه على درايف وحطي رابطه في «الرابط».", true);
+  say("جارٍ رفع الملف…");
+  try {
+    const data = await new Promise((ok, bad) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => bad(new Error("ما قدرت أقرأ الملف")); r.readAsDataURL(file); });
+    const id = uid("d") + Date.now().toString(36);
+    await F.setDoc(F.doc(db, "works", id), { data, at: F.serverTimestamp() });
+    pushUndo(); setP(CUR.data, p, id); changed(true);
+  } catch (err) { say("ما انرفع: " + (err.code || err.message), true); }
 });
 panel.addEventListener("click", (e) => {
   const b = e.target.closest("[data-imgdel]"); if (!b || !CUR) return;
@@ -1307,3 +1373,37 @@ $("ntf-test").addEventListener("click", async () => {
     else nmsg("ما انرسل: " + (j.message || r.status), true);
   } catch { nmsg("ما انرسل. تأكدي من الاتصال.", true); } finally { $("ntf-test").disabled = false; }
 });
+
+/* =============== «إضافة طلب» من الإدارة: نفس حفظ طلبات الموقع (طلب + نسخة تتبّع برقم ٦ حروف) =============== */
+{
+  const dlg = $("nr-dlg"), D = () => PUBD || pubReq();
+  const optsOf = (key) => { const f = reqFields(D()).find(x => x.key === key); return f && Array.isArray(f.options) ? f.options.filter(o => o && !o.hidden && o.t && String(o.t).charAt(0) !== "#").map(o => String(o.t).trim()) : []; };
+  $("nr-open").addEventListener("click", () => {
+    const who = optsOf("who"), picks = optsOf("picks"), pkgs = optsOf("pkg");
+    $("nr-who").innerHTML = (who.length ? who : ["مؤلف", "دار نشر"]).map(x => `<option>${esc(x)}</option>`).join("");
+    $("nr-picks").innerHTML = picks.length ? picks.map((x, i) => `<label><input type="checkbox" value="${esc(x)}" id="nr-p${i}">${esc(x)}</label>`).join("") : `<span class="hint">ما فيه خدمات في صفحة الطلبات.</span>`;
+    $("nr-pkg").innerHTML = `<option value="">بدون</option>` + pkgs.map(x => `<option>${esc(x)}</option>`).join("");
+    $("nr-form").reset(); $("nr-err").textContent = ""; $("nr-go").disabled = false;
+    dlg.showModal(); $("nr-name").focus();
+  });
+  $("nr-no").addEventListener("click", () => dlg.close());
+  $("nr-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const v = (id) => $(id).value.trim(), err = (t, id) => { $("nr-err").textContent = t; if (id) $(id).focus(); };
+    const name = v("nr-name"), phone = v("nr-phone").replace(/[٠-٩]/g, c => c.charCodeAt(0) - 0x660).replace(/\D/g, "");
+    if (!name) return err("اكتبي الاسم.", "nr-name");
+    if (phone.length < 9 || phone.length > 15) return err("رقم الجوال غير صحيح.", "nr-phone");
+    const picks = [...$("nr-picks").querySelectorAll("input:checked")].map(x => x.value);
+    const data = { name: name.slice(0, 200), phone: phone.slice(0, 20), who: v("nr-who").slice(0, 200), book: v("nr-book").slice(0, 200), picks, pkg: v("nr-pkg").slice(0, 200), notes: v("nr-notes").slice(0, 2000), dash: false };
+    Object.keys(data).forEach(k => { if (data[k] === "" || (Array.isArray(data[k]) && !data[k].length)) delete data[k]; });
+    const AB = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd = (n, set) => { const a = crypto.getRandomValues(new Uint32Array(n)); let o = ""; for (let i = 0; i < n; i++) o += set.charAt(a[i] % set.length); return o; };
+    const code = rnd(6, AB), id = code + rnd(14, AB + "abcdefghijkmnpqrstuvwxyz");
+    Object.assign(data, { state: "new", createdAt: F.serverTimestamp(), source: "admin", trk: "new" });
+    const tr = { stage: "new", services: picks.map(x => x.slice(0, 120)).slice(0, 30), at: F.serverTimestamp() }; if (data.pkg) tr.pkg = data.pkg;
+    $("nr-go").disabled = true;
+    try {
+      const b = F.writeBatch(db); b.set(F.doc(db, "requests", id), data); b.set(F.doc(db, "track", code), tr); await b.commit();
+      dlg.close(); toast("انحفظ الطلب. رقم التتبّع: " + code); openId = id; col = "requests";
+    } catch (ex) { $("nr-go").disabled = false; err("ما انحفظ: " + (ex.code || ex.message)); }
+  });
+}

@@ -1,0 +1,62 @@
+/* إدارة الموقع بشكل النسخة الجديدة: نفس ألوان الموقع وخطوطه، زوايا دائرية، وأنواع الطلبات بطاقات بأعدادها */
+@font-face{font-family:"EYEN Ammon";src:url("../fonts/eyen-ammon-bold.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Felfel";src:url("../fonts/felfel-bold.otf") format("opentype");font-weight:100 900;font-display:swap}
+:root{
+  --paper:#f3f5ef;--sheet:#fbfcf9;--ink:#1b2440;--muted:#586279;--rule:#d6dbd0;--mark:#dbe0f6;
+  --brand:#1431b3;--brand-2:#0e2690;--accent:#f0d04a;--navy:#141a35;
+  --display:"Outfit","EYEN Ammon","Felfel",system-ui,sans-serif;
+  --body:"Outfit","IBM Plex Sans Arabic",system-ui,sans-serif;
+  --lift:0 12px 30px -18px rgba(20,26,53,.3);
+}
+body{font-size:16px}
+h1,h2,h3{font-weight:900}
+::selection{background:var(--accent);color:var(--ink)}
+:focus-visible{outline-color:var(--brand);border-radius:6px}
+
+/* الرأس */
+.mast{border-bottom:0;margin-top:14px;padding:10px 16px;border-radius:1.2rem;background:var(--sheet);border:1px solid var(--rule);box-shadow:var(--lift)}
+.brand .logo-mark{border-radius:12px}
+.brand span{color:var(--ink);font-weight:800}
+.appnav{margin-top:12px;border-bottom:0;gap:6px;padding:6px;border-radius:999px;background:var(--sheet);border:1px solid var(--rule);width:fit-content;max-width:100%}
+.appnav a{border-radius:999px;border:0;padding:8px 16px}
+.appnav a:hover{background:#e8ebe3;border:0}
+.appnav a[aria-current="page"]{background:var(--brand);color:#fff}
+.appnav .dot{background:var(--accent);border-color:transparent}
+.appnav .c{background:var(--accent);color:var(--ink)}
+
+/* الأزرار والحقول */
+.btn{border:0;border-radius:12px;background:var(--brand);color:#fff;font-weight:800}
+.btn:hover{background:var(--navy);color:#fff}
+.btn.line{background:var(--sheet);color:var(--ink);box-shadow:inset 0 0 0 1px var(--rule)}
+.btn.line:hover{background:var(--sheet);color:var(--brand);box-shadow:inset 0 0 0 1.5px var(--brand)}
+.btn.danger{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.btn.danger:hover,.btn.danger.armed{background:var(--bad);color:#fff}
+.ib{border-radius:10px}
+input:not([type=checkbox]):not([type=radio]),select,textarea{border-radius:12px!important}
+input:focus,select:focus,textarea:focus{border-color:var(--brand)!important;outline:0}
+.hlx{background:none!important;padding:0!important}
+
+/* أنواع الطلبات: بطاقات كبيرة بأعدادها */
+#v-requests .bar{align-items:flex-start}
+#v-requests .tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;border:0;width:100%;margin-bottom:14px}
+#v-requests .tabs button{flex-direction:column;align-items:flex-start;justify-content:space-between;gap:10px;min-height:96px;padding:14px 16px;border-radius:1.2rem;background:var(--sheet);border:1px solid var(--rule);font-size:.9rem;text-align:start;transition:transform .2s,box-shadow .2s}
+#v-requests .tabs button:hover{background:var(--sheet);transform:translateY(-2px);box-shadow:var(--lift)}
+#v-requests .tabs button[aria-selected="true"]{background:var(--brand);border-color:var(--brand);color:#fff;box-shadow:0 18px 30px -16px rgba(20,49,179,.6)}
+#v-requests .tabs .c{order:2;font-family:var(--display);font-size:2rem;font-weight:900;line-height:1;opacity:1}
+#v-requests .tools{width:100%;justify-content:flex-start}
+@media (max-width:900px){#v-requests .tabs{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:560px){#v-requests .tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#v-requests .tabs button{min-height:82px}}
+
+/* القوائم والبطاقات */
+.list>li,.card,.panelbox,details.card,.gate,.empty,.info{border-radius:1.2rem!important}
+.list>li{overflow:hidden}
+.chips button,.chip,.pill{border-radius:999px!important}
+.info{background:var(--sheet);border:1px solid var(--rule);padding:12px 16px}
+.wadlg,.modal,dialog{border-radius:1.4rem}
+#toast{border-radius:14px}
+.gate::before,.gate::after{display:none!important}
+/* «إضافة طلب»: الخدمات أزرار صغيرة */
+.nrdlg .nrpicks label{display:inline-flex!important;width:auto;margin:0;border-radius:999px;padding:6px 14px}
+.nrdlg .nrpicks input{position:absolute;opacity:0;width:1px!important;height:1px;pointer-events:none}
+.nrdlg .nrpicks label:has(input:checked){background:var(--brand);border-color:var(--brand);color:#fff}
+.nrdlg .nrpicks label:has(input:focus-visible){outline:3px solid var(--brand);outline-offset:2px}

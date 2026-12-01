@@ -76,3 +76,43 @@ window.WaraqPages = {
     formTitle: "طلب الانضمام"
   }
 };
+
+/* النصوص المحفوظة من الإدارة («تعديل الصفحة الأساسية» ← «نصوص الصفحات») تنحفظ داخل محتوى الصفحة الأساسية (pages)،
+   وتنركّب فوق النصوص اللي فوق. شكل المحرر: الشريط المتحرك سطر لكل كلمة، والأرقام {n,l}. */
+(function (W) {
+  "use strict";
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function isObj(o) { return o && typeof o === "object" && !Array.isArray(o); }
+  function merge(a, b) { if (!isObj(b)) return a; Object.keys(b).forEach(function (k) { var v = b[k]; if (v === undefined || v === null) return; if (isObj(v) && isObj(a[k])) merge(a[k], v); else a[k] = clone(v); }); return a; }
+  var BASE = clone(W.WaraqPages);
+  /* شكل المحرر */
+  W.WaraqPagesEdit = function () {
+    var e = clone(BASE);
+    e.home.marquee = BASE.home.marquee.join("\n");
+    e.home.stats = BASE.home.stats.map(function (x) { return { n: x[0], l: x[1] }; });
+    delete e.nav; delete e.foot; delete e.copyright;
+    Object.keys(e.pages).forEach(function (k) { delete e.pages[k].seo; });
+    return e;
+  };
+  /* المحفوظ (شكل المحرر) ← شكل الموقع */
+  W.WaraqPagesUse = function (saved) {
+    var out = clone(BASE); if (!isObj(saved)) return out;
+    var s = clone(saved);
+    if (s.home) {
+      if (typeof s.home.marquee === "string") s.home.marquee = s.home.marquee.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      if (Array.isArray(s.home.stats)) s.home.stats = s.home.stats.filter(function (x) { return x && !x.hidden; }).map(function (x) { return Array.isArray(x) ? x : [x.n || "", x.l || ""]; });
+    }
+    ["steps"].forEach(function (k) { if (Array.isArray(s[k])) s[k] = s[k].filter(function (x) { return x && !x.hidden; }); });
+    if (s.about && Array.isArray(s.about.values)) s.about.values = s.about.values.filter(function (x) { return x && !x.hidden; });
+    if (s.contact && Array.isArray(s.contact.who)) s.contact.who = s.contact.who.filter(function (x) { return x && !x.hidden; });
+    if (s.join && Array.isArray(s.join.perks)) s.join.perks = s.join.perks.filter(function (x) { return x && !x.hidden; });
+    ["steps"].forEach(function (k) { if (Array.isArray(s[k])) { out[k] = s[k]; delete s[k]; } });
+    ["values"].forEach(function (k) { if (s.about && Array.isArray(s.about[k])) { out.about[k] = s.about[k]; delete s.about[k]; } });
+    if (s.contact && Array.isArray(s.contact.who)) { out.contact.who = s.contact.who; delete s.contact.who; }
+    if (s.join && Array.isArray(s.join.perks)) { out.join.perks = s.join.perks; delete s.join.perks; }
+    if (s.home && Array.isArray(s.home.marquee)) { out.home.marquee = s.home.marquee; delete s.home.marquee; }
+    if (s.home && Array.isArray(s.home.stats)) { out.home.stats = s.home.stats; delete s.home.stats; }
+    return merge(out, s);
+  };
+  W.WaraqPagesMerge = merge;
+})(window);
