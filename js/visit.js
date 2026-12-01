@@ -106,7 +106,7 @@
       + '<label class="sup-hp" aria-hidden="true">اترك هذا فاضي<input id="sup-web" tabindex="-1" autocomplete="off"></label>'
       + '<div class="sup-row"><button type="submit" class="btn" id="sup-go">إرسال</button><span id="sup-out" role="status"></span><button type="button" class="sup-x" id="sup-close">إغلاق</button></div>'
       + '<p style="font-size:.8rem">نستخدم بياناتك للرد عليك بس، كما في <a href="privacy.html">سياسة الخصوصية</a>.</p></form>';
-    document.body.appendChild(btn); document.body.appendChild(dlg);
+    document.body.appendChild(dlg);   // زر «دعم فني» العائم انشال، والرسالة تنرسل من صفحة «تواصل معنا»
     var $ = function (id) { return document.getElementById(id); };
     btn.addEventListener("click", function () { dlg.querySelector("form").reset(); $("sup-go").disabled = false; $("sup-out").textContent = ""; $("sup-out").className = ""; if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", ""); $("sup-name").focus(); });
     $("sup-close").addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); btn.focus(); });

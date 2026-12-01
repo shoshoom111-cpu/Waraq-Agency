@@ -29,13 +29,14 @@
       .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
         if (!d || !d.fields) { out.innerHTML = '<p class="trk-err">ما لقينا طلب بالرقم <b dir="ltr">' + esc(code) + '</b>. تأكد من الرقم، أو راسلنا على الواتساب.</p>'; return; }
-        var f = d.fields, st = val(f.stage) || "new", s = STAGE[st] || STAGE["new"], sv = val(f.services) || [], pk = val(f.pkg), at = val(f.at);
+        var f = d.fields, st = val(f.stage) || "new", s = STAGE[st] || STAGE["new"], sv = val(f.services) || [], pk = val(f.pkg), at = val(f.at), nt = val(f.note);
         var i = ORDER.indexOf(st), closed = st === "rejected" || st === "refused";
         out.innerHTML = '<div class="trk-res"><p class="trk-no">طلب <b dir="ltr">#' + esc(code) + '</b>' + (at ? ' · ' + esc(fmt(at)) : '') + '</p>' +
           '<h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p>' +
           (closed ? '' : '<ol class="trk-steps">' + ["وصل", "التسعير", "التجهيز", "اكتمل"].map(function (t, k) { return '<li class="' + (k < i ? "ok" : k === i ? "now" : "") + '">' + t + '</li>'; }).join("") + '</ol>') +
           (pk ? '<p class="trk-k"><span>الحملة</span>' + esc(pk.replace(/\s*\(دار نشر\)\s*$/, "")) + '</p>' : '') +
-          (sv.length ? '<p class="trk-k"><span>الخدمات</span>' + sv.map(esc).join("، ") + '</p>' : '') + '</div>';
+          (sv.length ? '<p class="trk-k"><span>الخدمات</span>' + sv.map(esc).join("، ") + '</p>' : '') +
+          (nt ? '<p class="trk-note"><span>رسالة من الوكالة</span>' + esc(nt) + '</p>' : '') + '</div>';
       })
       .catch(function () { out.innerHTML = '<p class="trk-err">ما قدرنا نوصل الحين. جرّب بعد شوي.</p>'; });
   }
@@ -64,8 +65,20 @@
     if (d.showModal) d.showModal(); else d.setAttribute("open", "");
     setTimeout(function () { $("trk-q").focus(); }, 30);
   }
-  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#trk-open,[data-trk]")) open(); });
+  document.addEventListener("click", function (e) { if (e.target.closest && e.target.closest("#trk-open,[data-trk]")) { if ($("trk-page")) { $("trk-q").focus(); return; } open(); } });
+  /* صفحة «تتبّع طلبك» (track.html): نفس البحث، بدون نافذة */
+  function mount() {
+    var host = $("trk-page"); if (!host || host.dataset.on) return; host.dataset.on = "1";
+    host.innerHTML = '<form id="trk-f" class="trk-f tbig" novalidate><label for="trk-q" class="vh">رقم الطلب</label><input id="trk-q" dir="ltr" inputmode="text" autocomplete="off" maxlength="8" placeholder="رقم الطلب"><button type="submit" class="btn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>تتبّع</button></form>' +
+      '<div id="trk-out" class="tout" aria-live="polite"></div><div id="trk-mine" hidden></div>';
+    $("trk-f").addEventListener("submit", function (e) { e.preventDefault(); lookup($("trk-q").value); });
+    host.addEventListener("click", function (e) { var b = e.target.closest("[data-no]"); if (b) { $("trk-q").value = b.dataset.no; lookup(b.dataset.no); } });
+    drawMine();
+    var q0 = new URLSearchParams(location.search).get("track") || (mine().length === 1 ? mine()[0].no : "");
+    if (q0) { $("trk-q").value = clean(q0); lookup(q0); }
+  }
+  window.WaraqTrack = { mount: mount };
   // رابط مباشر: index.html?track=K7M2QX
   var q = new URLSearchParams(location.search).get("track");
-  if (q) window.addEventListener("load", function () { open(); $("trk-q").value = clean(q); lookup(q); });
+  if (q && !/track\.html$/.test(location.pathname)) location.replace("track.html?track=" + encodeURIComponent(clean(q)));
 })();

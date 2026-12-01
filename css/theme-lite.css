@@ -1,0 +1,29 @@
+/* صفحة الطلب وسياسة الخصوصية: نفس ألوان وخطوط التصميم الجديد، والنموذج نفسه ما تغيّر */
+@font-face{font-family:"EYEN Ammon";src:url("../fonts/eyen-ammon-bold.ttf") format("truetype");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Felfel";src:url("../fonts/felfel-bold.otf") format("opentype");font-weight:100 900;font-display:swap}
+:root{
+  --paper:#f3f5ef;--sheet:#fbfcf9;--ink:#1b2440;--muted:#586279;--rule:#d6dbd0;--mark:#dbe0f6;
+  --brand:#1431b3;--brand-2:#0e2690;--accent:#f0d04a;
+  --display:"Outfit","EYEN Ammon","Felfel",system-ui,sans-serif;
+  --body:"Outfit","Felfel",system-ui,sans-serif;
+  --small:"Outfit","IBM Plex Sans Arabic",system-ui,sans-serif;
+}
+body{font-size:17px;line-height:1.75}
+h1,h2,h3{font-weight:900;line-height:1.25}
+input,textarea,select{font-family:var(--small)!important}
+.btn{border-radius:14px!important;border-width:0!important;padding:12px 24px;font-weight:800}
+.btn:not(.line):not(.danger){background:var(--brand)!important;color:#fff!important}
+.btn:not(.line):not(.danger):hover{background:var(--ink)!important;color:#fff!important}
+.btn.line{box-shadow:inset 0 0 0 1px var(--rule);background:var(--sheet)!important;color:var(--ink)!important}
+.btn.line:hover{box-shadow:inset 0 0 0 1.5px var(--brand);color:var(--brand)!important}
+.mast{border-bottom:0!important;margin-top:14px;padding:10px 16px!important;border-radius:1.1rem;background:color-mix(in oklab,var(--sheet) 85%,transparent);border:1px solid var(--rule)!important;box-shadow:0 12px 30px -16px rgba(20,26,53,.3)}
+.beta{border:0!important;border-radius:999px;background:var(--mark)!important}
+.f input[type=text],.f input[type=tel],.f input[type=email],.f input[type=url],.f input[type=number],.f input[type=date],.f select,.f textarea,.addcustom .o-name,.trk-row input{border-radius:12px!important}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--brand)!important}
+.picks label{border-radius:999px!important}
+.picks label:has(input:checked){background:var(--brand)!important;border-color:var(--brand)!important;color:#fff!important}
+.part,.card,.review,.done,.pkginfo,.who-fixed{border-radius:1.4rem}
+.pkgchange,.rv-edit,.morebtn{border-radius:12px!important}
+.warn{border-radius:12px}
+dialog{border-radius:1.4rem}
+::selection{background:var(--accent);color:var(--ink)}

@@ -371,7 +371,7 @@ function matches(d) {
   if (filter === "closed") { if (st !== "rejected" && st !== "refused") return false; }
   else if (filter !== "all" && st !== filter) return false;
   if (!query) return true;
-  return JSON.stringify(Object.values(d)).toLowerCase().includes(query);
+  return (JSON.stringify(Object.values(d)) + " #" + refNo(d)).toLowerCase().includes(query.replace(/^#/, "")) || refNo(d).toLowerCase() === query.replace(/^#/, "");
 }
 /* رقم الطلب اللي يشوفه العميل بعد الإرسال (أول ٦ حروف من معرّف الطلب) */
 const refNo = (d) => String(d && d.id || "").slice(0, 6).toUpperCase();
@@ -431,6 +431,8 @@ function svcDetail(d) {
     <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
       <div class="field"><label for="nt-${esc(d.id)}">ملاحظة داخلية <small>(تظهر في لوحة المسوقين بعد)</small></label><textarea id="nt-${esc(d.id)}" maxlength="2000" placeholder="موعد المكالمة، اتفاق المنفذ…">${esc(d.adminNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-save="${esc(d.id)}">حفظ الملاحظة</button><span class="saved" aria-live="polite"></span></div>
+      <div class="field"><label for="cm-${esc(d.id)}">رسالة للعميل <small>(تظهر له في «تتبّع طلبك» برقم #${esc(refNo(d))})</small></label><textarea id="cm-${esc(d.id)}" maxlength="500" placeholder="مثل: استلمنا النسخ، والحملة تبدأ الأحد.">${esc(d.publicNote || "")}</textarea></div>
+      <div class="acts"><button class="btn sm" type="button" data-cmsave="${esc(d.id)}">حفظ الرسالة</button><span class="saved" aria-live="polite"></span></div>
       ${routesHTML(d)}
       <div class="acts" style="margin-top:16px">${act}<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button></div></div></div>`;
 }
@@ -468,6 +470,12 @@ $("list").addEventListener("click", async (e) => {
   if (s) { const id = s.dataset.save, m = s.parentNode.querySelector(".saved"); s.disabled = true; m.textContent = "";
     try { await F.updateDoc(F.doc(db, col, id), { adminNote: $("nt-" + id).value.trim() }); m.className = "saved"; m.textContent = "تم الحفظ."; }
     catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); } finally { s.disabled = false; } return; }
+  const cm = e.target.closest("[data-cmsave]");
+  if (cm) { const id = cm.dataset.cmsave, d = RQ.requests.find(x => x.id === id), m = cm.parentNode.querySelector(".saved"); if (!d) return; cm.disabled = true; m.textContent = "";
+    const note = $("cm-" + id).value.trim().slice(0, 500);
+    try { const b = F.writeBatch(db); b.update(F.doc(db, "requests", id), { publicNote: note }); b.set(F.doc(db, "track", refNo(d)), { note, updatedAt: F.serverTimestamp() }, { merge: true }); await b.commit();
+      m.className = "saved"; m.textContent = note ? "انحفظت، والعميل يشوفها الحين." : "انشالت الرسالة."; }
+    catch (err) { m.className = "saved err"; m.textContent = "ما انحفظت: " + (err.code || err.message); } finally { cm.disabled = false; } return; }
   const ac = e.target.closest("[data-accept]");
   if (ac) { const d = RQ[col].find(x => x.id === ac.dataset.accept); ac.disabled = true;
     try { await approve(d); } catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } finally { ac.disabled = false; } return; }
