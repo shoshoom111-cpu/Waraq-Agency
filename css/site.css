@@ -857,3 +857,9 @@ footer.sfoot{padding:40px 0;color:var(--mfg);font-size:.9rem}
 @media (max-width:1180px){.mast nav{gap:20px;font-size:.86rem}}
 @media (max-width:1060px){.mast nav{display:none}.burger{display:inline-flex}}
 .trailw svg{left:auto}
+
+/* الجوال: ما شي يطلع برا عرض الشاشة */
+html,body{overflow-x:clip}
+main{overflow-x:clip}
+/* رحلة «كيف نعمل» تتحرك حتى لو الجوال على «تقليل الحركة» (مثل النسخة الجديدة) */
+@media (prefers-reduced-motion:reduce){.js-journey .jcard{transition:opacity .3s,scale .3s!important}}
