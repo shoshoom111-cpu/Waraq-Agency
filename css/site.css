@@ -931,3 +931,13 @@ dialog.wbox::backdrop{background:rgba(20,26,53,.6);-webkit-backdrop-filter:blur(
 section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn))){padding-top:10px;padding-bottom:70px}
 .whytext:has(+ section[id^="free-"] .xblocks.free){padding-bottom:60px}
 @media (max-width:640px){section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn))){padding-bottom:50px}.whytext:has(+ section[id^="free-"] .xblocks.free){padding-bottom:40px}}
+
+/* تواصل معنا: بطاقة البريد بعرض الصف تحت بطاقات القنوات، بنفس شكلها */
+.chan.cmail{grid-column:1/-1;height:auto;min-height:120px;flex-direction:row-reverse;align-items:center;gap:20px;background:var(--card);color:var(--fg);border:1px solid var(--line)}
+.chan.cmail>div{display:flex;align-items:center;gap:18px;flex:1;min-width:0}
+.chan.cmail .bic.mail{flex:none;width:64px;height:64px;padding:14px;border-radius:1.2rem;background:var(--primary);color:var(--pfg);fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.chan.cmail .mtxt{display:flex;flex-direction:column;gap:2px;min-width:0}
+.chan.cmail .mtxt b{font-family:var(--display);font-weight:800;font-size:1.05rem}
+.chan.cmail p{margin:0;opacity:.8;font-size:1.15rem;text-align:right}
+@media (max-width:1000px){.chan.cmail{min-height:96px;padding:18px 20px}.chan.cmail .bic.mail{width:52px;height:52px;padding:11px}.chan.cmail p{font-size:1rem}}
+@media (max-width:560px){.chan.cmail{gap:10px;padding:16px}.chan.cmail>.ic{display:none}.chan.cmail>div{gap:12px}.chan.cmail .bic.mail{width:44px;height:44px;padding:9px;border-radius:.9rem}.chan.cmail p{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:.95rem}}

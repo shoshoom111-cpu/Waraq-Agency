@@ -431,7 +431,7 @@ var BRAND_IC={
   x:'<path d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.4l-5.8-7.58-6.64 7.58H.48l8.6-9.83L0 1.15h7.59l5.24 6.93zm-1.29 19.5h2.04L6.48 3.24H4.3z"/>'
 };
 function bIcon(k){return '<svg class="bic" viewBox="0 0 24 24" aria-hidden="true">'+BRAND_IC[k]+'</svg>'}
-function contactPage(P){var c=P.contact, b=C.brand||{}, chans=[];
+function contactPage(P){var c=P.contact, b=C.brand||{}, chans=[], mailOk=/^[^s@]+@[^s@]+.[^s@]+$/.test(String(b.email||""));
   if(hasWA)chans.push({k:"wa",name:"واتساب",h:"+"+WA.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/,"$1 $2 $3 $4"),url:"https://wa.me/"+WA,cls:"c1"});
   vis(b.socials).filter(function(x){return x.url}).forEach(function(x){var u=String(x.url).toLowerCase(),k=u.indexOf("instagram")>-1?"ig":u.indexOf("tiktok")>-1?"tt":/(^|\/\/|\.)(x|twitter)\.com/.test(u)?"x":"";
     if(k)chans.push({k:k,name:x.name||socName(x.url),h:b.handle||"",url:safeUrl(x.url),cls:["c2","c3","c4"][chans.length%3]})});
@@ -439,8 +439,9 @@ function contactPage(P){var c=P.contact, b=C.brand||{}, chans=[];
   return '<section class="ct-fast"><div class="wrap"><div class="fastcard"><div class="fglow"></div><div class="fbody"><span class="eyebrow">'+esc(c.fast.eyebrow)+'</span><h2>'+esc(c.fast.title)+'</h2><p>'+esc(c.fast.text)+'</p>'+
       '<span class="mag"><a class="btn acc big" href="request.html">'+esc(c.fast.button)+ic("ul","ul")+'</a></span></div>'+
       '<div class="env" aria-hidden="true">'+[0,1,2].map(function(k){return '<div class="letter" style="--k:'+k+'"><i style="width:70%"></i><i style="width:90%"></i><i style="width:60%"></i><i style="width:80%"></i></div>'}).join("")+'<div class="ebox"></div><div class="eflap"></div></div></div></div></section>'+
-    (chans.length?'<section class="ct-ch"><div class="wrap"><div class="head1"><span class="eyebrow">'+esc(c.channels.eyebrow)+'</span><h2>'+esc(c.channels.title)+'</h2></div><div class="chgrid">'+
-      chans.map(function(x,i){return '<a class="chan '+x.cls+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="--rt:'+(i%2?1.5:-1.5)+'deg" aria-label="'+esc(x.name)+'">'+ic("ul","ul")+'<div>'+bIcon(x.k)+'<p dir="ltr">'+esc(x.h)+'</p></div></a>'}).join("")+'</div></div></section>':'')+
+    (chans.length||mailOk?'<section class="ct-ch"><div class="wrap"><div class="head1"><span class="eyebrow">'+esc(c.channels.eyebrow)+'</span><h2>'+esc(c.channels.title)+'</h2></div><div class="chgrid">'+
+      chans.map(function(x,i){return '<a class="chan '+x.cls+'" href="'+esc(x.url)+'" target="_blank" rel="noopener" style="--rt:'+(i%2?1.5:-1.5)+'deg" aria-label="'+esc(x.name)+'">'+ic("ul","ul")+'<div>'+bIcon(x.k)+'<p dir="ltr">'+esc(x.h)+'</p></div></a>'}).join("")+
+      (mailOk?'<a class="chan cmail" href="mailto:'+esc(b.email)+'" aria-label="البريد الإلكتروني: '+esc(b.email)+'">'+ic("ul","ul")+'<div><svg class="bic mail" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m3.5 6.5 8.5 7 8.5-7"/></svg><span class="mtxt"><b>البريد الإلكتروني</b><p dir="ltr">'+esc(b.email)+'</p></span></div></a>':'')+'</div></div></section>':'')+
     '<section class="ct-sup"><div class="wrap"><form class="supcard" id="sup-inline" novalidate><div class="sh"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 14.83l4.24 4.24M14.83 9.17l4.24-4.24M4.93 19.07l4.24-4.24"/></svg><h2>'+esc(c.support.title)+'</h2></div><p>'+esc(c.support.text)+'</p>'+
       '<div class="sgrid"><input id="si-name" placeholder="اسمك" aria-label="اسمك" maxlength="80" autocomplete="name"><input id="si-contact" placeholder="جوالك أو بريدك" aria-label="جوالك أو بريدك" dir="ltr" maxlength="120"><textarea id="si-msg" placeholder="وش المشكلة أو السؤال؟" aria-label="وش المشكلة أو السؤال؟" maxlength="1500"></textarea></div>'+
       '<p class="sout" id="si-out" role="status"></p><button type="submit" class="sbtn">إرسال</button></form></div></section>'+
