@@ -98,6 +98,8 @@ const STNAME = Object.fromEntries(STAGES);
 const stageOf = (d) => d.stage || (d.state === "rejected" ? "rejected" : d.state === "approved" ? "prep" : d.agencyOk ? "pricing" : "new");
 const stOf = (d) => col === "requests" ? stageOf(d) : d.state;
 const stLabel = (d) => col === "requests" ? (stageOf(d) === "pricing" && d.quote && !d.answer ? "بانتظار رد العميل" : STNAME[stageOf(d)]) : SNAME[d.state];
+/* الطلب يخص لوحة المسوقين: خدمة معلّمة، أو تسعيرة الحاسبة فيها مقاطع مسوّقين (نفس الشرط في اللوحة والحاسبة) */
+const toDashReq = (d) => d.dash === true || !!(d.quote && (Number(d.quote.mk) > 0 || Object.values(d.quote.mq || {}).some(n => Number(n) > 0)));
 const legacyState = (st) => st === "new" ? "new" : st === "rejected" || st === "refused" ? "rejected" : "approved";
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
 const money = (n) => Number(n || 0).toLocaleString("ar-SA") + " ر.س";
@@ -381,7 +383,7 @@ function matches(d) {
 /* رقم الطلب اللي يشوفه العميل بعد الإرسال (أول ٦ حروف من معرّف الطلب) */
 const refNo = (d) => String(d && d.id || "").slice(0, 6).toUpperCase();
 function summary(d) {
-  return col === "requests" ? [d.dash === true ? "لوحة المسوقين" : "", d.who, d.book && "«" + d.book + "»", txt([...(d.services || []).map(x => x.s), ...(d.picks || [])])].filter(Boolean).join(" · ")
+  return col === "requests" ? [toDashReq(d) ? "لوحة المسوقين" : "", d.who, d.book && "«" + d.book + "»", txt([...(d.services || []).map(x => x.s), ...(d.picks || [])])].filter(Boolean).join(" · ")
     : [d.handle, txt(d.platforms), d.price && d.price + " ريال"].filter(Boolean).join(" · ");
 }
 function contactLinks(d) {
@@ -425,7 +427,7 @@ function svcDetail(d) {
   let act = "";
   if (st === "new") act = `<button class="btn sm" type="button" data-accept="${esc(d.id)}">قبول</button><button class="btn danger sm" type="button" data-reject="${esc(d.id)}">رفض</button>`;
   if (st === "pricing") act = `<a class="btn sm" href="${CALC_URL}?req=${esc(d.id)}" target="_blank" rel="noopener">افتحيه في الحاسبة</a>`;
-  if (st === "prep") act = B(d.dash && !d.bookId ? "done-nobook" : "done", "اكتمل الطلب", "") + (d.dash ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") + B("pricing", "رجّعيه للتسعير");
+  if (st === "prep") act = B(toDashReq(d) && !d.bookId ? "done-nobook" : "done", "اكتمل الطلب", "") + (toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") + B("pricing", "رجّعيه للتسعير");
   if (st === "done") act = B("prep", "رجّعيه للتجهيز");
   if (st === "rejected") act = B("new", "رجّعيه جديد");
   if (st === "refused") act = B("pricing", "افتحيه للتسعير من جديد");
