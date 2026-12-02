@@ -654,7 +654,9 @@ function paint(){
   if(hg&&hero){var hp=Math.min(1,Math.max(0,y/hero.offsetHeight));hg.style.transform="translateY("+(hp*160)+"px)";hg.style.opacity=Math.max(0,1-hp/.8);
     var tm=hero.querySelector(".trm");if(tm)tm.style.strokeDashoffset=(1-(.15+.85*Math.min(1,hp/.6))).toFixed(4)}
   var big=document.querySelector(".bigtext");
-  if(big&&R2.classList.contains("js-scrolltext")){var bp=prog(big,.85,.4), ws=big.children, n=ws.length;
+  // الكلمات تنوّر من لما يوصل أعلى الفقرة ٨٥٪ من الشاشة لين ٤٠٪، وتبقى منوّرة بعدها
+  // (prog القديمة تعطي صفر للفقرات القصيرة على الشاشات الكبيرة، فكان الكلام يبقى باهت)
+  if(big&&R2.classList.contains("js-scrolltext")){var bh=window.innerHeight, bp=Math.max(0,Math.min(1,(.85*bh-big.getBoundingClientRect().top)/(.45*bh))), ws=big.children, n=ws.length;
     each(ws,function(w,k){w.style.setProperty("--o",Math.max(.15,Math.min(1,.15+(bp*n-k)*.85)).toFixed(3))})}
   each(document.querySelectorAll(".steps"),function(st){st.style.setProperty("--sp",prog(st,.6,.0).toFixed(4))});
   each(document.querySelectorAll(".wgrid"),function(g){var r=g.getBoundingClientRect(),h=window.innerHeight,wp=Math.max(0,Math.min(1,(.85*h-r.top)/(r.height+.35*h))),cs=g.children,n=cs.length;

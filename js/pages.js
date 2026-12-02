@@ -13,7 +13,7 @@ window.WaraqPages = {
   ],
   foot: [
     ["services.html", "خدماتنا"], ["campaigns.html", "الحملات"], ["works.html", "أعمالنا"], ["about.html", "من نحن"],
-    ["contact.html", "تواصل معنا"], ["track.html", "تتبّع طلبك"], ["join.html", "للمسوقين"], ["privacy.html", "سياسة الخصوصية"], ["admin.html", "الإدارة", "dim"]
+    ["contact.html", "تواصل معنا"], ["track.html", "تتبّع طلبك"], ["join.html", "للمسوقين"], ["privacy.html", "سياسة الخصوصية"]
   ],
   copyright: "وكالة رحلة ورق للدعاية والاعلان - جميع الحقوق محفوظة ©",
   style: { display: "EYEN Ammon", body: "Felfel", scale: "100" },
