@@ -93,12 +93,12 @@ function fieldHTML(f,pi){
   return h+'</div>';
 }
 /* نصوص الخطوات والحملة الجاهزة والموافقة: تتعدّل من «تعديل صفحة الطلبات» (نصوص الصفحة)، والفاضي يرجع للنص الأصلي */
-var TXT_DEF={next:"التالي",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
+var TXT_DEF={next:"التالي",backReview:"رجوع للمراجعة",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
 function TX(k){var v=R&&R[k];return v&&String(v).trim()?String(v):TXT_DEF[k]}
 function applyTexts(){
   $("si-1-t").textContent=TX("step1"); $("si-2-t").textContent=TX("step2"); $("si-3-t").textContent=TX("step3"); $("si-4-t").textContent=TX("step4");
   var c=esc(TX("consent")), lk="سياسة الخصوصية";
-  $("consent-t").innerHTML=c.indexOf(lk)>-1?c.replace(lk,'<a href="privacy.html" target="_blank" rel="noopener">'+lk+'</a>'):c+' <a href="privacy.html" target="_blank" rel="noopener">('+lk+')</a>';
+  $("consent-t").innerHTML=c.indexOf(lk)>-1?c.replace(lk,'<a href="privacy.html?from=request">'+lk+'</a>'):c+' <a href="privacy.html?from=request">('+lk+')</a>';
   $("consent-err").textContent=TX("consentErr"); $("save-note").textContent=TX("saveNote");
 }
 function render(r){
@@ -491,22 +491,57 @@ function inStep2(f){return !!document.querySelector('#parts fieldset.step2 [data
 function setupSteps(){
   var b=fieldBy("book"), el=b&&document.querySelector('#parts [data-field="'+b.id+'"]'), fs=el&&el.closest("fieldset.part");
   if(fs)fs.classList.add("step2");
-  setStep(1,true);
+  EDITING=false;setStep(1,true);
+  setTimeout(restoreForm,0);
 }
 /* ثلاث خطوات: (١) طلبك والتواصل ← «التالي»  (٢) كتابك + الموافقة ← «أرسل الطلب»
    (٣) بعد الإرسال: «مراجعة طلبك» فيها رقم الطلب وكل المعلومات. بدون خطوة ثانية (أو في معاينة لوحة التحكم): كل الأقسام ظاهرة */
 function stepMark(n){if($("steps-ind").hidden)return;$("steps-ind").dataset.step=n;[1,2,3,4].forEach(function(k){$("si-"+k).setAttribute("aria-current",n===k?"step":"false")})}
+var EDITING=false;   // جاي يعدّل من صفحة المراجعة: الزر يرجّعه للمراجعة مباشرة
 function setStep(n,quiet){
-  var two=!PREVIEW&&!!step2Set(); STEP=two?n:3;
+  var two=!PREVIEW&&!!step2Set(); STEP=two?n:3; if(STEP===3)EDITING=false;
   each(document.querySelectorAll("#parts fieldset.part"),function(fs){var s2=fs.classList.contains("step2");fs.hidden=two&&(STEP===3||(STEP===1?s2:!s2))});
   var rv=$("check"); if(rv)rv.hidden=STEP!==3||!two;
   each(document.querySelectorAll(".s2only"),function(x){x.hidden=STEP!==3});
-  var lab=STEP===1?TX("next"):STEP===2?TX("next2"):(R&&R.submit)||"أرسل الطلب";
+  var lab=EDITING&&STEP<3?TX("backReview"):STEP===1?TX("next"):STEP===2?TX("next2"):(R&&R.submit)||"أرسل الطلب";
   $("go").querySelector(".t").textContent=lab; $("go").dataset.label=lab;
   $("steps-ind").hidden=!(two||(PREVIEW&&step2Set()));   // في المعاينة يطلع عشان أسامي الخطوات تبان
   if(two)stepMark(STEP);
   if(!quiet){var top=STEP===3&&rv?rv:$("form");top.scrollIntoView({block:"start",behavior:"smooth"});var hh=STEP===3&&rv?rv.querySelector("h2"):null;if(hh){hh.setAttribute("tabindex","-1");hh.focus({preventScroll:true})}}
 }
+/* الطلب ما يضيع: لما يطلع العميل من الصفحة (مثلًا يفتح سياسة الخصوصية) ننسخ اللي كتبه في الجهاز (sessionStorage:
+   لهذي النافذة بس، وينمسح لما تنقفل)، ولما يرجع يرجع زي ما كان وبنفس الخطوة. ينمسح بعد ما ينرسل الطلب */
+var KEEP="waraq-req-keep";
+function keepForm(){
+  if(PREVIEW||$("form").hidden)return;
+  try{
+    var vals=[].map.call(document.querySelectorAll("#parts input,#parts select,#parts textarea"),function(e){return {id:e.id||"",n:e.name||"",t:e.type,v:e.value,c:(e.type==="checkbox"||e.type==="radio")?e.checked:null}});
+    if(!vals.some(function(v){return v.c||(v.c===null&&String(v.v).trim())}))return;
+    var rows={};each(document.querySelectorAll("#parts .srows"),function(b){rows[b.id]=b.children.length});
+    sessionStorage.setItem(KEEP,JSON.stringify({at:Date.now(),step:STEP,editing:EDITING,consent:$("consent").checked,rows:rows,vals:vals}));
+  }catch(e){}
+}
+function dropKeep(){try{sessionStorage.removeItem(KEEP)}catch(e){}}
+function restoreForm(){
+  if(PREVIEW)return;
+  var s=null;try{s=JSON.parse(sessionStorage.getItem(KEEP)||"null")}catch(e){}
+  if(!s||!Array.isArray(s.vals)||Date.now()-s.at>6*36e5)return;
+  try{
+    Object.keys(s.rows||{}).forEach(function(id){var b=$(id),f=b&&svcField(b.dataset.svc),k=0;while(f&&b.children.length<s.rows[id]&&k++<10)addRow(f)});
+    var q=function(n){return window.CSS&&CSS.escape?CSS.escape(n):n.replace(/["\\]/g,"\\$&")};
+    var find=function(v){if(v.c!==null&&v.n)return [].filter.call(document.querySelectorAll('#parts [name="'+q(v.n)+'"]'),function(x){return x.value===v.v})[0]||null;return v.id?$(v.id):null};
+    for(var pass=0;pass<3;pass++)s.vals.forEach(function(v){var e=find(v);if(!e)return;
+      if(v.c!==null){if(e.checked!==v.c){e.checked=v.c;e.dispatchEvent(new Event("change",{bubbles:true}))}}
+      else if(e.value!==v.v){e.value=v.v;e.dispatchEvent(new Event("input",{bubbles:true}));e.dispatchEvent(new Event("change",{bubbles:true}))}});
+    each(document.querySelectorAll(".morebox"),function(b){if(b.querySelector("input:checked")){var btn=document.querySelector('[aria-controls="'+b.id+'"]');if(btn)openMore(btn,true)}});
+    if(s.consent)$("consent").checked=true;
+    if(s.step===3){setStep(2,true);$("form").requestSubmit()}          // يرجع للمراجعة (بنفس التحقق)
+    else if(s.step===2){EDITING=!!s.editing;setStep(2,true)}
+    else if(s.editing){EDITING=true;setStep(1,true)}
+  }catch(e){if(window.console)console.warn("restore:",e)}
+}
+window.addEventListener("pagehide",keepForm);
+
 /* الخطوة الثالثة «راجع طلبك» (قبل الإرسال): كل المعلومات مقسومة حسب الخطوة مع «تعديل» لكل وحدة، وتنبيه إن الطلب ما انرسل للحين */
 function renderCheck(lines,tags){
   var rv=$("check");
@@ -515,7 +550,7 @@ function renderCheck(lines,tags){
   var grp=function(n){return g[n].length?'<div class="rv-grp"><div class="rv-gh"><h3>'+esc(TX("step"+n))+'</h3><button type="button" class="rv-edit" data-rvstep="'+n+'">'+esc(TX("reviewEdit"))+'</button></div>'+sumDl(g[n])+'</div>':''};
   rv.innerHTML='<div class="rv-head"><h2 id="ck-h">'+esc(TX("checkTitle"))+'</h2></div><p class="rv-warn" role="note">'+esc(TX("checkNote"))+'</p>'+grp(1)+grp(2);
 }
-document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rvstep]");if(b)setStep(+b.dataset.rvstep)});
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rvstep]");if(b){EDITING=true;setStep(+b.dataset.rvstep)}});
 function sumDl(rows){return '<dl>'+rows.map(function(r){return '<div><dt>'+esc(r.k)+'</dt><dd>'+r.v.filter(Boolean).map(esc).join("<br>")+'</dd></div>'}).join("")+'</dl>'}
 /* أسطر الطلب ← صفوف (عنوان: قيمة)، مقسومة حسب الخطوة */
 function sumGroups(lines,tags){
@@ -543,7 +578,7 @@ $("form").addEventListener("submit",function(e){
   var data={}, answers=[], lines=["طلب خدمة من موقع وكالة "+BRAND.name,""], tags=[0,0], curStep=1, bad=null;
   var push=function(t){lines.push(t);tags.push(curStep)};
   fields().some(function(f){
-    if(STEP===1&&inStep2(f))return false;
+    if(STEP===1&&!EDITING&&inStep2(f))return false;   // وهو يعدّل: نتحقق من كل شي عشان المراجعة تكون كاملة
     curStep=inStep2(f)?2:1;
     var by=shownBy(f); if(by===false)return false;
     var lbl=by===true?f.label:by+" ← "+f.label;
@@ -573,6 +608,7 @@ $("form").addEventListener("submit",function(e){
     return false;
   });
   if(bad)return fail(bad[0],bad[1]);
+  if(EDITING&&STEP<3){renderCheck(lines.slice(2),tags.slice(2));setStep(3);return}
   if(STEP===1){setStep(2);return}
   if(STEP===2){renderCheck(lines.slice(2),tags.slice(2));setStep(3);return}
   var cs=$("consent");
@@ -582,7 +618,7 @@ $("form").addEventListener("submit",function(e){
   data.dash=false;
   if(!hasDB){show(false,data,"",lines);return}
   busy(true);
-  var okd=function(ref){busy(false);ORDER=null;if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);
+  var okd=function(ref){busy(false);ORDER=null;dropKeep();if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);
     // الخطوة الثالثة: ملخص الطلب برقمه
     var sm=$("ok-sum");if(sm){sm.innerHTML=finalSummary(no);sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
     show(true,data,no,lines)};
@@ -591,7 +627,7 @@ $("form").addEventListener("submit",function(e){
       var denied=err&&err.code==="permission-denied";
       show(false,data,"",lines,denied?"ما قدرنا نحفظ الطلب لأن فيه بيانات غير مقبولة (مثلًا نص طويل جدًا). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.":"ما قدرنا نحفظ الطلب الآن (تحقّق من اتصالك). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.")});
 });
-$("again").addEventListener("click",function(){ORDER=null;var sm=$("ok-sum");if(sm){sm.innerHTML="";sm.hidden=true}$("ref-line").hidden=false;setTimeout(function(){setStep(1,true)},0);$("form").reset();each(document.querySelectorAll(".srows"),function(b){b.innerHTML=""});each(document.querySelectorAll("label.custom,.cdesc"),function(x){x.remove()});each(document.querySelectorAll(".morebox"),function(b){b.hidden=true});each(document.querySelectorAll("[data-more]"),function(b){b.setAttribute("aria-expanded","false")});initRows();prefill();syncWho();syncPkgAud();applyWhen();$("done").hidden=true;$("form").hidden=false;var i=$("form").querySelector("input:not([type=radio]):not([type=checkbox]),textarea");if(i)i.focus()});
+$("again").addEventListener("click",function(){ORDER=null;EDITING=false;dropKeep();var sm=$("ok-sum");if(sm){sm.innerHTML="";sm.hidden=true}$("ref-line").hidden=false;setTimeout(function(){setStep(1,true)},0);$("form").reset();each(document.querySelectorAll(".srows"),function(b){b.innerHTML=""});each(document.querySelectorAll("label.custom,.cdesc"),function(x){x.remove()});each(document.querySelectorAll(".morebox"),function(b){b.hidden=true});each(document.querySelectorAll("[data-more]"),function(b){b.setAttribute("aria-expanded","false")});initRows();prefill();syncWho();syncPkgAud();applyWhen();$("done").hidden=true;$("form").hidden=false;var i=$("form").querySelector("input:not([type=radio]):not([type=checkbox]),textarea");if(i)i.focus()});
 $("copy").addEventListener("click",function(){
   var ta=$("text");
   function man(){ta.focus();ta.select();$("copied").textContent="حدّدنا النص. انسخه يدويًا."}

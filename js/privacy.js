@@ -42,6 +42,20 @@
   // صفحة سياسة الخصوصية نفسها
   var box = document.getElementById("policy");
   if (!box) return;
+  // جا من نموذج الطلب: زر «رجوع لطلبك» فوق وتحت. يرجع بالمتصفح (الطلب يرجع زي ما كان، ومحفوظ في الجهاز لو انفتحت الصفحة من جديد)
+  if (/[?&]from=request(&|$)/.test(location.search)) {
+    var top = document.getElementById("back-req");
+    if (top) {
+      var bot = top.cloneNode(true); bot.id = "back-req-2"; bot.className = "btn back-req bottom"; box.parentNode.insertBefore(bot, box.nextSibling);
+      [top, bot].forEach(function (b) {
+        b.hidden = false;
+        b.addEventListener("click", function (e) {
+          var ref = ""; try { ref = document.referrer ? new URL(document.referrer).pathname : ""; } catch (x) { }
+          if (/request\.html$/.test(ref) && history.length > 1) { e.preventDefault(); history.back(); }
+        });
+      });
+    }
+  }
   var FB = (window.WARAQ || {}).firebase || {};
   if (!FB.projectId || !FB.apiKey) return;
   var url = "https://firestore.googleapis.com/v1/projects/" + FB.projectId + "/databases/(default)/documents/siteContent/privacy?key=" + encodeURIComponent(FB.apiKey);
