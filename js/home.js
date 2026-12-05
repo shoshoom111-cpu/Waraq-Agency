@@ -336,7 +336,7 @@ function applyStyle(st){st=st||{};var R2=document.documentElement,d=String(st.di
   R2.style.fontSize=sc===100?"":sc+"%"; document.body.style.fontSize=sc===100?"":(17*sc/100).toFixed(1)+"px"}
 /* الظهور في قوقل لكل صفحة */
 function seo(P){var h=(P.pages||{})[PG]||{}, t="", ds="";
-  if(PG==="home"){t=(C.seo||{}).title||"";ds=(C.seo||{}).description||""}else if(PG==="page"){var cp=customPage(P)||{};t=cp.seoTitle||((cp.title||"")+" | رحلة ورق");ds=cp.seoDesc||cp.lead||""}else{t=h.seoTitle||h.seo||"";ds=h.seoDesc||""}
+  if(PG==="home"){t=(C.seo||{}).title||"";ds=(C.seo||{}).description||""}else if(PG==="page"){var cp=customPage(P);t=cp?(cp.seoTitle||((cp.title||"صفحة")+" | رحلة ورق")):"الصفحة غير موجودة | رحلة ورق";ds=cp?(cp.seoDesc||cp.lead||""):""}else{t=h.seoTitle||h.seo||"";ds=h.seoDesc||""}
   if(t)document.title=t; if(ds){var md=document.querySelector('meta[name=description]');if(md)md.setAttribute("content",ds)}}
 function phead(k,extra){var h=((PCUR||window.WaraqPages).pages||{})[k]||window.WaraqPages.pages[k]||{title:""};
   return '<header class="phead grain"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><span class="eyebrow ph-e">— '+esc(h.eyebrow||"")+'</span>'+
@@ -849,13 +849,12 @@ if(!PREVIEW){
   if(PAGE==="about"){
     var both=function(id){if(HB&&AB&&!(C&&dirty))safe(id,function(){render(compose(HB,AB))})};
     WaraqContent.load("home",function(c){HB=c;both("home")});
-    WaraqContent.load("about",function(a){AB=a;both("about")});
+    AB=WaraqContent.defaults("about");   // صفحة «من نحن» الجديدة تقرا نصوصها من الصفحة الأساسية، فما نطلب محتوى about القديم
   }else{
     WaraqContent.load("home",function(c,net){
       if(C&&net&&dirty)return;   // ما نعيد الرسم والزائر يكتب في نموذج الانضمام
       HB=c;safe("home",function(){render(c)});
     });
-    WaraqContent.load("about",function(a){AB=a;if(HB&&!dirty)safe("home",function(){render(HB)})});
   }
 }
 })();

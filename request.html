@@ -141,6 +141,9 @@ fieldset.part:last-of-type{border-bottom:0}
 .rv-gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px}
 .rv-gh h3{font-family:var(--display);font-size:1rem;font-weight:800;margin:0}
 /* صفحة «راجع طلبك» قبل الإرسال: تنبيه واضح إن الطلب ما انرسل للحين */
+/* جدول المراجعة في الخطوة الثانية (لما تكون صفحة المراجعة مخفية) */
+.review.sum2{padding:0 0 18px;margin:0 0 18px;border-bottom:1px solid var(--rule)}
+.review.sum2[hidden]{display:none}
 .rv-warn{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 16px;background:#fff7d6;border:1px solid #e7c84a;border-inline-start:4px solid #e0b400;color:var(--ink);font-size:.95rem;line-height:1.8}
 .rv-warn::before{content:"!";flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:3px;border-radius:50%;background:#e0b400;color:#fff;font-weight:800;font-size:.85rem}
 @media (max-width:560px){.steps-ind{gap:6px;font-size:.78rem}.steps-ind li{gap:5px}.steps-ind li span{width:22px;height:22px;font-size:.75rem}}
@@ -277,7 +280,7 @@ body.loading .intro,body.loading .layout{visibility:hidden}
 .beta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:700;font-size:.78rem;line-height:1.6;color:var(--brand,#0F30B3);background:var(--mark);border:1.5px solid var(--brand,#0F30B3);padding:2px 10px;white-space:nowrap;pointer-events:none}
 @media (max-width:420px){.beta{font-size:.7rem;padding:1px 7px}}
 </style>
-<link rel="stylesheet" href="css/theme-lite.css?v=202612051135">
+<link rel="stylesheet" href="css/theme-lite.css?v=202612051300">
 </head>
 <body class="loading">
 <div class="wrap">
@@ -296,6 +299,7 @@ body.loading .intro,body.loading .layout{visibility:hidden}
         <div id="parts"></div>
         <div class="hp" aria-hidden="true"><label for="web">اترك هذا الحقل فارغًا</label><input type="text" id="web" tabindex="-1" autocomplete="off"></div>
         <div class="send" data-box="submit">
+          <section class="review sum2" id="sum2" hidden aria-labelledby="sum2-h"></section>
           <label class="consent s2only" id="consent-box"><input type="checkbox" id="consent" required aria-describedby="consent-err"><span id="consent-t">أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في <a href="privacy.html" target="_blank" rel="noopener">سياسة الخصوصية</a>.</span></label>
           <p class="ferr" id="consent-err" role="alert" hidden>لازم توافق على سياسة الخصوصية قبل إرسال الطلب.</p>
           <button type="submit" class="btn" id="go"><span class="spin" aria-hidden="true"></span><span class="t">أرسل الطلب</span></button>
@@ -330,10 +334,10 @@ body.loading .intro,body.loading .layout{visibility:hidden}
   </div>
 </div>
 <noscript><div class="wrap" style="padding:30px 0"><p>صفحة الطلب تحتاج تفعيل JavaScript. تقدر تراسلنا على واتساب: <a href="https://wa.me/966548256023">wa.me/966548256023</a></p></div></noscript>
-<script src="config.js?v=202612051135"></script>
-<script src="js/appcheck.js?v=202612051135"></script>
-<script src="js/content.js?v=202612051135"></script>
-<script src="js/visit.js?v=202612051135"></script>
-<script src="js/request.js?v=202612051135"></script>
+<script src="config.js?v=202612051300"></script>
+<script src="js/appcheck.js?v=202612051300"></script>
+<script src="js/content.js?v=202612051300"></script>
+<script src="js/visit.js?v=202612051300"></script>
+<script src="js/request.js?v=202612051300"></script>
 </body>
 </html>

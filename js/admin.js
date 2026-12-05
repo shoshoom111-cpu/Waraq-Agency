@@ -319,7 +319,7 @@ function renderMsgs() {
   $("empty").hidden = true;
   $("list").innerHTML = all.map(m => {
     const open = openId === m.id, n = waNum(m.contact), mail = /@/.test(m.contact || "");
-    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق" })[m.page] || m.page || "")}</dd></dl>
+    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق", works: "أعمالنا", contact: "تواصل معنا", track: "تتبّع طلبك", page: "صفحة مضافة" })[m.page] || m.page || "")}</dd></dl>
       <p style="white-space:pre-wrap;margin:10px 0 14px;line-height:1.9">${esc(m.msg || "")}</p>
       <div class="acts">${!mail && n.length >= 10 ? `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(m.name || "")}" data-wam="${esc("أهلًا " + (m.name || "") + "، معك " + agency() + ". بخصوص رسالتك: ")}">رد بالواتساب</button>` : ""}${mail ? `<a class="btn sm" href="mailto:${esc(m.contact)}?subject=${encodeURIComponent("رد من " + agency())}">رد بالبريد</a>` : ""}
       ${m.state === "new" ? `<button class="btn line sm" type="button" data-mdone="${esc(m.id)}">تم الرد</button>` : `<button class="btn line sm" type="button" data-mnew="${esc(m.id)}">رجّعها جديدة</button>`}
@@ -356,7 +356,7 @@ function renderVisits() {
     <div class="vgrid">
       <div class="vcard"><h3>من وين جوا</h3>${bars(count(firsts, v => srcName(v.src)), x => x)}</div>
       <div class="vcard"><h3>الأجهزة</h3>${bars(count(firsts, v => v.device === "mobile" ? "جوال" : "كمبيوتر"), x => x)}</div>
-      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق" })[v.page] || v.page), x => x)}</div>
+      <div class="vcard"><h3>الصفحات (زوار)</h3>${bars(count([...new Map(V.map(v => [v.visitor + "|" + v.page, v])).values()], v => ({ home: "الصفحة الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق", works: "أعمالنا", contact: "تواصل معنا", track: "تتبّع طلبك", page: "صفحة مضافة" })[v.page] || v.page), x => x)}</div>
     </div></li>`;
 }
 document.querySelectorAll(".tabs button").forEach(b => b.addEventListener("click", () => selectTab(b)));
@@ -712,7 +712,7 @@ const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"
 const FTYPES = [["text","نص قصير"],["textarea","نص طويل"],["tel","جوال"],["email","بريد"],["url","رابط"],["radio","اختيار واحد"],["checks","اختيار متعدد"],["select","قائمة منسدلة"],["number","رقم"],["date","تاريخ"],["svclist","خدمات يضيفها العميل (+ أضف خدمة)"]];
 const FTN = Object.fromEntries(FTYPES);
 const CORE_NAMES = { who:"الصفة (مؤلف / دار نشر)", name:"الاسم", book:"عنوان الكتاب", genre:"نوع الكتاب", date:"الموعد المهم", status:"حالة الكتاب", where:"أين يُباع", link:"الرابط", picks:"الخدمات المطلوبة", pkg:"الحملة الجاهزة", budget:"الميزانية", notes:"التفاصيل", phone:"الجوال", email:"البريد" };
-const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
+const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("noReview", "إخفاء صفحة «راجع طلبك»: الموافقة وزر «أرسل الطلب» يصيرون في الخطوة الثانية", "bool"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
   S("checkTitle", "المراجعة: العنوان"), S("checkNote", "المراجعة: تنبيه إن الطلب ما انرسل للحين", "area"), S("reviewEdit", "المراجعة: زر «تعديل»"),
   S("orderLabel", "بعد الإرسال: عنوان رقم الطلب"), S("orderNote", "بعد الإرسال: النص تحت رقم الطلب", "area"),
   S("consent", "نص الموافقة قبل الإرسال", "area", { hint: "عبارة «سياسة الخصوصية» تصير رابط لصفحة السياسة" }), S("consentErr", "تنبيه لو ما وافق"),
