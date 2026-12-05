@@ -712,7 +712,7 @@ const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"
 const FTYPES = [["text","نص قصير"],["textarea","نص طويل"],["tel","جوال"],["email","بريد"],["url","رابط"],["radio","اختيار واحد"],["checks","اختيار متعدد"],["select","قائمة منسدلة"],["number","رقم"],["date","تاريخ"],["svclist","خدمات يضيفها العميل (+ أضف خدمة)"]];
 const FTN = Object.fromEntries(FTYPES);
 const CORE_NAMES = { who:"الصفة (مؤلف / دار نشر)", name:"الاسم", book:"عنوان الكتاب", genre:"نوع الكتاب", date:"الموعد المهم", status:"حالة الكتاب", where:"أين يُباع", link:"الرابط", picks:"الخدمات المطلوبة", pkg:"الحملة الجاهزة", budget:"الميزانية", notes:"التفاصيل", phone:"الجوال", email:"البريد" };
-const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("noReview", "إخفاء صفحة «راجع طلبك»: الموافقة وزر «أرسل الطلب» يصيرون في الخطوة الثانية", "bool"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
+const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
   S("checkTitle", "المراجعة: العنوان"), S("checkNote", "المراجعة: تنبيه إن الطلب ما انرسل للحين", "area"), S("reviewEdit", "المراجعة: زر «تعديل»"),
   S("orderLabel", "بعد الإرسال: عنوان رقم الطلب"), S("orderNote", "بعد الإرسال: النص تحت رقم الطلب", "area"),
   S("consent", "نص الموافقة قبل الإرسال", "area", { hint: "عبارة «سياسة الخصوصية» تصير رابط لصفحة السياسة" }), S("consentErr", "تنبيه لو ما وافق"),
@@ -1030,7 +1030,8 @@ function fieldEditor(f, base, pi, parts) {
 }
 function requestPanel(D) {
   const open = OPEN.request;
-  let h = `<details class="card" data-k="texts"${open.texts ? " open" : ""}><summary><span class="t">نصوص الصفحة <small>العنوان، الأزرار، رسالة النجاح</small></span></summary><div class="body">${fieldsHTML(REQ_TEXTS, "", D)}</div></details>`;
+  let h = `<div class="card stepsbox"><div class="body"><h4>خطوات الطلب</h4>${inputHTML(S("noReview", "إخفاء الخطوة الثالثة «راجع طلبك»", "bool"), "", D)}<p class="hint">${D.noReview ? "الطلب الحين ثلاث خطوات: الموافقة وزر «أرسل الطلب» في الخطوة الثانية، وتحتهم جدول بكل اللي كتبه العميل." : "الطلب الحين أربع خطوات: العميل يشوف كل طلبه في «راجع طلبك» قبل ما يرسله."}</p></div></div>`;
+  h += `<details class="card" data-k="texts"${open.texts ? " open" : ""}><summary><span class="t">نصوص الصفحة <small>العنوان، الأزرار، رسالة النجاح</small></span></summary><div class="body">${fieldsHTML(REQ_TEXTS, "", D)}</div></details>`;
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام النموذج وحقوله</h4>`;
   const used = new Set(D.parts.flatMap(p => p.fields.map(f => f.key)));
   h += D.parts.map((p, i) => {

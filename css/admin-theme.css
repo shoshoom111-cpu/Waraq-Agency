@@ -108,3 +108,4 @@ body:not([data-view=requests]) .tiles>button[aria-selected="true"]{color:var(--i
 .pghead .acts{display:flex;align-items:center;gap:8px}
 .xsecs .addrow{display:flex;gap:8px;margin-top:8px}
 .xblk{margin-top:10px;padding-top:6px;border-top:1px dashed var(--rule)}
+.stepsbox{border-color:var(--brand)!important}.stepsbox h4{margin:0 0 6px}
