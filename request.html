@@ -131,6 +131,22 @@ fieldset.part:last-of-type{border-bottom:0}
 .review dt{font-family:var(--display);font-weight:700;font-size:.88rem;color:var(--muted)}
 .review dd{margin:0;overflow-wrap:anywhere}
 .rv-next{font-size:.92rem;color:var(--muted);margin:12px 0 0}
+/* الخطوة الثالثة: رقم الطلب، والمعلومات مقسومة حسب الخطوة مع زر تعديل لكل وحدة */
+.rv-no{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:0 0 16px;padding:14px 16px;background:var(--mark);border:1px solid var(--rule)}
+.rv-no span{font-family:var(--display);font-weight:700;font-size:.9rem}
+.rv-no b{font-family:var(--display);font-size:1.5rem;font-weight:900;letter-spacing:.12em;direction:ltr;unicode-bidi:isolate}
+.rv-no small{flex-basis:100%;font-size:.85rem;color:var(--muted)}
+.rv-grp{margin-top:14px}
+.rv-grp:first-of-type{margin-top:0}
+.rv-gh{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 0 8px}
+.rv-gh h3{font-family:var(--display);font-size:1rem;font-weight:800;margin:0}
+/* صفحة «راجع طلبك» قبل الإرسال: تنبيه واضح إن الطلب ما انرسل للحين */
+.rv-warn{display:flex;gap:10px;align-items:flex-start;margin:0 0 16px;padding:12px 16px;background:#fff7d6;border:1px solid #e7c84a;border-inline-start:4px solid #e0b400;color:var(--ink);font-size:.95rem;line-height:1.8}
+.rv-warn::before{content:"!";flex:none;display:inline-grid;place-items:center;width:22px;height:22px;margin-top:3px;border-radius:50%;background:#e0b400;color:#fff;font-weight:800;font-size:.85rem}
+@media (max-width:560px){.steps-ind{gap:6px;font-size:.78rem}.steps-ind li{gap:5px}.steps-ind li span{width:22px;height:22px;font-size:.75rem}}
+.done .review.sum{margin-top:18px;padding:0;border:0}
+.done .review.sum .rv-head h2{font-size:1.25rem}
+.done .review.sum dd{color:var(--ink)}
 @media (max-width:560px){.review dl>div{grid-template-columns:1fr}}
 .pkginfo.pkgnone{border:0;background:none;padding:0;margin-top:0}
 .pkgadd{border-style:dashed}
@@ -261,7 +277,7 @@ body.loading .intro,body.loading .layout{visibility:hidden}
 .beta{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-family:var(--display);font-weight:700;font-size:.78rem;line-height:1.6;color:var(--brand,#0F30B3);background:var(--mark);border:1.5px solid var(--brand,#0F30B3);padding:2px 10px;white-space:nowrap;pointer-events:none}
 @media (max-width:420px){.beta{font-size:.7rem;padding:1px 7px}}
 </style>
-<link rel="stylesheet" href="css/theme-lite.css?v=202612021758">
+<link rel="stylesheet" href="css/theme-lite.css?v=202612051122">
 </head>
 <body class="loading">
 <div class="wrap">
@@ -275,7 +291,7 @@ body.loading .intro,body.loading .layout{visibility:hidden}
 
   <div class="layout">
     <main>
-      <ol class="steps-ind" id="steps-ind" hidden aria-label="خطوات الطلب"><li id="si-1"><span>١</span><b id="si-1-t">طلبك والتواصل</b></li><li id="si-2"><span>٢</span><b id="si-2-t">كتابك والإرسال</b></li></ol>
+      <ol class="steps-ind" id="steps-ind" hidden aria-label="خطوات الطلب"><li id="si-1"><span>١</span><b id="si-1-t">طلبك والتواصل</b></li><li id="si-2"><span>٢</span><b id="si-2-t">كتابك</b></li><li id="si-3"><span>٣</span><b id="si-3-t">راجع طلبك</b></li><li id="si-4"><span>٤</span><b id="si-4-t">تم الإرسال</b></li></ol>
       <form class="sheet" id="form" novalidate>
         <div id="parts"></div>
         <div class="hp" aria-hidden="true"><label for="web">اترك هذا الحقل فارغًا</label><input type="text" id="web" tabindex="-1" autocomplete="off"></div>
@@ -293,7 +309,8 @@ body.loading .intro,body.loading .layout{visibility:hidden}
         <svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" fill="#c9d4f7" stroke="#16223a" stroke-width="2"/><path d="M9 17.5l5.5 5.5L25 12" fill="none" stroke="#16223a" stroke-width="2.6"/></svg>
         <div id="ok">
           <h2><span id="ok-title">وصلنا طلبك</span></h2>
-          <p>رقم الطلب <span class="ref" id="ref"></span>. <span id="ok-text"></span></p>
+          <p><span id="ref-line">رقم الطلب <span class="ref" id="ref"></span>. </span><span id="ok-text"></span></p>
+          <div class="review sum" id="ok-sum" hidden></div>
           <p id="trk-tip" hidden>تقدر تتابع حالة طلبك برقمه أي وقت من «<a id="trk-link" href="index.html">تتبّع طلبك</a>» أعلى الصفحة الأساسية.</p>
           <div class="row"><a class="btn" href="index.html">الرجوع للموقع</a><button type="button" class="btn line" id="again">طلب ثاني</button></div>
         </div>
@@ -313,10 +330,10 @@ body.loading .intro,body.loading .layout{visibility:hidden}
   </div>
 </div>
 <noscript><div class="wrap" style="padding:30px 0"><p>صفحة الطلب تحتاج تفعيل JavaScript. تقدر تراسلنا على واتساب: <a href="https://wa.me/966548256023">wa.me/966548256023</a></p></div></noscript>
-<script src="config.js?v=202612021758"></script>
-<script src="js/appcheck.js?v=202612021758"></script>
-<script src="js/content.js?v=202612021758"></script>
-<script src="js/visit.js?v=202612021758"></script>
-<script src="js/request.js?v=202612021758"></script>
+<script src="config.js?v=202612051122"></script>
+<script src="js/appcheck.js?v=202612051122"></script>
+<script src="js/content.js?v=202612051122"></script>
+<script src="js/visit.js?v=202612051122"></script>
+<script src="js/request.js?v=202612051122"></script>
 </body>
 </html>

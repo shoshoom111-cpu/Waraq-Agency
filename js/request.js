@@ -93,10 +93,10 @@ function fieldHTML(f,pi){
   return h+'</div>';
 }
 /* نصوص الخطوات والحملة الجاهزة والموافقة: تتعدّل من «تعديل صفحة الطلبات» (نصوص الصفحة)، والفاضي يرجع للنص الأصلي */
-var TXT_DEF={next:"التالي",step1:"طلبك والتواصل",step2:"كتابك والإرسال",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
+var TXT_DEF={next:"التالي",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
 function TX(k){var v=R&&R[k];return v&&String(v).trim()?String(v):TXT_DEF[k]}
 function applyTexts(){
-  $("si-1-t").textContent=TX("step1"); $("si-2-t").textContent=TX("step2");
+  $("si-1-t").textContent=TX("step1"); $("si-2-t").textContent=TX("step2"); $("si-3-t").textContent=TX("step3"); $("si-4-t").textContent=TX("step4");
   var c=esc(TX("consent")), lk="سياسة الخصوصية";
   $("consent-t").innerHTML=c.indexOf(lk)>-1?c.replace(lk,'<a href="privacy.html" target="_blank" rel="noopener">'+lk+'</a>'):c+' <a href="privacy.html" target="_blank" rel="noopener">('+lk+')</a>';
   $("consent-err").textContent=TX("consentErr"); $("save-note").textContent=TX("saveNote");
@@ -380,7 +380,8 @@ function normLink(v){
   if(!/^https?:\/\//i.test(v))v="https://"+v.replace(/^\/+/,"");
   return /^https?:\/\/[^\s\/]+\.[^\s]+/i.test(v)?v.slice(0,300):"";
 }
-function clearErrs(){each(document.querySelectorAll(".ferr"),function(x){x.remove()});each(document.querySelectorAll("[aria-invalid]"),function(x){x.removeAttribute("aria-invalid")});$("err").textContent=""}
+// تنبيه الموافقة (#consent-err) ثابت في الصفحة: نخفيه بس. قبل كان ينحذف مع باقي التنبيهات، فزر الإرسال بدون موافقة ما يسوي شي ولا يطلع تنبيه
+function clearErrs(){each(document.querySelectorAll(".ferr:not(#consent-err)"),function(x){x.remove()});if($("consent-err"))$("consent-err").hidden=true;each(document.querySelectorAll("[aria-invalid]"),function(x){x.removeAttribute("aria-invalid")});$("err").textContent=""}
 function fail(f,msg){
   var ffs=document.querySelector('#parts [data-field="'+f.id+'"]'), pfs=ffs&&ffs.closest("fieldset.part");
   if(pfs&&pfs.hidden)setStep(pfs.classList.contains("step2")?2:1,true);   // الخانة الغلط في الخطوة الثانية/الأولى: نرجع لها
@@ -421,13 +422,17 @@ function notify(x,subject,lines){
       body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:lines.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});
   }).catch(function(e){if(window.console)console.warn("notify:",e)});
 }
+/* رقم الطلب = أول ٦ حروف من معرّفه. يتجهّز لما يوصل العميل للمراجعة، وينحفظ الطلب ونسخة التتبّع بنفسه.
+   عشوائي من crypto، والقواعد ما تسمح إلا بإنشاء طلب جديد (ما أحد يكتب فوق طلب موجود) */
+var AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ORDER=null;
+function rnd(n,s){var o="",a=new Uint32Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296;return x}}).getRandomValues(a);for(var i=0;i<n;i++)o+=s.charAt(a[i]%s.length);return o}
+function orderId(){if(!ORDER)ORDER=rnd(6,AB)+rnd(14,AB+"abcdefghijkmnpqrstuvwxyz");return ORDER}
 function save(data,lines,onLate){
   return db().then(function(x){
     Object.keys(data).forEach(function(k){if(data[k]===""||(Array.isArray(data[k])&&!data[k].length))delete data[k]});
     data.state="new";data.createdAt=x.fs.serverTimestamp();data.source=(location.hostname||"local").slice(0,100);
     // رقم الطلب = أول ٦ حروف من معرّفه. ننشئ المعرّف هنا عشان نحفظ معه نسخة التتبّع (المرحلة والخدمات بس) بنفس الرقم
-    var AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", rnd=function(n,s){var o="",a=new Uint32Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296;return x}}).getRandomValues(a);for(var i=0;i<n;i++)o+=s.charAt(a[i]%s.length);return o};
-    var code=rnd(6,AB), id=code+rnd(14,AB+"abcdefghijkmnpqrstuvwxyz"), ref=x.fs.doc(x.db,"requests",id);
+    var id=orderId(), code=id.slice(0,6), ref=x.fs.doc(x.db,"requests",id);
     var svcs=[].concat(data.picks||[],(data.services||[]).map(function(s){return s.s})).filter(Boolean).map(function(s){return String(s).slice(0,120)}).slice(0,30);
     data.trk="new";
     var tr={stage:"new",services:svcs,at:x.fs.serverTimestamp()}; if(data.pkg)tr.pkg=String(data.pkg).slice(0,200);
@@ -488,48 +493,65 @@ function setupSteps(){
   if(fs)fs.classList.add("step2");
   setStep(1,true);
 }
+/* ثلاث خطوات: (١) طلبك والتواصل ← «التالي»  (٢) كتابك + الموافقة ← «أرسل الطلب»
+   (٣) بعد الإرسال: «مراجعة طلبك» فيها رقم الطلب وكل المعلومات. بدون خطوة ثانية (أو في معاينة لوحة التحكم): كل الأقسام ظاهرة */
+function stepMark(n){if($("steps-ind").hidden)return;$("steps-ind").dataset.step=n;[1,2,3,4].forEach(function(k){$("si-"+k).setAttribute("aria-current",n===k?"step":"false")})}
 function setStep(n,quiet){
-  var two=!PREVIEW&&!!step2Set(); STEP=two?n:2;   // في معاينة لوحة التحكم كل الأقسام ظاهرة
-  each(document.querySelectorAll("#parts fieldset.part"),function(fs){fs.hidden=two&&(STEP===1?fs.classList.contains("step2"):!fs.classList.contains("step2"))});
-  var rv=$("review"); if(rv)rv.hidden=STEP!==2||!two;
-  each(document.querySelectorAll(".s2only"),function(x){x.hidden=STEP!==2});
-  var lab=STEP===1?TX("next"):(R&&R.submit)||"أرسل الطلب";
+  var two=!PREVIEW&&!!step2Set(); STEP=two?n:3;
+  each(document.querySelectorAll("#parts fieldset.part"),function(fs){var s2=fs.classList.contains("step2");fs.hidden=two&&(STEP===3||(STEP===1?s2:!s2))});
+  var rv=$("check"); if(rv)rv.hidden=STEP!==3||!two;
+  each(document.querySelectorAll(".s2only"),function(x){x.hidden=STEP!==3});
+  var lab=STEP===1?TX("next"):STEP===2?TX("next2"):(R&&R.submit)||"أرسل الطلب";
   $("go").querySelector(".t").textContent=lab; $("go").dataset.label=lab;
   $("steps-ind").hidden=!(two||(PREVIEW&&step2Set()));   // في المعاينة يطلع عشان أسامي الخطوات تبان
-   if(two){$("steps-ind").dataset.step=STEP; $("si-1").setAttribute("aria-current",STEP===1?"step":"false"); $("si-2").setAttribute("aria-current",STEP===2?"step":"false")}
-  if(!quiet){var top=STEP===2&&rv?rv:$("form");top.scrollIntoView({block:"start",behavior:"smooth"});var h=STEP===2&&rv?rv.querySelector("h2"):null;if(h){h.setAttribute("tabindex","-1");h.focus({preventScroll:true})}}
+  if(two)stepMark(STEP);
+  if(!quiet){var top=STEP===3&&rv?rv:$("form");top.scrollIntoView({block:"start",behavior:"smooth"});var hh=STEP===3&&rv?rv.querySelector("h2"):null;if(hh){hh.setAttribute("tabindex","-1");hh.focus({preventScroll:true})}}
 }
-function renderReview(lines){
-  var rv=$("review");
-  if(!rv){rv=document.createElement("section");rv.id="review";rv.className="review";rv.setAttribute("aria-labelledby","rv-h");$("parts").insertBefore(rv,$("parts").firstChild)}
-  var rows=[],cur=null;
-  lines.forEach(function(l){
+/* الخطوة الثالثة «راجع طلبك» (قبل الإرسال): كل المعلومات مقسومة حسب الخطوة مع «تعديل» لكل وحدة، وتنبيه إن الطلب ما انرسل للحين */
+function renderCheck(lines,tags){
+  var rv=$("check");
+  if(!rv){rv=document.createElement("section");rv.id="check";rv.className="review";rv.setAttribute("aria-labelledby","ck-h");$("parts").insertBefore(rv,$("parts").firstChild)}
+  var g=sumGroups(lines,tags);
+  var grp=function(n){return g[n].length?'<div class="rv-grp"><div class="rv-gh"><h3>'+esc(TX("step"+n))+'</h3><button type="button" class="rv-edit" data-rvstep="'+n+'">'+esc(TX("reviewEdit"))+'</button></div>'+sumDl(g[n])+'</div>':''};
+  rv.innerHTML='<div class="rv-head"><h2 id="ck-h">'+esc(TX("checkTitle"))+'</h2></div><p class="rv-warn" role="note">'+esc(TX("checkNote"))+'</p>'+grp(1)+grp(2);
+}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-rvstep]");if(b)setStep(+b.dataset.rvstep)});
+function sumDl(rows){return '<dl>'+rows.map(function(r){return '<div><dt>'+esc(r.k)+'</dt><dd>'+r.v.filter(Boolean).map(esc).join("<br>")+'</dd></div>'}).join("")+'</dl>'}
+/* أسطر الطلب ← صفوف (عنوان: قيمة)، مقسومة حسب الخطوة */
+function sumGroups(lines,tags){
+  var groups={1:[],2:[]},cur=null;
+  lines.forEach(function(l,i){
     if(!l)return;
+    var g=groups[tags[i]===2?2:1];
     if(/^- /.test(l)&&cur){cur.v.push(l.slice(2));return}
-    var i=l.indexOf(": "),j=l.lastIndexOf(":");
-    if(i>0){cur={k:l.slice(0,i),v:[l.slice(i+2)]};rows.push(cur)}
-    else if(j===l.length-1){cur={k:l.slice(0,-1),v:[]};rows.push(cur)}
+    var k=l.indexOf(": "),e=l.lastIndexOf(":");
+    if(k>0){cur={k:l.slice(0,k),v:[l.slice(k+2)]};g.push(cur)}
+    else if(e===l.length-1){cur={k:l.slice(0,-1),v:[]};g.push(cur)}
   });
-  rv.innerHTML='<div class="rv-head"><h2 id="rv-h">'+esc(TX("reviewTitle"))+'</h2><button type="button" class="rv-edit" id="rv-edit">'+esc(TX("reviewEdit"))+'</button></div>'+
-    '<dl>'+rows.map(function(r){return '<div><dt>'+esc(r.k)+'</dt><dd>'+r.v.filter(Boolean).map(esc).join("<br>")+'</dd></div>'}).join("")+'</dl>'+
-    '<p class="rv-next">'+esc(TX("reviewNote"))+'</p>';
+  return groups;
 }
-document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#rv-edit"))setStep(1)});
+/* الخطوة الأخيرة (بعد الإرسال): رقم الطلب بس، بدون تفاصيل الطلب */
+function finalSummary(no){
+  return '<div class="rv-no"><span>'+esc(TX("orderLabel"))+'</span><b id="rv-no">'+esc(no)+'</b>'+(TX("orderNote")?'<small>'+esc(TX("orderNote"))+'</small>':'')+'</div>';
+}
+
 
 $("form").addEventListener("submit",function(e){
   e.preventDefault(); if(PREVIEW)return;
   clearErrs();
   if($("web").value){show(true,{},"------",[]);return}
-  var data={}, answers=[], lines=["طلب خدمة من موقع وكالة "+BRAND.name,""], bad=null;
+  var data={}, answers=[], lines=["طلب خدمة من موقع وكالة "+BRAND.name,""], tags=[0,0], curStep=1, bad=null;
+  var push=function(t){lines.push(t);tags.push(curStep)};
   fields().some(function(f){
     if(STEP===1&&inStep2(f))return false;
+    curStep=inStep2(f)?2:1;
     var by=shownBy(f); if(by===false)return false;
     var lbl=by===true?f.label:by+" ← "+f.label;
     if(f.type==="svclist"){
       var sv=svcValue(f);
       if(sv.bad){bad=[f,"اختر الخدمة من القائمة، أو احذف السطر."];return true}
       if((f.required)&&!sv.length){bad=[f,"أضف خدمة وحدة على الأقل."];return true}
-      if(sv.length){data.services=(data.services||[]).concat(sv).slice(0,10);lines.push(lbl+":");sv.forEach(function(x){lines.push("- "+x.s+(x.d?": "+x.d:""))})}
+      if(sv.length){data.services=(data.services||[]).concat(sv).slice(0,10);push(lbl+":");sv.forEach(function(x){push("- "+x.s+(x.d?": "+x.d:""))})}
       return false;
     }
     if(f.type==="checks"&&f.other){
@@ -544,14 +566,15 @@ $("form").addEventListener("submit",function(e){
     if(!empty&&f.type==="url"){v=normLink(v);if(!v){bad=[f,"اكتب رابط صحيح (مثل instagram.com/حسابك) أو اسم حسابك مثل ‎@حسابك."];return true}}
     if(empty)return false;
     var shown=Array.isArray(v)?v.join("، "):v;
-    lines.push(lbl+": "+(f.type==="tel"?valueOf(f):shown));
-    if(f.type==="checks"&&f.other)otherRows(f).forEach(function(o){if(o.d)lines.push("- "+o.s+": "+o.d)});
+    push(lbl+": "+(f.type==="tel"?valueOf(f):shown));
+    if(f.type==="checks"&&f.other)otherRows(f).forEach(function(o){if(o.d)push("- "+o.s+": "+o.d)});
     if(CORE[f.key]&&!data.hasOwnProperty(f.key))data[f.key]=f.key==="picks"?(Array.isArray(v)?v:[v]):(Array.isArray(v)?v.join("، "):String(v)).slice(0,2000);
     else answers.push({l:String(lbl).slice(0,120),v:String(shown).slice(0,2000)});
     return false;
   });
   if(bad)return fail(bad[0],bad[1]);
-  if(STEP===1){renderReview(lines.slice(2));setStep(2);return}
+  if(STEP===1){setStep(2);return}
+  if(STEP===2){renderCheck(lines.slice(2),tags.slice(2));setStep(3);return}
   var cs=$("consent");
   if(cs&&!cs.checked){$("consent-err").hidden=false;cs.setAttribute("aria-invalid","true");$("err").textContent="وافق على سياسة الخصوصية قبل الإرسال.";cs.focus();$("consent-box").scrollIntoView({block:"center",behavior:"smooth"});return}
   if(answers.length)data.answers=answers.slice(0,40);
@@ -559,13 +582,16 @@ $("form").addEventListener("submit",function(e){
   data.dash=false;
   if(!hasDB){show(false,data,"",lines);return}
   busy(true);
-  var okd=function(ref){busy(false);if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);show(true,data,no,lines)};
+  var okd=function(ref){busy(false);ORDER=null;if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);
+    // الخطوة الثالثة: ملخص الطلب برقمه
+    var sm=$("ok-sum");if(sm){sm.innerHTML=finalSummary(no);sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
+    show(true,data,no,lines)};
   save(data,lines,okd).then(okd,
-    function(err){busy(false);if(window.console)console.warn("Firestore:",err);
+    function(err){busy(false);ORDER=null;if(window.console)console.warn("Firestore:",err);
       var denied=err&&err.code==="permission-denied";
       show(false,data,"",lines,denied?"ما قدرنا نحفظ الطلب لأن فيه بيانات غير مقبولة (مثلًا نص طويل جدًا). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.":"ما قدرنا نحفظ الطلب الآن (تحقّق من اتصالك). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.")});
 });
-$("again").addEventListener("click",function(){setTimeout(function(){setStep(1,true)},0);$("form").reset();each(document.querySelectorAll(".srows"),function(b){b.innerHTML=""});each(document.querySelectorAll("label.custom,.cdesc"),function(x){x.remove()});each(document.querySelectorAll(".morebox"),function(b){b.hidden=true});each(document.querySelectorAll("[data-more]"),function(b){b.setAttribute("aria-expanded","false")});initRows();prefill();syncWho();syncPkgAud();applyWhen();$("done").hidden=true;$("form").hidden=false;var i=$("form").querySelector("input:not([type=radio]):not([type=checkbox]),textarea");if(i)i.focus()});
+$("again").addEventListener("click",function(){ORDER=null;var sm=$("ok-sum");if(sm){sm.innerHTML="";sm.hidden=true}$("ref-line").hidden=false;setTimeout(function(){setStep(1,true)},0);$("form").reset();each(document.querySelectorAll(".srows"),function(b){b.innerHTML=""});each(document.querySelectorAll("label.custom,.cdesc"),function(x){x.remove()});each(document.querySelectorAll(".morebox"),function(b){b.hidden=true});each(document.querySelectorAll("[data-more]"),function(b){b.setAttribute("aria-expanded","false")});initRows();prefill();syncWho();syncPkgAud();applyWhen();$("done").hidden=true;$("form").hidden=false;var i=$("form").querySelector("input:not([type=radio]):not([type=checkbox]),textarea");if(i)i.focus()});
 $("copy").addEventListener("click",function(){
   var ta=$("text");
   function man(){ta.focus();ta.select();$("copied").textContent="حدّدنا النص. انسخه يدويًا."}
