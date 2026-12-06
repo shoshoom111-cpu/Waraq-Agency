@@ -1028,9 +1028,18 @@ function fieldEditor(f, base, pi, parts) {
       <div class="fld"><label for="mv-${f.id}">نقله لقسم ثاني</label><select id="mv-${f.id}" data-move="${pi}" data-fid="${f.id}">${parts.map((p, j) => `<option value="${j}"${j === pi ? " selected" : ""}>${esc(p.title || "قسم " + toAr(j + 1))}</option>`).join("")}</select></div></div>` +
     (locked ? `<label class="chk"><input type="checkbox" checked disabled>إلزامي (دايمًا، ما ينشال)</label>` : inputHTML(S("required", f.when && f.when.f ? "إلزامي (لما يظهر)" : "إلزامي", "bool"), base, f));
 }
+function stepsHint(noRev, noTbl) {
+  return noRev ? "الطلب الحين ثلاث خطوات: الموافقة وزر «أرسل الطلب» في الخطوة الثانية" + (noTbl ? "، وصفحة «تم الإرسال» فيها رقم الطلب بس." : "، وفي صفحة «تم الإرسال» جدول بكل اللي كتبه العميل (للقراءة بس).")
+    : "الطلب الحين أربع خطوات: العميل يشوف كل طلبه في «راجع طلبك» قبل ما يرسله. (جدول «تم الإرسال» يطلع بس لما «راجع طلبك» مخفية.)";
+}
+document.addEventListener("change", (e) => {
+  const box = e.target.closest && e.target.closest(".stepsbox"); if (!box) return;
+  const v = (k) => { const x = box.querySelector(`[data-p="${k}"]`); return !!(x && x.checked); };
+  const hn = document.getElementById("steps-hint"); if (hn) hn.textContent = stepsHint(v("noReview"), v("noSentTable"));
+});
 function requestPanel(D) {
   const open = OPEN.request;
-  let h = `<div class="card stepsbox"><div class="body"><h4>خطوات الطلب</h4>${inputHTML(S("noReview", "إخفاء الخطوة الثالثة «راجع طلبك»", "bool"), "", D)}<p class="hint">${D.noReview ? "الطلب الحين ثلاث خطوات: الموافقة وزر «أرسل الطلب» في الخطوة الثانية، وتحتهم جدول بكل اللي كتبه العميل." : "الطلب الحين أربع خطوات: العميل يشوف كل طلبه في «راجع طلبك» قبل ما يرسله."}</p></div></div>`;
+  let h = `<div class="card stepsbox"><div class="body"><h4>خطوات الطلب</h4>${inputHTML(S("noReview", "إخفاء الخطوة الثالثة «راجع طلبك»", "bool"), "", D)}${inputHTML(S("noSentTable", "إخفاء جدول «تفاصيل طلبك» من صفحة «تم الإرسال»", "bool"), "", D)}<p class="hint" id="steps-hint">${stepsHint(D.noReview, D.noSentTable)}</p></div></div>`;
   h += `<details class="card" data-k="texts"${open.texts ? " open" : ""}><summary><span class="t">نصوص الصفحة <small>العنوان، الأزرار، رسالة النجاح</small></span></summary><div class="body">${fieldsHTML(REQ_TEXTS, "", D)}</div></details>`;
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام النموذج وحقوله</h4>`;
   const used = new Set(D.parts.flatMap(p => p.fields.map(f => f.key)));

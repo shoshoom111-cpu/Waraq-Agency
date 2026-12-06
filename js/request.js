@@ -587,7 +587,8 @@ function liveLines(){
 var sum2T=null;
 function renderSum2(){
   var box=$("sum2"); if(!box)return;
-  var on=!PREVIEW&&!REVIEW()&&STEP===2&&!!step2Set(); box.hidden=!on; if(!on){box.innerHTML="";return}
+  var on=false; box.hidden=true;   // الجدول انتقل لصفحة «تم الإرسال» (بدون تعديل)
+  if(!on){box.innerHTML="";return}
   var L=liveLines(), g=sumGroups(L.lines,L.tags);
   var grp=function(n){return g[n].length?'<div class="rv-grp"><div class="rv-gh"><h3>'+esc(TX("step"+n))+'</h3>'+(n===1?'<button type="button" class="rv-edit" data-rvstep="1">'+esc(TX("reviewEdit"))+'</button>':'')+'</div>'+sumDl(g[n])+'</div>':''};
   box.innerHTML='<div class="rv-head"><h2 id="sum2-h">'+esc(TX("checkTitle"))+'</h2></div>'+grp(1)+grp(2);
@@ -606,6 +607,13 @@ function sumGroups(lines,tags){
     else if(e===l.length-1){cur={k:l.slice(0,-1),v:[]};g.push(cur)}
   });
   return groups;
+}
+/* لما صفحة المراجعة مخفية: تفاصيل الطلب تطلع في صفحة «تم الإرسال» للقراءة بس (بدون «تعديل») */
+function sentTable(lines,tags){
+  var g=sumGroups(lines,tags);
+  var grp=function(n){return g[n].length?'<div class="rv-grp"><div class="rv-gh"><h3>'+esc(TX("step"+n))+'</h3></div>'+sumDl(g[n])+'</div>':''};
+  var body=grp(1)+grp(2); if(!body)return "";
+  return '<div class="rv-head" style="margin-top:18px"><h2>تفاصيل طلبك</h2></div>'+body;
 }
 /* الخطوة الأخيرة (بعد الإرسال): رقم الطلب بس، بدون تفاصيل الطلب */
 function finalSummary(no){
@@ -662,7 +670,7 @@ $("form").addEventListener("submit",function(e){
   busy(true);
   var okd=function(ref){busy(false);ORDER=null;dropKeep();if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);
     // الخطوة الثالثة: ملخص الطلب برقمه
-    var sm=$("ok-sum");if(sm){sm.innerHTML=finalSummary(no);sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
+    var sm=$("ok-sum");if(sm){sm.innerHTML=finalSummary(no)+(REVIEW()||(R&&R.noSentTable)?"":sentTable(lines.slice(2),tags.slice(2)));sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
     show(true,data,no,lines)};
   save(data,lines,okd).then(okd,
     function(err){busy(false);ORDER=null;if(window.console)console.warn("Firestore:",err);
