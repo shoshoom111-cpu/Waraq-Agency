@@ -817,9 +817,18 @@ section.jpage{padding:0 0 100px}
 .jform .consent a{text-decoration:underline}
 
 /* أسفل الموقع: سطر بسيط */
-footer.sfoot{padding:40px 0;color:var(--mfg);font-size:.9rem}
+footer.sfoot{padding:40px 0 28px;color:var(--mfg);font-size:.9rem}
 .sfoot .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
-.sfoot p{text-align:center;line-height:1.7}
+.sfoot p{line-height:1.7;margin:0}
+.sfoot .fid{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.sfoot .fcopy{display:grid;gap:2px}
+.sfoot .fctry{font-size:.85rem;opacity:.8}
+.sfoot .fsoc{display:flex;flex-wrap:wrap;gap:10px}
+.sfoot .fsoc a{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1.5px solid color-mix(in oklab,var(--primary) 25%,transparent);color:var(--primary);transition:background .2s,color .2s,border-color .2s}
+.sfoot .fsoc a:hover,.sfoot .fsoc a:focus-visible{background:var(--primary);border-color:var(--primary);color:#fff}
+.sfoot .fsoc svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.sfoot .fbot nav{justify-content:center}
+.sfoot .fbot{margin-top:22px;padding-top:18px;border-top:1px solid color-mix(in oklab,var(--mfg) 18%,transparent);justify-content:center}
 .sfoot nav{display:flex;flex-wrap:wrap;gap:20px}
 .sfoot nav a:hover{color:var(--primary)}
 .sfoot nav a.dim{opacity:.6}
@@ -832,6 +841,7 @@ footer.sfoot{padding:40px 0;color:var(--mfg);font-size:.9rem}
   .sgrid{grid-template-columns:1fr}
   .jform{padding:24px}.jform form{grid-template-columns:1fr}
   .sfoot .wrap{flex-direction:column}
+  .sfoot .fid{flex-direction:column;text-align:center}.sfoot .fcopy{text-align:center}.sfoot .fsoc{justify-content:center}
   section.whytext{padding:100px 0}
 }
 @media (max-width:640px){

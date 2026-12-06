@@ -701,6 +701,7 @@ const BRAND = [S("name", "اسم الوكالة", "text", { title: true }), S("t
   S("email", "البريد للتواصل", "text", { ltr: true, hint: "يطلع أسفل الموقع. فاضي = ما يطلع" }), S("handle", "اسم الحساب", "text", { ltr: true }), S("domain", "الدومين", "text", { ltr: true }), S("year", "سنة الحقوق"),
   L("socials", "الحسابات", [S("name", "المنصة", "text", { title: true }), S("url", "الرابط", "text", { ltr: true })], { name: "منصة", url: "https://" }, "name"),
   L("links", "أزرار في الشريط العلوي", [S("text", "نص الزر", "text", { title: true }), S("url", "الرابط", "text", { ltr: true, hint: "رابط كامل يبدأ بـ https:// أو اسم صفحة" })], { text: "زر جديد", url: "https://" }, "text"),
+  S("country", "السطر تحت اسم الوكالة أسفل الموقع", "text", { hint: "فاضي = «المملكة العربية السعودية»" }), S("noCountry", "إخفاء هذا السطر", "bool"),
   S("contactTitle", "عنوان «تواصل معنا» أسفل الموقع", "text", { hint: "فاضي = «تواصل معنا»" }),
   S("footNames", "أسفل الموقع: إظهار الأسماء جنب الأيقونات (بدونه: أيقونات بس جنب بعض)", "bool"),
   S("contactNoMenu", "إخفاء أيقونات «تواصل معنا» من القائمة (الفهرس)", "bool"),

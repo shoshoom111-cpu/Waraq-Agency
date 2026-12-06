@@ -526,8 +526,16 @@ R.free=function(s,i,ctx){var d=s.data||{};return wrapSec(s,i,(d.title||d.sub?hea
 function extraHTML(list,ctx){return (list||[]).map(function(s,n){if(!s||s.hidden||!XTYPES[s.type]||!R[s.type])return "";var x={id:s.id||("x"+n),type:s.type,data:s.data||{}};try{return s.type==="steps"?wrapSec(x,900+n,head(0,x.data,true)+stepsList(vis(x.data.items))):R[s.type](x,900+n,ctx)}catch(e){return ""}}).join("")}
 function customPage(P){var q=new URLSearchParams(location.search).get("p")||"";return (P.custom||[]).filter(function(c){return c&&!c.hidden&&String(c.slug||"")===q})[0]||null}
 function footNew(P){
-  return '<footer class="sfoot" data-sec="brand"><div class="wrap"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
-    '<p>'+esc(P.copyright)+' '+new Date().getFullYear()+'</p><nav aria-label="روابط الموقع">'+P.foot.filter(function(l){var n=(P.nav||[]).filter(function(x){return x[0]===l[0]})[0];return !(n&&((P.pages||{})[n[2]]||{}).hideNav)&&!(l[0]==="join.html"&&((P.pages||{}).join||{}).hideNav)}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return ["page.html?p="+encodeURIComponent(c.slug),c.nav||c.title||""]})).map(function(l){return '<a href="'+l[0]+'"'+(l[2]?' class="dim"':'')+'>'+esc(l[1])+'</a>'}).join("")+'</nav></div></footer>';
+  var b=(C&&C.brand)||{};
+  // أيقونات التواصل (واتساب، البريد، الحسابات) وبعدها روابط الأقسام الإضافية (مثل مجلة وَرَق). اللي مخفي من الإدارة ما يطلع
+  var it=contactItems(b);
+  vis(b.footBlocks).forEach(function(bl){vis(bl.items).filter(function(x){return x.url}).forEach(function(x){var ic=socIcon(x.url);
+    it.push({href:safeUrl(x.url),icon:ic===IC.link?IC.book:ic,label:String(x.name||"").trim()||String(bl.title||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url)})})});
+  var soc=it.length?'<div class="fsoc">'+it.map(function(x){return '<a href="'+esc(x.href)+'"'+(x.ext?' target="_blank" rel="noopener"':'')+' aria-label="'+esc(x.label)+'" title="'+esc(x.label)+'">'+x.icon+'</a>'}).join("")+'</div>':'';
+  var ctry=b.noCountry?"":(String(b.country||"").trim()||"المملكة العربية السعودية");
+  return '<footer class="sfoot" data-sec="brand"><div class="wrap ftop"><div class="fid"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
+    '<div class="fcopy"><p>'+esc(P.copyright)+' '+new Date().getFullYear()+'</p>'+(ctry?'<p class="fctry">'+esc(ctry)+'</p>':'')+'</div></div>'+soc+'</div>'+
+    '<div class="wrap fbot"><nav aria-label="روابط الموقع">'+P.foot.filter(function(l){var n=(P.nav||[]).filter(function(x){return x[0]===l[0]})[0];return !(n&&((P.pages||{})[n[2]]||{}).hideNav)&&!(l[0]==="join.html"&&((P.pages||{}).join||{}).hideNav)}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return ["page.html?p="+encodeURIComponent(c.slug),c.nav||c.title||""]})).map(function(l){return '<a href="'+l[0]+'"'+(l[2]?' class="dim"':'')+'>'+esc(l[1])+'</a>'}).join("")+'</nav></div></footer>';
 }
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-wcat]");if(!b)return;var c=b.dataset.wcat;
   each(document.querySelectorAll("[data-wcat]"),function(x){x.setAttribute("aria-pressed",x===b)});
@@ -555,6 +563,7 @@ var IC={
   sc:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4c3 0 4.6 2.2 4.6 4.8v2.4l1.9.8-1.5 1.2c.5 1.4 1.7 2.3 3 2.6-.9 1-2.4 1-3.4 1.3-.6 1-1.7 2.2-4.6 2.2s-4-1.2-4.6-2.2c-1-.3-2.5-.3-3.4-1.3 1.3-.3 2.5-1.2 3-2.6L5.5 12l1.9-.8V8.8C7.4 6.2 9 4 12 4z"/></svg>',
   yt:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M10.5 9.5v5l4-2.5z"/></svg>',
   mail:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5.5" width="17" height="13"/><path d="M4 6l8 7 8-7"/></svg>',
+  book:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5v13c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5z"/><path d="M12 6v13"/></svg>',
   link:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>'
 };
 function socIcon(u){u=String(u||"").toLowerCase();return /^mailto:/.test(u)?IC.mail:/wa\.me|whatsapp/.test(u)?IC.wa:u.indexOf("instagram")>-1?IC.ig:u.indexOf("tiktok")>-1?IC.tt:/(^|\/\/|\.)(x|twitter)\.com/.test(u)?IC.x:u.indexOf("snapchat")>-1?IC.sc:/youtu/.test(u)?IC.yt:IC.link}
@@ -563,7 +572,7 @@ function socName(u){u=String(u||"").toLowerCase();return /^mailto:/.test(u)?"ا�
 /* عناصر «تواصل معنا» والأقسام الإضافية — نفسها أسفل الموقع وفي القائمة */
 function contactItems(b){
   var ct=[];
-  if(hasWA)ct.push({href:wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+b.name+"."),icon:IC.wa,label:"واتساب",ext:1});
+  if(hasWA)ct.push({href:wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+(String(b.name||"").trim()||"رحلة ورق")+"."),icon:IC.wa,label:"واتساب",ext:1});
   if(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(b.email||"")))ct.push({href:"mailto:"+b.email,icon:IC.mail,label:b.email,ltr:1});
   vis(b.socials).filter(function(x){return x.url}).forEach(function(x){ct.push({href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url),ltr:/^mailto:/i.test(x.url)&&!String(x.name||"").trim()})});
   return ct;
