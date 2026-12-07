@@ -9,7 +9,6 @@ var PG=document.body.getAttribute("data-page")||"home";   // home | about | serv
 var PAGE=PG==="about"?"about":"home";   // أي محتوى تقرأ الصفحة
 var AB=null, HB=null;   // محتوى «من نحن» (لرابطها في الشريط) ومحتوى الصفحة الأساسية (لشعار صفحة «من نحن»)
 function compose(h,a){return {brand:h.brand,seo:a.seo||{},sections:a.sections||[],pages:h.pages}}
-function aboutLink(){return AB&&String(AB.menu||"").trim()?'<a href="about.html"'+(PAGE==="about"?' aria-current="page"':'')+'>'+esc(AB.menu)+'</a>':""}
 var hasDB=!!(FB.apiKey&&FB.projectId&&FB.appId);
 var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
 var C=null, WA="", hasWA=false;
@@ -220,7 +219,6 @@ var SUB=SUBPAGE[PG]?PG:"";
 var NOHEAD=false;
 var ARROWR='<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
 var ARROW='<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>';
-function joinDefaults(){var j=WaraqContent.defaults("home").sections.filter(function(s){return s.type==="join"})[0];return j?j.data:{}}
 /* الصفحة الأساسية: مختصر القسم ورابط صفحته */
 var ctx0={folio:{}};
 function teaser(s,i){
@@ -236,32 +234,6 @@ function teaser(s,i){
   return '<section id="'+id+'" class="tz" data-sec="'+i+'"><div class="wrap">'+head(ctx0.folio[s.id],d)+body+'<div class="more-row"><a class="btn line big" href="'+href+'">'+esc(btn)+ARROW+'</a></div></div></section>';
 }
 /* رأس الصفحة الثانوية */
-function pageHead(d,extra){
-  return '<header class="phead grain"><div class="blob b1"></div><div class="blob b2"></div><div class="wrap"><nav class="crumb" aria-label="مسار الصفحة"><a href="index.html">الرئيسية</a><span aria-hidden="true">/</span><span aria-current="page">'+esc(d.title)+'</span></nav>'+
-    '<h1>'+words(d.title,.1)+'</h1>'+(d.sub?'<p class="lead">'+esc(d.sub)+'</p>':'')+(extra||"")+'</div></header>';
-}
-function subMain(s,i,ctx){
-  var d=s.data, out="";
-  NOHEAD=true;
-  try{
-    if(SUB==="join"){
-      var J=joinDefaults(), perks=vis(d.perks===undefined?J.perks:d.perks), steps=vis(d.steps===undefined?J.steps:d.steps);
-      out=pageHead(d,'<a class="btn big jgo" href="#'+esc(s.id)+'">'+esc(d.teaser||"قدّم على الانضمام")+ic("ul","ul")+'</a>')+
-        (perks.length?'<section class="perks-s"><div class="wrap">'+whyCards(perks)+'</div></section>':'')+
-        (steps.length?'<section class="jsteps"><div class="wrap"><h2 class="jh">'+esc(d.stepsTitle||"كيف تنضم؟")+'</h2>'+stepsList(steps)+'</div></section>':'');
-      NOHEAD=false;
-      var form={id:s.id,type:"join",data:Object.assign({},d,{title:d.formTitle||"قدّم طلب الانضمام",sub:""})};
-      out+=R.join(form,i,ctx);
-    }else{
-      var hs=function(t){var k=-1;C.sections.forEach(function(x,j){if(k<0&&x.type===t&&!x.hidden)k=j});return k};
-      var extra="", wi=hs("cols"), fi=hs("faq");
-      if(SUB==="services"&&wi>-1)extra+=R.cols(C.sections[wi],wi,ctx);
-      if((SUB==="services"||SUB==="campaigns")&&fi>-1)extra+=R.faq(C.sections[fi],fi,ctx);
-      out=pageHead(d)+R[SUB](s,i,ctx)+extra+bigCTA("جاهز تبدأ؟","أرسل طلبك، ونتواصل معك.",C.brand.cta||"اطلب خدمة","request.html");
-    }
-  }finally{NOHEAD=false}
-  return out;
-}
 
 /* ---------- القائمة: على الجوال تنفتح كصفحة فهرس ---------- */
 function navItems(src){
@@ -271,7 +243,6 @@ function navItems(src){
   if(AB&&String(AB.menu||"").trim())out.push({href:"about.html",text:AB.menu,cur:PG==="about"});
   return out;
 }
-function linkA(l,cls){var ext=/^https?:/i.test(l.url);return '<a class="'+cls+'" href="'+esc(safeUrl(l.url))+'"'+(ext?' target="_blank" rel="noopener"':'')+'>'+esc(l.text)+'</a>'}
 function render(content){
   C=content;
   WA=String(C.brand.whatsapp||CFG.whatsapp||"").replace(/\D/g,""); hasWA=/^\d{8,15}$/.test(WA);
@@ -577,43 +548,12 @@ function contactItems(b){
   vis(b.socials).filter(function(x){return x.url}).forEach(function(x){ct.push({href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url),ltr:/^mailto:/i.test(x.url)&&!String(x.name||"").trim()})});
   return ct;
 }
-function blockItems(bl){return vis(bl.items).filter(function(x){return x.url}).map(function(x){
-  return {href:safeUrl(x.url),icon:socIcon(x.url),label:String(x.name||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url)}})}
-function iconRow(items){return '<div class="dsoc">'+items.map(function(it){return '<a href="'+esc(it.href)+'"'+(it.ext?' target="_blank" rel="noopener"':'')+' aria-label="'+esc(it.label)+'" title="'+esc(it.label)+'">'+it.icon+'</a>'}).join("")+'</div>'}
 /* القائمة: أيقونات «تواصل معنا» وأقسامك، إلا اللي مخفي من القائمة */
-function socIcons(){
-  var b=C.brand||{}, out="", ct=b.contactNoMenu?[]:contactItems(b);
-  if(ct.length)out+=iconRow(ct);
-  vis(b.footBlocks).forEach(function(bl){if(bl.noMenu)return;var it=blockItems(bl);if(it.length)out+=(bl.title?'<p class="dsh">'+esc(bl.title)+'</p>':'')+iconRow(it)});
-  return out;
-}
-function footerHTML(){
-  var b=C.brand||{}, H=PAGE==="about"?((HB&&HB.sections)||[]):C.sections;
-  var has=function(t){return H.some(function(s){return s.type===t&&!s.hidden})};
-  var ql=[["index.html","الرئيسية"]];
-  if(AB&&String(AB.menu||"").trim())ql.push(["about.html",AB.menu]);
-  if(has("services"))ql.push(["services.html","الخدمات"]);
-  if(has("campaigns"))ql.push(["campaigns.html","الحملات الجاهزة"]);
-  if(has("join"))ql.push(["join.html","انضم كمسوق"]);
-  ql.push(["request.html",b.cta||"اطلب خدمة"],["privacy.html","سياسة الخصوصية"]);
-  var ct=contactItems(b);
-  var names=b.footNames===true;
-  var block=function(title,items){if(!items.length)return "";
-    return '<div class="cblk"><h2>'+esc(title)+'</h2><ul class="cct'+(names?'':' ionly')+'">'+items.map(function(it){
-      return '<li><a href="'+esc(it.href)+'"'+(it.ext?' target="_blank" rel="noopener"':'')+(names?'':' aria-label="'+esc(it.label)+'" title="'+esc(it.label)+'"')+'><span class="ci">'+it.icon+'</span>'+
-        (names?(it.ltr?'<bdi dir="ltr">'+esc(it.label)+'</bdi>':'<span>'+esc(it.label)+'</span>'):'')+'</a></li>'}).join("")+'</ul></div>'};
-  var extra=vis(b.footBlocks).map(function(bl){return block(bl.title||"",blockItems(bl))}).join("");
-  return '<footer class="colo" data-sec="brand"><div class="wrap"><div class="cgrid">'+
-    '<div class="cbrand"><img src="img/wordmark-white.png" alt="'+esc(b.name)+'" width="78" height="64"><p>'+esc(b.tagline)+'</p>'+(b.handle?'<span class="handle">'+esc(b.handle)+'</span>':'')+'</div>'+
-    '<nav class="cblk" aria-label="روابط سريعة"><h2>روابط سريعة</h2><ul class="cql">'+ql.map(function(x){return '<li><a href="'+x[0]+'">'+esc(x[1])+'</a></li>'}).join("")+'<li><button type="button" data-trk>تتبّع طلبك</button></li></ul></nav>'+
-    '<div class="cside">'+block(b.contactTitle||"تواصل معنا",ct)+extra+'</div>'+
-    '</div><div class="cbase"><span>'+(b.year?'© '+esc(b.year)+' ':'')+esc(b.name)+'</span>'+(b.domain?'<span class="handle">'+esc(b.domain)+'</span>':'')+'<img class="cmark" src="img/mark-192.png" alt="" width="48" height="48"></div></div></footer>';
-}
 
 /* زر «دعم فني» يختفي لما يوصل الزائر لآخر سطر في الموقع، عشان ما يزحم الشعار */
 var bo=null;
 function watchBase(){
-  var el=document.querySelector(".cbase"); if(!el||!("IntersectionObserver" in window))return;
+  var el=document.querySelector(".sfoot .fbot"); if(!el||!("IntersectionObserver" in window))return;
   if(bo)bo.disconnect();
   bo=new IntersectionObserver(function(es){document.documentElement.classList.toggle("atbase",es[0].isIntersecting)});
   bo.observe(el);
@@ -749,16 +689,9 @@ function db(){
   }
   return dbReady;
 }
-/* تنبيه واتساب لجوال الوكالة عن طريق CallMeBot (الرقم والمفتاح من الإعدادات) */
-function waSend(d,subject,ls){return;/* انشال: مفتاح CallMeBot كان لازم يكون مقروء للعامة */
-  var ph=String(d.waPhone||"").replace(/\D/g,""), key=String(d.waKey||"").trim(); if(ph.length<10||!key)return;
-  var text=(subject+"\n\n"+ls.filter(function(l,i){return i>1||l}).join("\n")).slice(0,1500);
-  try{fetch("https://api.callmebot.com/whatsapp.php?phone=%2B"+ph+"&apikey="+encodeURIComponent(key)+"&text="+encodeURIComponent(text),{mode:"no-cors",keepalive:true}).catch(function(){})}catch(e){}
-}
 function notify(x,subject,ls){
   return x.fs.getDoc(x.fs.doc(x.db,"siteSettings","notify")).then(function(s){
     var d=s.exists()?s.data():{}, em=String(d.email||"").trim();
-    waSend(d,subject,ls);
     if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;
     return fetch("https://formsubmit.co/ajax/"+em,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:ls.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});

@@ -90,7 +90,6 @@ const when = (d) => d && d.toDate ? fmt.format(d.toDate()) : "الآن";
 const txt = (v) => Array.isArray(v) ? v.join("، ") : (v ?? "");
 const RQ = { requests: [], joinRequests: [] }, RQL = { requests: false, joinRequests: false };
 /* قبلتيه وانتقل للوحة المسوقين: يبقى «جديد» هناك عشان تكمّلين الموافقة فيها */
-const eff = (d) => d.agencyOk && d.state === "new" ? "approved" : d.state;
 /* مراحل طلب الخدمة الخمس: استلام ← قبول/رفض ← التسعير في الحاسبة (والعميل يوافق أو يعتذر) ← التجهيز ← الاكتمال.
    نفس الدالة موجودة في لوحة المسوقين والحاسبة. الطلبات القديمة: «مقبول» = قيد التجهيز. */
 const STAGES = [["new","جديد"],["pricing","بالتسعير"],["prep","قيد التجهيز"],["done","مكتمل"],["rejected","مرفوض"],["refused","العميل اعتذر"]];
@@ -102,7 +101,6 @@ const stLabel = (d) => col === "requests" ? (stageOf(d) === "pricing" && d.quote
 const toDashReq = (d) => d.dash === true || !!(d.quote && (Number(d.quote.mk) > 0 || Object.values(d.quote.mq || {}).some(n => Number(n) > 0)));
 const legacyState = (st) => st === "new" ? "new" : st === "rejected" || st === "refused" ? "rejected" : "approved";
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
-const money = (n) => Number(n || 0).toLocaleString("ar-SA") + " ر.س";
 function stepperHTML(d) {
   const st = stageOf(d), t = d.times || {}, dt = (x) => x && x.toDate ? fmt.format(x.toDate()) : "";
   const at = { new: 1, pricing: 2, prep: 3, done: 5, rejected: 1, refused: 2 }[st];
@@ -876,7 +874,6 @@ const BLOCK = [S("kind", "نوع العنصر", "select", { re: true, opts: [["t
   S("link", "الرابط", "text", { ltr: true, only2: "button", hint: "https://… أو اسم صفحة مثل request.html" }),
   S("style", "شكل الزر", "select", { only2: "button", opts: [["", "أزرق"], ["line", "أبيض بإطار"], ["acc", "أصفر"]] }),
   S("img", "الصورة", "img", { only2: "image" })];
-const BLOCKS_L = (label) => L("items", label, BLOCK, { kind: "text", text: "", link: "", style: "", img: "" }, "text");
 function blocksField(key, PD) {
   const bl = PD.blocks || {};
   return `<div class="xblk">${inputHTML(L(key, "عناصر إضافية (نص، زر، صورة)", BLOCK, { kind: "text", text: "", link: "", style: "", img: "" }, "text"), "pages.blocks", bl)}</div>`;
@@ -973,10 +970,6 @@ function homeCards(D, open) {
   return box("hs:hero", "الواجهة", fieldsHTML(heroF, "pages.home", PD.home) + blocksField("home:hero", PD) + `<p class="hint">الواجهة دايم أول شي في الصفحة.</p>`, "", false, [PD.home.line1, PD.home.line2, PD.home.highlight].join(" ")) +
     order.map((it, i) => BODY[it.id] ? box("hs:" + it.id, HOME_SEC_NAMES[it.id] || it.id, BODY[it.id](), ops("pages.homeOrder", i, order.length, it, { noDel: true }), it.hidden, SUBT[it.id] ? SUBT[it.id]() : "") : "").join("") +
     box("hs:seo", "الظهور في قوقل", fieldsHTML(SEO, "seo", D.seo || {}), "", false, (D.seo || {}).title || "");
-}
-function pagesPanel(PD, open) {
-  return `<details class="card" data-k="pages"${open.pages ? " open" : ""}><summary><span class="t">نصوص الصفحات <small>الواجهة، الرحلة، الدعوة الأخيرة، عناوين الصفحات، من نحن، تواصل معنا</small></span></summary><div class="body">` +
-    PAGES_UI.map(([t, path, schema]) => `<div class="lst"><h4>${esc(t)}</h4>${fieldsHTML(schema, "pages" + (path ? "." + path : ""), path ? getP(PD, path) : PD)}</div>`).join("") + `</div></details>`;
 }
 
 /* ---- request form panel ---- */
