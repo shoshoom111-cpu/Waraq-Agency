@@ -2,11 +2,11 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://www.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://www.google.com https://formsubmit.co wss://*.firebaseio.com https://*.firebaseio.com; frame-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com/firebasejs/ https://www.gstatic.com/recaptcha/ https://www.google.com/recaptcha/; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; connect-src 'self' https://*.googleapis.com https://www.google.com https://formsubmit.co wss://*.firebaseio.com https://*.firebaseio.com; frame-src 'self' blob: https:; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>إدارة ورق</title>
-<script src="js/noframe.js?v=202612071900"></script>
+<script src="js/noframe.js?v=202612091100"></script>
 <meta name="theme-color" content="#f3f5ef">
 <link rel="icon" type="image/png" sizes="32x32" href="img/mark-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/mark-192.png">
@@ -289,7 +289,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612071900">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612091100">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -403,10 +403,11 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
     </section>
     <section class="panelbox" aria-labelledby="set-h">
       <h2 id="set-h"><span class="hlx">تنبيهات الطلبات بالإيميل</span></h2>
-      <div class="field"><label for="ntf">بريد التنبيهات</label><input id="ntf" type="email" dir="ltr" maxlength="120" placeholder="name@example.com"></div>
+      <div class="field"><label for="ntf">بريد التنبيهات أو الرمز البديل</label><input id="ntf" type="text" dir="ltr" maxlength="120" autocomplete="off" placeholder="name@example.com"></div>
       <p class="hint">كل طلب جديد من الموقع (طلب خدمة أو طلب انضمام مسوق) يوصل تنبيه عنه لهذا البريد. اتركيه فاضي لإيقاف التنبيهات.</p>
       <div class="acts"><button class="btn sm" type="button" id="ntf-save">حفظ</button><button class="btn line sm" type="button" id="ntf-test">إرسال إيميل تجربة</button><span class="saved" id="ntf-msg" aria-live="polite"></span></div>
       <p class="hint"><b>أول مرة:</b> بعد الحفظ اضغطي «إرسال إيميل تجربة». يوصلك إيميل من FormSubmit فيه زر <b dir="ltr">Activate Form</b>، اضغطيه مرة وحدة وبعدها تبدأ التنبيهات. شيّكي على البريد المزعج.</p>
+      <p class="hint"><b>لإخفاء بريدك عن الزوار:</b> بعد التفعيل يرسل لك FormSubmit إيميل فيه رمز عشوائي (random string). انسخيه وحطيه هنا مكان البريد واحفظي، وبعدها اضغطي «إرسال إيميل تجربة» وتأكدي إنه وصلك. البريد المكتوب هنا يقدر أي أحد يشوفه، والرمز ما يكشف بريدك.</p>
     </section>
     <!-- تنبيهات الواتساب (CallMeBot) انشالت: مفتاحها لازم يكون مقروء للعامة. التنبيهات بالإيميل بس. -->
     <section class="panelbox" aria-labelledby="tpl-h">
@@ -469,12 +470,12 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612071900"></script>
-<script src="js/appcheck.js?v=202612071900"></script>
-<script src="js/content.js?v=202612071900"></script>
-<script src="js/privacy.js?v=202612071900"></script>
-<script src="js/agreement-default.js?v=202612071900"></script>
-<script src="js/pages.js?v=202612071900"></script>
-<script type="module" src="js/admin.js?v=202612071900"></script>
+<script src="config.js?v=202612091100"></script>
+<script src="js/appcheck.js?v=202612091100"></script>
+<script src="js/content.js?v=202612091100"></script>
+<script src="js/privacy.js?v=202612091100"></script>
+<script src="js/agreement-default.js?v=202612091100"></script>
+<script src="js/pages.js?v=202612091100"></script>
+<script type="module" src="js/admin.js?v=202612091100"></script>
 </body>
 </html>

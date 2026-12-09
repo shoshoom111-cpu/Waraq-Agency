@@ -410,7 +410,7 @@ if(hasDB&&!PREVIEW)document.addEventListener("focusin",function f(){document.rem
 function notify(x,subject,lines){
   return x.fs.getDoc(x.fs.doc(x.db,"siteSettings","notify")).then(function(s){
     var d=s.exists()?s.data():{}, em=String(d.email||"").trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!/^[A-Za-z0-9]{8,80}$/.test(em))return;
     return fetch("https://formsubmit.co/ajax/"+em,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:lines.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});
   }).catch(function(e){if(window.console)console.warn("notify:",e)});

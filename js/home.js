@@ -12,7 +12,7 @@ function compose(h,a){return {brand:h.brand,seo:a.seo||{},sections:a.sections||[
 var hasDB=!!(FB.apiKey&&FB.projectId&&FB.appId);
 var SDK="https://www.gstatic.com/firebasejs/10.12.2/";
 var C=null, WA="", hasWA=false;
-var AR="٠١٢٣٤٥٦٧٨٩", CHEV='<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+var AR="٠١٢٣٤٥٦٧٨٩";
 function $(i){return document.getElementById(i)}
 function each(l,f){Array.prototype.forEach.call(l,f)}
 function esc(t){return String(t==null?"":t).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -315,7 +315,7 @@ function phead(k,extra){var h=((PCUR||window.WaraqPages).pages||{})[k]||window.W
 function ctaNew(P){var c=P.cta;
   return '<section class="ctaw"><div class="wrap"><div class="band"><img class="bship" src="'+SHIP+'" alt="" aria-hidden="true">'+WAVES+
     '<h2>'+esc(c.title)+'<span class="op">'+esc(c.highlight)+'</span></h2><p>'+esc(c.lead)+'</p><span class="mag"><a class="btn light big" href="request.html">'+esc(c.button)+ic("ul","ul")+'</a></span>'+blocksHTML("cta")+'</div></div></section>'}
-function heroNew(P){var h=P.home, n1=h.line1.split(/\s+/).length, n2=h.line2.split(/\s+/).length;
+function heroNew(P){var h=P.home;
   return '<section class="hero grain" id="hero"><div class="blob b1"></div><div class="blob b2"></div>'+
     '<svg class="trail" viewBox="0 0 1200 800" preserveAspectRatio="none" aria-hidden="true"><defs><mask id="trm" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="800"><path class="trm" pathLength="1" d="M1150 120 C 900 60, 820 380, 600 330 S 260 560, 40 700"/></mask></defs><path class="trd" mask="url(#trm)" d="M1150 120 C 900 60, 820 380, 600 330 S 260 560, 40 700"/></svg>'+
     '<div class="wrap hgrid"><div><span class="badge">'+ic("spark")+esc(h.badge)+'</span>'+
@@ -692,7 +692,7 @@ function db(){
 function notify(x,subject,ls){
   return x.fs.getDoc(x.fs.doc(x.db,"siteSettings","notify")).then(function(s){
     var d=s.exists()?s.data():{}, em=String(d.email||"").trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em))return;
+    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!/^[A-Za-z0-9]{8,80}$/.test(em))return;
     return fetch("https://formsubmit.co/ajax/"+em,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},
       body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:ls.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});
   }).catch(function(e){if(window.console)console.warn("notify:",e)});

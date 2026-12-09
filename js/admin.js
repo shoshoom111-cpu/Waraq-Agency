@@ -1538,17 +1538,18 @@ $("cl-btn").addEventListener("click", async (e) => {
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); }
   finally { b.disabled = false; }
 });
-const okEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+// البريد، أو «الرمز البديل» من FormSubmit (يخفي البريد عن الزوار)
+const okEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), okDest = (v) => okEmail(v) || /^[A-Za-z0-9]{8,80}$/.test(v);
 const nmsg = (t, bad) => { $("ntf-msg").textContent = t; $("ntf-msg").className = "saved" + (bad ? " err" : ""); };
 async function loadSettings() { loadClosed(); try { const s = await F.getDoc(NOTIFY), d = s.exists() ? s.data() : {}; $("ntf").value = d.email || ""; } catch {} }
 $("ntf-save").addEventListener("click", async () => {
-  const v = $("ntf").value.trim(); if (v && !okEmail(v)) return nmsg("البريد غير صحيح.", true);
+  const v = $("ntf").value.trim(); if (v && !okDest(v)) return nmsg("اكتبي بريد صحيح أو الرمز البديل من FormSubmit.", true);
   $("ntf-save").disabled = true; nmsg("");
   try { await F.setDoc(NOTIFY, { email: v, updatedAt: F.serverTimestamp() }, { merge: true }); nmsg(v ? "انحفظ. اضغطي «إرسال إيميل تجربة»." : "انحفظ. التنبيهات متوقفة."); }
   catch (err) { nmsg("ما انحفظ: " + (err.code || err.message), true); } finally { $("ntf-save").disabled = false; }
 });
 $("ntf-test").addEventListener("click", async () => {
-  const v = $("ntf").value.trim(); if (!okEmail(v)) return nmsg("اكتبي البريد واحفظيه أول.", true);
+  const v = $("ntf").value.trim(); if (!okDest(v)) return nmsg("اكتبي البريد واحفظيه أول.", true);
   $("ntf-test").disabled = true; nmsg("جارٍ الإرسال…");
   try {
     const r = await fetch("https://formsubmit.co/ajax/" + v, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
