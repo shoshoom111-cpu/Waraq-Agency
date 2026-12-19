@@ -689,19 +689,18 @@ function db(){
   }
   return dbReady;
 }
-function notify(x,subject,ls){
-  return x.fs.getDoc(x.fs.doc(x.db,"siteSettings","notify")).then(function(s){
-    var d=s.exists()?s.data():{}, em=String(d.email||"").trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!/^[A-Za-z0-9]{8,80}$/.test(em))return;
-    return fetch("https://formsubmit.co/ajax/"+em,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:ls.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});
-  }).catch(function(e){if(window.console)console.warn("notify:",e)});
+/* التنبيه يروح من Apps Script: البريد محفوظ هناك ما يوصل للمتصفح، وما نقرأ siteSettings/notify. no-cors: نرسل بس والرد ما نحتاجه */
+function notify(subject,ls){
+  try{if(!CFG.notifyUrl)return;
+  var body=ls.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين.";
+  return fetch(CFG.notifyUrl,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({subject:String(subject).slice(0,150),body:body.slice(0,4000)})})
+    .catch(function(e){if(window.console)console.warn("notify:",e)});}catch(e){if(window.console)console.warn("notify:",e)}
 }
 function save(col,data,ls,onLate){
   return db().then(function(x){
     Object.keys(data).forEach(function(k){if(data[k]==="")delete data[k]});
     data.state="new";data.createdAt=x.fs.serverTimestamp();data.source=(location.hostname||"local").slice(0,100);
-    var work=x.fs.addDoc(x.fs.collection(x.db,col),data).then(function(ref){notify(x,"طلب انضمام مسوق: "+data.name,ls);return ref});
+    var work=x.fs.addDoc(x.fs.collection(x.db,col),data).then(function(ref){notify("طلب انضمام مسوق: "+data.name,ls);return ref});
     var late=false; work.then(function(ref){if(late&&onLate)onLate(ref)},function(){});
     return Promise.race([work,new Promise(function(_,rej){setTimeout(function(){late=true;rej(new Error("timeout"))},20000)})]);
   });

@@ -1538,27 +1538,26 @@ $("cl-btn").addEventListener("click", async (e) => {
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); }
   finally { b.disabled = false; }
 });
-// البريد، أو «الرمز البديل» من FormSubmit (يخفي البريد عن الزوار)
-const okEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v), okDest = (v) => okEmail(v) || /^[A-Za-z0-9]{8,80}$/.test(v);
+// بريد التنبيهات هنا للتذكير بس: الإرسال يصير من Apps Script (خانة NOTIFY_TO)، والزوار ما يقراون هذا الحقل
+const okEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 const nmsg = (t, bad) => { $("ntf-msg").textContent = t; $("ntf-msg").className = "saved" + (bad ? " err" : ""); };
 async function loadSettings() { loadClosed(); try { const s = await F.getDoc(NOTIFY), d = s.exists() ? s.data() : {}; $("ntf").value = d.email || ""; } catch {} }
 $("ntf-save").addEventListener("click", async () => {
-  const v = $("ntf").value.trim(); if (v && !okDest(v)) return nmsg("اكتبي بريد صحيح أو الرمز البديل من FormSubmit.", true);
+  const v = $("ntf").value.trim(); if (v && !okEmail(v)) return nmsg("اكتبي بريد صحيح، أو اتركيه فاضي.", true);
   $("ntf-save").disabled = true; nmsg("");
-  try { await F.setDoc(NOTIFY, { email: v, updatedAt: F.serverTimestamp() }, { merge: true }); nmsg(v ? "انحفظ. اضغطي «إرسال إيميل تجربة»." : "انحفظ. التنبيهات متوقفة."); }
+  try { await F.setDoc(NOTIFY, { email: v, updatedAt: F.serverTimestamp() }, { merge: true }); nmsg("انحفظ. التنبيهات تروح للبريد اللي في Apps Script (NOTIFY_TO)، مو لهذا الحقل."); }
   catch (err) { nmsg("ما انحفظ: " + (err.code || err.message), true); } finally { $("ntf-save").disabled = false; }
 });
 $("ntf-test").addEventListener("click", async () => {
-  const v = $("ntf").value.trim(); if (!okDest(v)) return nmsg("اكتبي البريد واحفظيه أول.", true);
+  const url = (window.WARAQ || {}).notifyUrl; if (!url) return nmsg("ما فيه رابط التنبيهات في config.js.", true);
   $("ntf-test").disabled = true; nmsg("جارٍ الإرسال…");
   try {
-    const r = await fetch("https://formsubmit.co/ajax/" + v, { method: "POST", headers: { "Content-Type": "application/json", "Accept": "application/json" },
-      body: JSON.stringify({ _subject: "تجربة تنبيهات وكالة رحلة ورق للدعاية والإعلان", _template: "box", _captcha: "false", message: "هذا إيميل تجربة من صفحة إدارة الوكالة. إذا وصلك، التنبيهات شغالة." }) });
+    const r = await fetch(url, { method: "POST", body: JSON.stringify({ subject: "تجربة تنبيهات موقع الوكالة", body: "هذا إيميل تجربة من صفحة إدارة الوكالة. إذا وصلك، التنبيهات شغالة." }) });
     const j = await r.json().catch(() => ({}));
-    if (String(j.success) === "true") nmsg("انرسل. شيّكي على بريدك.");
-    else if (/activat/i.test(j.message || "")) nmsg("وصلك إيميل تفعيل من FormSubmit. افتحيه واضغطي Activate Form، وبعدها جرّبي مرة ثانية.");
-    else nmsg("ما انرسل: " + (j.message || r.status), true);
-  } catch { nmsg("ما انرسل. تأكدي من الاتصال.", true); } finally { $("ntf-test").disabled = false; }
+    if (j.ok) nmsg("انرسل. شيّكي على بريدك (والمزعج).");
+    else if (j.error === "not-configured") nmsg("ما فيه بريد في NOTIFY_TO داخل Apps Script. شوفي الدليل.", true);
+    else nmsg("ما انرسل: " + (j.error || r.status), true);
+  } catch { nmsg("ما قدرت أتأكد من الرد. شيّكي على بريدك بعد دقيقة، وإذا ما وصل تأكدي من NOTIFY_TO.", true); } finally { $("ntf-test").disabled = false; }
 });
 
 /* =============== «إضافة طلب» من الإدارة: نفس حفظ طلبات الموقع (طلب + نسخة تتبّع برقم ٦ حروف) =============== */

@@ -407,13 +407,12 @@ function db(){
   return dbReady;
 }
 if(hasDB&&!PREVIEW)document.addEventListener("focusin",function f(){document.removeEventListener("focusin",f);db().catch(function(){})});
-function notify(x,subject,lines){
-  return x.fs.getDoc(x.fs.doc(x.db,"siteSettings","notify")).then(function(s){
-    var d=s.exists()?s.data():{}, em=String(d.email||"").trim();
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)&&!/^[A-Za-z0-9]{8,80}$/.test(em))return;
-    return fetch("https://formsubmit.co/ajax/"+em,{method:"POST",keepalive:true,headers:{"Content-Type":"application/json","Accept":"application/json"},
-      body:JSON.stringify({_subject:subject,_template:"box",_captcha:"false",message:lines.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين."})});
-  }).catch(function(e){if(window.console)console.warn("notify:",e)});
+/* التنبيه يروح من Apps Script: البريد محفوظ هناك ما يوصل للمتصفح، وما نقرأ siteSettings/notify. no-cors: نرسل بس والرد ما نحتاجه */
+function notify(subject,lines){
+  try{if(!CFG.notifyUrl)return;
+  var body=lines.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين.";
+  return fetch(CFG.notifyUrl,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({subject:String(subject).slice(0,150),body:body.slice(0,4000)})})
+    .catch(function(e){if(window.console)console.warn("notify:",e)});}catch(e){if(window.console)console.warn("notify:",e)}
 }
 /* رقم الطلب = أول ٦ حروف من معرّفه. يتجهّز لما يوصل العميل للمراجعة، وينحفظ الطلب ونسخة التتبّع بنفسه.
    عشوائي من crypto، والقواعد ما تسمح إلا بإنشاء طلب جديد (ما أحد يكتب فوق طلب موجود) */
@@ -430,7 +429,7 @@ function save(data,lines,onLate){
     data.trk="new";
     var tr={stage:"new",services:svcs,at:x.fs.serverTimestamp()}; if(data.pkg)tr.pkg=String(data.pkg).slice(0,200);
     var b=x.fs.writeBatch(x.db); b.set(ref,data); b.set(x.fs.doc(x.db,"track",code),tr);
-    var work=b.commit().then(function(){notify(x,"طلب خدمة جديد"+(data.book?": «"+data.book+"»":"")+" من "+data.name,lines);return ref});
+    var work=b.commit().then(function(){notify("طلب خدمة جديد"+(data.book?": «"+data.book+"»":"")+" من "+data.name,lines);return ref});
     var late=false;
     work.then(function(ref){if(late&&onLate)onLate(ref)},function(){});
     return Promise.race([work,new Promise(function(_,rej){setTimeout(function(){late=true;rej(new Error("timeout"))},20000)})]);
