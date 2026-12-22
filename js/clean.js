@@ -1,0 +1,48 @@
+/* الكلام اللي يكتبه الزائر في موقع الوكالة يوصلنا زي ما هو. نضمن شكله قبل ما ينعرض:
+   عنصر غريب واحد في قائمة (الخدمات، الإجابات…) كان يوقّف الصفحة كلها وتختفي باقي الطلبات.
+   ونشيل الرموز المخفية اللي تقلب اتجاه الكلام. اللي في قاعدة البيانات ما يتغيّر. */
+window.cleanReq = function (r) {
+  "use strict";
+  var str = function (v) { return v == null ? "" : Array.isArray(v) ? v.map(str).filter(Boolean).join("، ") : typeof v === "object" ? "" : String(v).replace(/[\u202a-\u202e\u2066-\u2069]/g, ""); };
+  var list = function (k, f) { if (r[k] != null) r[k] = [].concat(r[k]).map(f).filter(Boolean); };
+  var pair = function (a, b) {
+    return function (x) {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+      x = Object.assign({}, x); x[a] = str(x[a]); x[b] = str(x[b]); if ("id" in x) x.id = str(x.id);
+      return x[a] || x[b] ? x : null;
+    };
+  };
+  "name who phone email book genre status date where link pkg budget notes handle views price license".split(" ").forEach(function (k) { if (typeof r[k] === "string") r[k] = str(r[k]); });
+  list("picks", str); list("platforms", str); list("services", pair("s", "d")); list("answers", pair("l", "v"));
+  return r;
+};
+/* رابط البريد من بريد كتبه الزائر: أي ? أو & فيه تنكتب كنص، عشان ما يقدر يضيف مستلم أو رسالة */
+window.mailTo = function (e) { return "mailto:" + encodeURIComponent(String(e || "").trim()).replace(/%40/g, "@"); };
+/* المكتوب لمسوّقين الكتاب في لوحة المسوقين: sum = مجموع مبالغهم.
+   done = توزيعهم خلص أكيد: كل مسوّق مكتوب مبلغه، وكل المقاطع موزّعة أو الكتاب انقفل. وقتها تكلفة المسوّقين في الحسابات هي هالمجموع، والباقي من الميزانية ما ينحسب على الحملة.
+   can = ممكن يكون خلص بس مو أكيد (ما نعرف كم مقطع، أو الكتاب انقفل وفيه مسوّق بدون مبلغ): ما يتغيّر شي لحاله، ويطلع لك زر
+   q = تسعيرة الطلب: منها عدد المقاطع. والمسوّق اللي مبلغه صفر فيها، أو كتبتِ له صفر بيدك (man)، ما ننتظر له مبلغ */
+window.mkDist = function (b, q) {
+  "use strict";
+  b = b || {}; q = q || {};
+  var num = function (v) { return Number(v) || 0; }, pay = b.pay || {}, sum = 0, clips = 0, blank = 0, per = 0, free = {};
+  (Array.isArray(q.mkp) ? q.mkp : []).forEach(function (x) { if (x && x.pid && !num(x.amt)) free[x.pid] = 1; });
+  (b.mk || []).forEach(function (id) { var p = pay[id] || {}; sum += num(p.amount); clips += num(p.n) || num(b.target) || 1; if (!num(p.amount) && !p.man && !free[id]) blank++; });
+  Object.keys(q.mq || {}).forEach(function (k) { per += num(q.mq[k]); });
+  var need = num((b.plan || {}).clips) || Math.round(per * (num(q.books) || 1));
+  return { sum: Math.round(sum * 100) / 100, done: sum > 0 && !blank && (!!b.archived || (need > 0 && clips >= need)), can: sum > 0 && (!!b.archived || (!blank && !need)) };
+};
+/* رجع الطلب للتسعير (أو انقفل) بعد ما انضافت حملته للحسابات؟ وقتها الحملة ما هي متفق عليها، فما تنحسب لين يوافق العميل.
+   والحملة المتفق عليها اللي اندمجت في طلب للحين «جديد» أو «بالتسعير» (بدون ما ترجّعينه) تنحسب عادي */
+window.reqBack = function (r, stage) {
+  "use strict";
+  var T = r.times || {}, ms = function (t) { return !t ? 0 : t.toMillis ? t.toMillis() : Number(t.seconds) * 1000 || Number(t) || 0; };
+  var at = stage === "refused" || stage === "rejected" ? ms(T.closed) || 1 : stage === "new" || stage === "pricing" ? ms(T.reopened) : 0;
+  return at > 0 && !(Array.isArray(r.merged) ? r.merged : []).some(function (m) { return m && m.deal && ms(m.at) > at; });
+};
+/* تكلفة المسوّقين في الحملة d تمشي مع مجموع اللوحة x لو: التوزيع خلص، أو كانت مطابقة له من قبل (mkSet)، أو المكتوب لهم صار أكثر من التكلفة */
+window.mkGo = function (d, x) {
+  "use strict";
+  var mk = Number(d.mk) || 0;
+  return x.done || (x.sum > 0 && ((d.mkSet != null && Math.abs(mk - d.mkSet) < 0.5) || (x.can && x.sum > mk)));
+};

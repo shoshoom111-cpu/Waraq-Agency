@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>إدارة ورق</title>
-<script src="js/noframe.js?v=202612220903"></script>
+<script src="js/noframe.js?v=202612221725"></script>
 <meta name="theme-color" content="#f3f5ef">
 <link rel="icon" type="image/png" sizes="32x32" href="img/mark-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/mark-192.png">
@@ -154,6 +154,8 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .pill[data-s="lastpay"]{background:#ffe0b8}
 .pill[data-s="done"]{background:var(--s-ok);border-color:var(--ok)}
 .pill[data-s="refused"]{background:var(--s-no)}
+.badnums{grid-column:1/-1;border:1.5px solid var(--bad);border-radius:12px;padding:10px 14px;margin-bottom:14px;color:var(--bad);font-size:.88rem}
+.badnums ul{margin:4px 0 0;padding-inline-start:18px}
 /* مراحل الطلب */
 .stepper{grid-column:1/-1;list-style:none;margin:0 0 16px;padding:0;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;counter-reset:s}
 .stepper li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;font-size:.78rem;color:var(--muted)}
@@ -291,7 +293,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612220903">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612221725">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -347,7 +349,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
       </div>
     </div>
     <div class="chips" id="chips" role="group" aria-label="تصفية حسب الحالة"></div>
-    <p class="info">طلب الخدمة يمشي كذا: <b>جديد</b> (تقبلينه أو ترفضينه هنا) ← <b>التسعير</b> (تحطين السعر ورد العميل في الحاسبة) ← <b>قيد التجهيز</b> (يطلع في لوحة المسوقين تضيفين الكتاب وتكلّفين المسوقين) ← <b>انتظار الدفعة الأخيرة</b> (لما يبقى على العميل دفعة) ← <b>اكتمل</b>. طلبات انضمام المسوقين تقبلينها أو ترفضينها من لوحة المسوقين.</p>
+    <p class="info">المرحلة تتغيّر من هنا أو من صفحة الطلبات أو لوحة المسوقين، وتبان في الثلاث على طول. وطلبات انضمام المسوقين تنقبل من لوحة المسوقين.</p>
     <div aria-live="polite">
       <div id="loading"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div>
       <ul class="list" id="list"></ul>
@@ -471,12 +473,14 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612220903"></script>
-<script src="js/appcheck.js?v=202612220903"></script>
-<script src="js/content.js?v=202612220903"></script>
-<script src="js/privacy.js?v=202612220903"></script>
-<script src="js/agreement-default.js?v=202612220903"></script>
-<script src="js/pages.js?v=202612220903"></script>
-<script type="module" src="js/admin.js?v=202612220903"></script>
+<script src="config.js?v=202612221725"></script>
+<script src="js/appcheck.js?v=202612221725"></script>
+<script src="js/content.js?v=202612221725"></script>
+<script src="js/privacy.js?v=202612221725"></script>
+<script src="js/agreement-default.js?v=202612221725"></script>
+<script src="js/clean.js?v=202612221725"></script>
+<script src="js/stages.js?v=202612221725"></script>
+<script src="js/pages.js?v=202612221725"></script>
+<script type="module" src="js/admin.js?v=202612221725"></script>
 </body>
 </html>
