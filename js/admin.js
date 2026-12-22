@@ -82,19 +82,24 @@ window.addEventListener("hashchange", route);
 const STATES = [["new","جديد"],["approved","مقبول"],["rejected","مرفوض"]];
 const SNAME = Object.fromEntries(STATES);
 const RF = {
-  requests: [["who","الصفة"],["phone","الجوال"],["email","البريد"],["book","الكتاب"],["genre","النوع"],["status","حالة الكتاب"],["date","الموعد المهم"],["where","يُباع في"],["link","رابط"],["picks","الخدمات"],["pkg","الحملة الجاهزة"],["budget","الميزانية"],["notes","تفاصيل"]],
+  requests: [["who","الصفة"],["phone","الجوال"],["email","البريد"],["book","الكتاب"],["genre","النوع"],["status","حالة الكتاب"],["date","الموعد المهم"],["where","يُباع في"],["link","رابط"],["picks","الخدمات"],["pkg","الحملة الجاهزة"],["budget","الميزانية"],["notes","تفاصيل العميل"]],
   joinRequests: [["handle","الحساب"],["phone","الجوال"],["platforms","المنصات"],["genre","نوع الكتب"],["views","متوسط المشاهدات"],["price","السعر للمقطع"],["license","رخصة موثوق"]]
 };
 const fmt = new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { dateStyle: "medium", timeStyle: "short" });
+/* التاريخ نص عربي، فلا ينحط داخل .num (خانة الأرقام اللي تمشي من اليسار) لأن أجزاءه تتلخبط */
 const when = (d) => d && d.toDate ? fmt.format(d.toDate()) : "الآن";
 const txt = (v) => Array.isArray(v) ? v.join("، ") : (v ?? "");
 const RQ = { requests: [], joinRequests: [] }, RQL = { requests: false, joinRequests: false };
 /* قبلتيه وانتقل للوحة المسوقين: يبقى «جديد» هناك عشان تكمّلين الموافقة فيها */
-/* مراحل طلب الخدمة الخمس: استلام ← قبول/رفض ← التسعير في الحاسبة (والعميل يوافق أو يعتذر) ← التجهيز ← الاكتمال.
+/* مراحل طلب الخدمة: استلام ← قبول/رفض ← التسعير في الحاسبة (والعميل يوافق أو يعتذر) ← التجهيز ← انتظار الدفعة الأخيرة ← الاكتمال.
    نفس الدالة موجودة في لوحة المسوقين والحاسبة. الطلبات القديمة: «مقبول» = قيد التجهيز. */
-const STAGES = [["new","جديد"],["pricing","بالتسعير"],["prep","قيد التجهيز"],["done","مكتمل"],["rejected","مرفوض"],["refused","العميل اعتذر"]];
+const STAGES = [["new","جديد"],["pricing","بالتسعير"],["prep","قيد التجهيز"],["lastpay","انتظار الدفعة الأخيرة"],["done","مكتمل"],["rejected","مرفوض"],["refused","العميل اعتذر"]];
 const STNAME = Object.fromEntries(STAGES);
-const stageOf = (d) => d.stage || (d.state === "rejected" ? "rejected" : d.state === "approved" ? "prep" : d.agencyOk ? "pricing" : "new");
+/* «انتظار الدفعة الأخيرة» خطوة بين التجهيز والاكتمال. ما هي مرحلة جديدة في البيانات: الطلب يبقى stage: prep ومعه lastPay: true،
+   عشان لوحة المسوقين والحاسبة وصفحة «تتبّع طلبك» تظل تشوفه «قيد التجهيز» وما تتلخبط. هنا يطلع مرحلة لحاله (stageOf)، وrawStage هي المرحلة اللي في البيانات.
+   نفس الشي في صفحة الطلبات في موقع المسوقين */
+const rawStage = (d) => d.stage || (d.state === "rejected" ? "rejected" : d.state === "approved" ? "prep" : d.agencyOk ? "pricing" : "new");
+const stageOf = (d) => { const s = rawStage(d); return s === "prep" && d.lastPay === true ? "lastpay" : s; };
 const stOf = (d) => col === "requests" ? stageOf(d) : d.state;
 const stLabel = (d) => col === "requests" ? (stageOf(d) === "pricing" && d.quote && !d.answer ? "بانتظار رد العميل" : STNAME[stageOf(d)]) : SNAME[d.state];
 /* الطلب يخص لوحة المسوقين: خدمة معلّمة، أو تسعيرة الحاسبة فيها مقاطع مسوّقين (نفس الشرط في اللوحة والحاسبة) */
@@ -103,13 +108,13 @@ const legacyState = (st) => st === "new" ? "new" : st === "rejected" || st === "
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
 function stepperHTML(d) {
   const st = stageOf(d), t = d.times || {}, dt = (x) => x && x.toDate ? fmt.format(x.toDate()) : "";
-  const at = { new: 1, pricing: 2, prep: 3, done: 5, rejected: 1, refused: 2 }[st];
-  const steps = [["استلمنا الطلب", dt(d.createdAt)], ["قبلناه", dt(t.accepted)], ["التسعير وموافقة العميل", dt(t.answered)], ["التجهيز", dt(t.prep)], ["اكتمل", dt(t.done)]];
+  const at = { new: 1, pricing: 2, prep: 3, lastpay: 4, done: 6, rejected: 1, refused: 2 }[st];
+  const steps = [["استلمنا الطلب", dt(d.createdAt)], ["قبلناه", dt(t.accepted)], ["التسعير وموافقة العميل", dt(t.answered)], ["التجهيز", dt(t.prep)], ["انتظار الدفعة الأخيرة", dt(t.lastpay)], ["اكتمل", dt(t.done)]];
   const stop = st === "rejected" ? 1 : st === "refused" ? 2 : -1;
   return `<ol class="stepper">` + steps.map(([l, w], i) => {
     const cls = i === stop ? "stop" : i < at ? "done" : i === at ? "cur" : "";
     const lab = i === stop ? (st === "rejected" ? "رفضناه" : "العميل اعتذر") : l;
-    return `<li class="${cls}"><i>${i < at && i !== stop ? "✓" : toAr(i + 1)}</i><b>${esc(lab)}</b>${w && i !== stop ? `<small class="num">${esc(w)}</small>` : ""}</li>`;
+    return `<li class="${cls}"><i>${i < at && i !== stop ? "✓" : toAr(i + 1)}</i><b>${esc(lab)}</b>${w && i !== stop ? `<small>${esc(w)}</small>` : ""}</li>`;
   }).join("") + `</ol>`;
 }
 let EXEC = {};
@@ -168,7 +173,7 @@ function sendExecEmail(to, d, items) {
 }
 function routesHTML(d) {
   const rs = routesOf(d); if (!rs.length) return "";
-  const done = ["prep", "done"].includes(stageOf(d));
+  const done = ["prep", "lastpay", "done"].includes(stageOf(d));
   const opts = (sel) => `<option value="">أنا (بدون إرسال)</option>` + PEOPLE.map(p => `<option value="${esc(p.id)}"${p.id === sel ? " selected" : ""}>${esc(p.name)}${p.role ? " — " + esc(p.role) : ""}</option>`).join("");
   return `<div class="routes"><h4>${done ? "الخدمات ومنفذينها <small>(كلّمي المنفذ وأرسلي له لما يوافق)</small>" : "كل خدمة لمين؟ <small>(تقدرين تختارين الحين، والإرسال يكون في مرحلة التجهيز)</small>"}</h4>` + rs.map(r => {
     if (r.kind === "dash") return `<div class="route"><b>${esc(r.name)}</b><span class="to">← لوحة المسوقين</span></div>`;
@@ -231,24 +236,44 @@ let col = "requests", filter = "all", query = "", openId = null;
    أي طلب مرحلته تغيّرت (أو قديم ما له نسخة) تتحدّث نسخته هنا، ويتسجّل في الطلب trk = المرحلة عشان ما تتكرر الكتابة. */
 const TRK_BUSY = new Set();
 function syncTrack(list) {
-  const todo = (list || []).filter(d => d && d.id && !TRK_BUSY.has(d.id) && d.trk !== stageOf(d)).slice(0, 40);
+  /* نسخة التتبّع تمشي على المرحلة اللي في البيانات (prep حتى لو ينتظر الدفعة الأخيرة)، فصفحة «تتبّع طلبك» ما تتغيّر */
+  const todo = (list || []).filter(d => d && d.id && !TRK_BUSY.has(d.id) && d.trk !== rawStage(d)).slice(0, 40);
   if (!todo.length) return;
   const b = F.writeBatch(db);
   todo.forEach(d => {
     TRK_BUSY.add(d.id);
-    const st = stageOf(d), sv = [...(d.picks || []), ...(d.services || []).map(x => x && x.s)].filter(Boolean).map(s => String(s).slice(0, 120)).slice(0, 30);
+    const st = rawStage(d), sv = [...(d.picks || []), ...(d.services || []).map(x => x && x.s)].filter(Boolean).map(s => String(s).slice(0, 120)).slice(0, 30);
     const tr = { stage: st, services: sv, updatedAt: F.serverTimestamp() }; if (d.pkg) tr.pkg = String(d.pkg).slice(0, 200); if (d.createdAt && d.createdAt.toDate) tr.at = d.createdAt;
     b.set(F.doc(db, "track", refNo(d)), tr, { merge: true });
     b.update(F.doc(db, "requests", d.id), { trk: st });
   });
   b.commit().catch(err => { if (window.console) console.warn("track:", err); }).finally(() => todo.forEach(d => TRK_BUSY.delete(d.id)));
 }
+/* الكلام اللي يكتبه الزائر في موقع الوكالة يوصلنا زي ما هو. نضمن شكله قبل ما ينعرض:
+   عنصر غريب واحد في قائمة (الخدمات، الإجابات…) كان يوقّف الصفحة كلها وتختفي باقي الطلبات.
+   ونشيل الرموز المخفية اللي تقلب اتجاه الكلام. اللي في قاعدة البيانات ما يتغيّر. (نفسها js/clean.js في موقع المسوقين) */
+const cleanReq = function (r) {
+  var str = function (v) { return v == null ? "" : Array.isArray(v) ? v.map(str).filter(Boolean).join("، ") : typeof v === "object" ? "" : String(v).replace(/[\u202a-\u202e\u2066-\u2069]/g, ""); };
+  var list = function (k, f) { if (r[k] != null) r[k] = [].concat(r[k]).map(f).filter(Boolean); };
+  var pair = function (a, b) {
+    return function (x) {
+      if (!x || typeof x !== "object" || Array.isArray(x)) return null;
+      x = Object.assign({}, x); x[a] = str(x[a]); x[b] = str(x[b]); if ("id" in x) x.id = str(x.id);
+      return x[a] || x[b] ? x : null;
+    };
+  };
+  "name who phone email book genre status date where link pkg budget notes handle views price license".split(" ").forEach(function (k) { if (typeof r[k] === "string") r[k] = str(r[k]); });
+  list("picks", str); list("platforms", str); list("services", pair("s", "d")); list("answers", pair("l", "v"));
+  return r;
+};
+/* رابط البريد من بريد كتبه الزائر: أي ? أو & فيه تنكتب كنص، عشان ما يقدر يضيف مستلم أو رسالة */
+const mailTo = function (e) { return "mailto:" + encodeURIComponent(String(e || "").trim()).replace(/%40/g, "@"); };
 function startRequests() {
   loadExec(); loadContent("home").catch(() => {}); loadContent("request").then(() => { PUBD = pubReq(); if (VIEW === "requests") renderReq(); }).catch(() => {});
   Object.keys(RQ).forEach(c => {
     const q = F.query(F.collection(db, c), F.orderBy("createdAt", "desc"), F.limit(1000));
     unsubs.push(F.onSnapshot(q, (snap) => {
-      RQ[c] = snap.docs.map(d => ({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); RQL[c] = true;
+      RQ[c] = snap.docs.map(d => cleanReq({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); RQL[c] = true;
       document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? stageOf(x) === "new" : x.state === "new").length);
       const n = RQ.requests.filter(x => stageOf(x) === "new").length + RQ.joinRequests.filter(x => x.state === "new").length;
       $("nav-new").hidden = !n; $("nav-new").textContent = toAr(n);
@@ -259,6 +284,11 @@ function startRequests() {
       RQL[c] = true; if (c === col) reqEmpty("تعذّر تحميل الطلبات", err.code || err.message);
     }));
   });
+  /* الحسابات للقراءة بس: السعر والمستلم والباقي في تفاصيل الطلب (الأساس لها صفحة الطلبات والمحاسبة) */
+  unsubs.push(F.onSnapshot(F.doc(db, "calc", "main"), (s) => {
+    let st = {}; try { st = JSON.parse((s.exists() ? s.data().json : "") || "{}"); } catch { /* نسخة ما تنقرأ: يبقى سعر العرض */ }
+    DEALS = Array.isArray(st.deals) ? st.deals : []; if (col === "requests" && openId) renderReq();
+  }, () => {}));
   startExtra();
 }
 
@@ -297,7 +327,7 @@ function renderDrafts() {
     const n = waNum(d.phone), open = openId === d.id;
     const hi = "السلام عليكم" + (d.name ? " " + d.name : "") + "، معك " + agency() + ". لاحظنا إنك بديت طلب خدمة" + (d.book ? " لكتاب «" + d.book + "»" : "") + " وما اكتمل. نقدر نساعدك تكمله أو نجاوب على أي سؤال؟";
     const det = open ? `<div class="detail" id="d-${esc(d.id)}"><dl>
-      <dt>آخر كتابة</dt><dd class="num">${esc(when(d.at))} (${esc(since(tsd(d.at)))})</dd>
+      <dt>آخر كتابة</dt><dd>${esc(when(d.at))} (${esc(since(tsd(d.at)))})</dd>
       ${d.who ? `<dt>الصفة</dt><dd>${esc(d.who)}</dd>` : ""}${d.phone ? `<dt>الجوال</dt><dd class="num">${esc(d.phone)}</dd>` : ""}${d.email ? `<dt>البريد</dt><dd>${esc(d.email)}</dd>` : ""}
       ${d.book ? `<dt>الكتاب</dt><dd>${esc(d.book)}</dd>` : ""}${d.pkg ? `<dt>الحملة الجاهزة</dt><dd>${esc(d.pkg)}</dd>` : ""}${d.services ? `<dt>الخدمات</dt><dd>${esc(d.services)}</dd>` : ""}${d.budget ? `<dt>الميزانية</dt><dd>${esc(d.budget)}</dd>` : ""}
       <dt>جاء من</dt><dd>${esc(srcName(d.src))} · ${d.device === "mobile" ? "جوال" : "كمبيوتر"}</dd></dl>
@@ -317,13 +347,13 @@ function renderMsgs() {
   $("empty").hidden = true;
   $("list").innerHTML = all.map(m => {
     const open = openId === m.id, n = waNum(m.contact), mail = /@/.test(m.contact || "");
-    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق", works: "أعمالنا", contact: "تواصل معنا", track: "تتبّع طلبك", page: "صفحة مضافة" })[m.page] || m.page || "")}</dd></dl>
+    const det = open ? `<div class="detail" id="d-${esc(m.id)}"><dl><dt>التاريخ</dt><dd>${esc(when(m.at))}</dd><dt>للتواصل</dt><dd dir="auto">${esc(m.contact || "")}</dd><dt>من صفحة</dt><dd>${esc(({ home: "الرئيسية", request: "صفحة الطلب", privacy: "الخصوصية", about: "من نحن", services: "الخدمات", campaigns: "الحملات", join: "انضم كمسوق", works: "أعمالنا", contact: "تواصل معنا", track: "تتبّع طلبك", page: "صفحة مضافة" })[m.page] || m.page || "")}</dd></dl>
       <p style="white-space:pre-wrap;margin:10px 0 14px;line-height:1.9">${esc(m.msg || "")}</p>
-      <div class="acts">${!mail && n.length >= 10 ? `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(m.name || "")}" data-wam="${esc("أهلًا " + (m.name || "") + "، معك " + agency() + ". بخصوص رسالتك: ")}">رد بالواتساب</button>` : ""}${mail ? `<a class="btn sm" href="mailto:${esc(m.contact)}?subject=${encodeURIComponent("رد من " + agency())}">رد بالبريد</a>` : ""}
+      <div class="acts">${!mail && n.length >= 10 ? `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(m.name || "")}" data-wam="${esc("أهلًا " + (m.name || "") + "، معك " + agency() + ". بخصوص رسالتك: ")}">رد بالواتساب</button>` : ""}${mail ? `<a class="btn sm" href="${esc(mailTo(m.contact))}?subject=${encodeURIComponent("رد من " + agency())}">رد بالبريد</a>` : ""}
       ${m.state === "new" ? `<button class="btn line sm" type="button" data-mdone="${esc(m.id)}">تم الرد</button>` : `<button class="btn line sm" type="button" data-mnew="${esc(m.id)}">رجّعها جديدة</button>`}
       <button class="btn danger sm" type="button" data-mdel="${esc(m.id)}">حذف</button></div></div>` : "";
     return `<li class="item${open ? " open" : ""}"><button class="row" type="button" data-open="${esc(m.id)}" aria-expanded="${open}" aria-controls="d-${esc(m.id)}">
-      <span class="nm">${esc(m.name || "بدون اسم")}</span><span class="sm">${esc(String(m.msg || "").slice(0, 90))}</span><span class="pill" data-s="${m.state === "new" ? "new" : "approved"}">${m.state === "new" ? "جديدة" : "تم الرد"}</span><span class="dt num">${esc(when(m.at))}</span>
+      <span class="nm">${esc(m.name || "بدون اسم")}</span><span class="sm">${esc(String(m.msg || "").slice(0, 90))}</span><span class="pill" data-s="${m.state === "new" ? "new" : "approved"}">${m.state === "new" ? "جديدة" : "تم الرد"}</span><span class="dt">${esc(when(m.at))}</span>
     </button>${det}</li>`;
   }).join("");
 }
@@ -380,9 +410,11 @@ function matches(d) {
 }
 /* رقم الطلب اللي يشوفه العميل بعد الإرسال (أول ٦ حروف من معرّف الطلب) */
 const refNo = (d) => String(d && d.id || "").slice(0, 6).toUpperCase();
+/* الخدمات اللي طلبها العميل، كل وحدة مرة (اللي يكتبها بنفسه تنحفظ في services وpicks) */
+const wants = (d) => [...new Set([...(d.services || []).map(x => x.s), ...(d.picks || [])])];
 function summary(d) {
-  return col === "requests" ? [toDashReq(d) ? "لوحة المسوقين" : "", d.who, d.book && "«" + d.book + "»", txt([...(d.services || []).map(x => x.s), ...(d.picks || [])])].filter(Boolean).join(" · ")
-    : [d.handle, txt(d.platforms), d.price && d.price + " ريال"].filter(Boolean).join(" · ");
+  return col === "requests" ? [toDashReq(d) ? "لوحة المسوقين" : "", d.who, d.book && "«" + d.book + "»", nrm(d.pkg) === nrm(d.book) ? "" : d.pkg, inCamp(d) || txt(wants(d))].filter(Boolean).join(" · ")
+    : [d.handle && "\u2066" + d.handle + "\u2069", txt(d.platforms), d.price && d.price + " ريال"].filter(Boolean).join(" · ");
 }
 function contactLinks(d) {
   let out = "";
@@ -390,15 +422,49 @@ function contactLinks(d) {
     let n = String(d.phone).replace(/\D/g, "");
     if (n.startsWith("00")) n = n.slice(2);
     if (n.startsWith("05") && n.length === 10) n = "966" + n.slice(1); else if (n.startsWith("5") && n.length === 9) n = "966" + n;
-    const hi = fill(col === "requests" ? (TPL.customer || TPL_DEF.customer) : (TPL.join || TPL_DEF.join), { "الاسم": d.name || "", "الكتاب": d.book || "", "الوكالة": agency(), "الخدمات": [...(d.services || []).map(x => x.s), ...(d.picks || [])].join("، ") });
+    const hi = fill(col === "requests" ? (TPL.customer || TPL_DEF.customer) : (TPL.join || TPL_DEF.join), { "الاسم": d.name || "", "الكتاب": d.book || "", "الوكالة": agency(), "الخدمات": wants(d).join("، ") });
     out += `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(d.name || "")}" data-wam="${esc(hi)}">واتساب</button>`;
   }
-  if (d.email) out += `<a class="btn line sm" href="mailto:${esc(d.email)}">بريد</a>`;
+  if (d.email) out += `<a class="btn line sm" href="${esc(mailTo(d.email))}">بريد</a>`;
   return out;
 }
+/* الحملة في الحسابات (للقراءة)، وسعرها والمستلم والباقي. لو ما دخلت الحسابات: السعر من عرض الحاسبة */
+let DEALS = [];
+const dealOf = (d) => DEALS.find(x => x && (x.reqId === d.id || (d.dealId && x.id === d.dealId)));
+const sar = (n) => Math.round(Number(n) || 0).toLocaleString("en-US") + " ر.س";
+function priceLine(d) {
+  const dl = dealOf(d), price = Number(dl ? dl.price : (d.quote || {}).price) || 0, left = price - (Number(dl && dl.got) || 0);
+  return !price ? "" : sar(price) + (!dl ? "" : left > 0 ? " · باقي " + sar(left) : " · مستلم كامل ✓");
+}
+/* وش في الحملة وكم عددها، من بنود تسعيرها (نفس اللي يبان في صفحة الطلبات). بند واحد اسمه مثل اسم الحملة ما يوضّح شي، فما ينكتب */
+const nrm = (t) => String(t || "").replace(/[\s\u0640\u064B-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase();
+function inCamp(d) {
+  const dl = dealOf(d) || {}, q = d.quote || {}, L = [dl.items, q.items, (q.lines || []).map(x => x && ({ s: x.n, q: x.v }))].map(a => (a || []).filter(x => x && x.s)).find(a => a.length) || [];
+  if (L.length === 1 && [dl.title, q.title, "حملة تسويقية", "حملة"].some(t => t && nrm(t) === nrm(L[0].s))) return "";
+  return L.map(x => { const s = String(x.s).trim(), m = /\(([\d,]+) مقطع\)/.exec(s); return s.startsWith("مقاطع من صنّاع محتوى") ? (m ? m[1] : x.q) + " مقطع" : s + (Number(x.q) > 1 ? " × " + x.q : ""); }).join("، ");
+}
 function rows(d) {
-  return [...RF[col].filter(([k]) => txt(d[k]) !== ""), ...(d.services || []).map(x => [null, "خدمة: " + x.s, x.d || "—"]), ...(d.answers || []).map(a => [null, a.l, a.v])]
-    .map(r => r[0] === null ? [r[1], r[2]] : [r[1], txt(d[r[0]])]);
+  /* اللي تكتبينه عن الحملة في صفحة الطلبات (موقع المسوقين) يبان هنا بعد */
+  const has = col === "requests" ? inCamp(d) : "", more = [...(has ? [[null, "وش في الحملة", has]] : []), ...(txt(d.campDesc) !== "" ? [[null, "تفاصيل الحملة", d.campDesc]] : [])];
+  /* الحملة اللي جت من المحاسبة أو المخصّصة مو «حملة جاهزة» اختارها العميل، فاسمها «نوع الحملة» */
+  const lab = ([k, l]) => k === "pkg" && (d.fromAcc || d.source === "calc" || /مخصّ?ص/.test(d.pkg)) ? "نوع الحملة" : l;
+  const main = RF[col].filter(([k]) => txt(d[k]) !== ""), at = main.findIndex(([k]) => k === "pkg"); main.splice(at < 0 ? main.length : at + 1, 0, ...more); /* وش في الحملة: جنب نوعها */
+  return [...main, ...(d.services || []).map(x => [null, "خدمة: " + x.s, x.d || "—"]), ...(d.answers || []).map(a => [null, a.l, a.v])]
+    .map(r => r[0] === null ? [r[1], r[2]] : [lab(r), txt(d[r[0]])]);
+}
+/* رابط العميل: اسم الموقع بس وينفتح بضغطة، بدل رابط طويل */
+const siteLk = (v) => { try { const u = new URL(v); return /^https?:$/.test(u.protocol) ? `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer" title="${esc(v)}"><bdi>${esc(u.hostname.replace(/^www\./, ""))}</bdi></a>` : ""; } catch { return ""; } };
+/* تفاصيل الطلب: المهم قدامك (العميل وجواله، وكتابه، ووش طلب، وسعره وكم باقي، وموعده)، والباقي مطوي تحت «بقية التفاصيل».
+   رقم الطلب وتاريخه ومرحلته فوق في السطر والخطوات. و«نسخ الطلب» ينسخ كل شي (rows) */
+function infoHTML(d) {
+  const t = (k) => String(txt(d[k])).trim(), price = priceLine(d), has = inCamp(d), ask = txt(wants(d));
+  const dl = (L) => L.filter(r => String(r[1] ?? "").trim()).map(([l, v, h]) => `<dt>${esc(l)}</dt><dd>${h || esc(v)}</dd>`).join("");
+  const top = dl([["العميل", [t("name") || "بدون اسم", t("who")].filter(Boolean).join(" · ")], ["الجوال", t("phone") && "\u2066" + t("phone") + "\u2069"], ["الكتاب", t("book")],
+    ["الطلب", [nrm(d.pkg) === nrm(d.book) ? "" : t("pkg"), has || ask].filter(Boolean).join(" · ")], ["السعر", price || (stageOf(d) === "pricing" ? "ما تسعّر بعد (من الحاسبة)" : "")],
+    ["الميزانية", price ? "" : t("budget")], ["الموعد المهم", t("date")], ["سبب الاعتذار", t("answerNote")]]);
+  const rest = dl([["البريد", t("email")], ["النوع", t("genre")], ["حالة الكتاب", t("status")], ["يُباع في", t("where")], ["رابط", t("link"), siteLk(t("link"))], ["كلام العميل", t("notes")], ["الميزانية", price ? t("budget") : ""],
+    ["الخدمات اللي طلبها", has ? ask : ""], ["تفاصيل الحملة", t("campDesc")], ...(d.services || []).map(x => [x.s, x.d]), ...(d.answers || []).map(a => [a.l, txt(a.v)])]);
+  return `<div><dl>${top}</dl>${rest ? `<details class="d-more" id="mr-${esc(d.id)}"><summary>بقية التفاصيل${t("notes") ? " <small>(فيها كلام من العميل)</small>" : ""}</summary><dl>${rest}</dl></details>` : ""}</div>`;
 }
 function reqDetail(d) {
   if (col === "requests") return svcDetail(d);
@@ -411,8 +477,8 @@ function reqDetail(d) {
     : (col === "joinRequests" && st === "approved" && waNum(d.phone).length >= 10 ? `<button class="btn sm" type="button" data-wa="${waNum(d.phone)}" data-wato="${esc(d.name || "")}" data-wam="${esc(welcomeMsg(d))}">رسالة القبول بالواتساب</button>` : "") +
       (col === "joinRequests" && st === "approved" ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">فتح لوحة المسوقين</a>` : "") +
       (d.agencyOk && d.state === "new" ? `<a class="btn line sm" href="https://book-campaigns.web.app/admin.html" target="_blank" rel="noopener">كمّلي في لوحة المسوقين</a>` : "") + `<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button>`;
-  return `<div class="detail" id="d-${esc(d.id)}"><dl><dt>التاريخ</dt><dd class="num">${esc(when(d.createdAt))}</dd><dt>الحالة</dt><dd>${esc(SNAME[st] || st || "")}${d.agencyOk && d.state === "new" ? " · بانتظار لوحة المسوقين" : ""}</dd>
-    ${rows(d).map(([l, v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+  return `<div class="detail" id="d-${esc(d.id)}"><dl><dt>التاريخ</dt><dd>${esc(when(d.createdAt))}</dd><dt>الحالة</dt><dd>${esc(SNAME[st] || st || "")}${d.agencyOk && d.state === "new" ? " · بانتظار لوحة المسوقين" : ""}</dd>
+    ${rows(d).map(([l, v]) => `<dt>${esc(l)}</dt><dd>${/^@\S+$/.test(v) ? `<bdi>${esc(v)}</bdi>` : esc(v)}</dd>`).join("")}</dl>
     <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
       <div class="field"><label for="nt-${esc(d.id)}">ملاحظة داخلية <small>(تظهر في لوحة المسوقين بعد)</small></label><textarea id="nt-${esc(d.id)}" maxlength="2000" placeholder="عرض السعر، موعد المكالمة…">${esc(d.adminNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-save="${esc(d.id)}">حفظ الملاحظة</button><span class="saved" aria-live="polite"></span></div>
@@ -421,25 +487,26 @@ function reqDetail(d) {
 }
 /* تفاصيل طلب خدمة: المراحل، والأزرار حسب المرحلة */
 function svcDetail(d) {
-  const st = stageOf(d), q = d.quote, B = (stage, label, cls = "line") => `<button class="btn ${cls} sm" type="button" data-stage="${stage}" data-id="${esc(d.id)}">${label}</button>`;
+  const st = stageOf(d), B = (stage, label, cls = "line") => `<button class="btn ${cls} sm" type="button" data-stage="${stage}" data-id="${esc(d.id)}">${label}</button>`;
   let act = "";
   if (st === "new") act = `<button class="btn sm" type="button" data-accept="${esc(d.id)}">قبول</button><button class="btn danger sm" type="button" data-reject="${esc(d.id)}">رفض</button>`;
   if (st === "pricing") act = `<a class="btn sm" href="${CALC_URL}?req=${esc(d.id)}" target="_blank" rel="noopener">افتحيه في الحاسبة</a>`;
-  if (st === "prep") act = B(toDashReq(d) && !d.bookId ? "done-nobook" : "done", "اكتمل الطلب", "") + (toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") + B("pricing", "رجّعيه للتسعير");
-  if (st === "done") act = B("prep", "رجّعيه للتجهيز");
+  const dashLk = toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "", doneTo = toDashReq(d) && !d.bookId ? "done-nobook" : "done";
+  if (st === "prep") act = B("lastpay", "انتظار الدفعة الأخيرة", "") + B(doneTo, "اكتمل الطلب") + dashLk + B("pricing", "رجّعيه للتسعير");
+  if (st === "lastpay") act = B(doneTo, "اكتمل الطلب", "") + dashLk + B("prep", "رجّعيه للتجهيز");
+  if (st === "done") act = B("lastpay", "رجّعيه لانتظار الدفعة الأخيرة") + B("prep", "رجّعيه للتجهيز");
   if (st === "rejected") act = B("new", "رجّعيه جديد");
   if (st === "refused") act = B("pricing", "افتحيه للتسعير من جديد");
-  const qrow = st === "pricing" ? `<dt>التسعير</dt><dd>في الحاسبة: السعر ورد العميل يتسجّلون هناك</dd>` : "";
-  return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}<dl><dt>رقم الطلب</dt><dd class="num">#${esc(refNo(d))}</dd><dt>التاريخ</dt><dd class="num">${esc(when(d.createdAt))}</dd><dt>المرحلة</dt><dd>${esc(stLabel(d))}</dd>${qrow}
-    ${d.answerNote ? `<dt>سبب الاعتذار</dt><dd>${esc(d.answerNote)}</dd>` : ""}
-    ${rows(d).map(([l, v]) => `<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+  /* المسوقين والفواتير والحسابات كاملة هناك */
+  const full = `<a class="btn line sm" href="${MK_URL}orders.html#${encodeURIComponent(d.id)}" target="_blank" rel="noopener">افتحيه في صفحة الطلبات</a>`;
+  return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}${infoHTML(d)}
     <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
       <div class="field"><label for="nt-${esc(d.id)}">ملاحظة داخلية <small>(تظهر في لوحة المسوقين بعد)</small></label><textarea id="nt-${esc(d.id)}" maxlength="2000" placeholder="موعد المكالمة، اتفاق المنفذ…">${esc(d.adminNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-save="${esc(d.id)}">حفظ الملاحظة</button><span class="saved" aria-live="polite"></span></div>
-      <div class="field"><label for="cm-${esc(d.id)}">رسالة للعميل <small>(تظهر له في «تتبّع طلبك» برقم #${esc(refNo(d))})</small></label><textarea id="cm-${esc(d.id)}" maxlength="500" placeholder="مثل: استلمنا النسخ، والحملة تبدأ الأحد.">${esc(d.publicNote || "")}</textarea></div>
+      <div class="field"><label for="cm-${esc(d.id)}">رسالة للعميل <small>(تظهر له في «تتبّع طلبك» برقم <span class="num">#${esc(refNo(d))}</span>)</small></label><textarea id="cm-${esc(d.id)}" maxlength="500" placeholder="مثل: استلمنا النسخ، والحملة تبدأ الأحد.">${esc(d.publicNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-cmsave="${esc(d.id)}">حفظ الرسالة</button><span class="saved" aria-live="polite"></span></div>
       ${routesHTML(d)}
-      <div class="acts" style="margin-top:16px">${act}<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button></div></div></div>`;
+      <div class="acts" style="margin-top:16px">${act}${full}<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button></div></div></div>`;
 }
 function reqEmpty(h, p) { $("loading").hidden = true; $("list").innerHTML = ""; $("empty").hidden = false; $("empty-h").textContent = h; $("empty-p").textContent = p; }
 function renderReq() {
@@ -450,7 +517,7 @@ function renderReq() {
   const all = RQ[col];
   const chip = (key, label, n) => `<button type="button" data-f="${key}" aria-pressed="${filter === key}">${label} <span class="num">${toAr(n)}</span></button>`;
   $("chips").innerHTML = chip("all", "الكل", all.length) + (col === "requests"
-    ? [["new", "جديد"], ["pricing", "بالتسعير"], ["prep", "قيد التجهيز"], ["done", "مكتمل"]].map(([k, l]) => chip(k, l, all.filter(d => stageOf(d) === k).length)).join("") + chip("closed", "مقفل", all.filter(d => ["rejected", "refused"].includes(stageOf(d))).length)
+    ? [["new", "جديد"], ["pricing", "بالتسعير"], ["prep", "قيد التجهيز"], ["lastpay", "انتظار الدفعة الأخيرة"], ["done", "مكتمل"]].map(([k, l]) => chip(k, l, all.filter(d => stageOf(d) === k).length)).join("") + chip("closed", "مقفل", all.filter(d => ["rejected", "refused"].includes(stageOf(d))).length)
     : STATES.map(([k, l]) => chip(k, l, all.filter(d => d.state === k).length)).join(""));
   if (!RQL[col]) { $("loading").hidden = false; $("list").innerHTML = ""; $("empty").hidden = true; return; }
   $("loading").hidden = true;
@@ -458,10 +525,25 @@ function renderReq() {
   if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا. طلب الخدمة يوصل لوحة المسوقين بعد ما يوافق العميل على السعر.");
   if (!items.length) return reqEmpty("ما فيه نتائج", "غيّري الكلمة أو الحالة المختارة.");
   $("empty").hidden = true;
+  /* القائمة تنرسم من جديد مع كل تحديث يوصل (حتى لما تحفظين خانة ثانية)، فاللي كتبتيه وما حفظتيه يرجع مكانه */
+  const typed = [...$("list").querySelectorAll(".detail textarea")].filter(t => t.value !== t.defaultValue).map(t => [t.id, t.value]), act = document.activeElement;
+  const on = act && act.tagName === "TEXTAREA" && $("list").contains(act) ? [act.id, act.selectionStart, act.selectionEnd] : null;
+  const more = [...$("list").querySelectorAll("details.d-more[open]")].map(x => x.id);
   $("list").innerHTML = items.map(d => `<li class="item${openId === d.id ? " open" : ""}"><button class="row" type="button" data-open="${esc(d.id)}" aria-expanded="${openId === d.id}" aria-controls="d-${esc(d.id)}">
-    <span class="nm">${col === "requests" ? `<span class="rref num" title="رقم الطلب">#${esc(refNo(d))}</span>` : ""}${esc(d.name || "بدون اسم")}</span><span class="sm">${esc(summary(d))}</span><span class="pill" data-s="${esc(stOf(d) || "")}">${esc(stLabel(d) || "—")}</span><span class="dt num">${esc(when(d.createdAt))}</span>
+    <span class="nm">${col === "requests" ? `<span class="rref num" title="رقم الطلب">#${esc(refNo(d))}</span>` : ""}${esc(d.name || "بدون اسم")}</span><span class="sm">${esc(summary(d))}</span><span class="pill" data-s="${esc(stOf(d) || "")}">${esc(stLabel(d) || "—")}</span><span class="dt">${esc(when(d.createdAt))}</span>
     </button>${openId === d.id ? reqDetail(d) : ""}</li>`).join("");
+  more.forEach(id => { if ($(id)) $(id).open = true; });
+  typed.forEach(([id, v]) => { const t = $(id); if (t && v.trim() !== t.defaultValue.trim()) t.value = v; });
+  if (on && $(on[0])) { $(on[0]).focus(); try { $(on[0]).setSelectionRange(on[1], on[2]); } catch { /* مكان المؤشر بس */ } }
+  showSaid();
 }
+/* كلمة «تم الحفظ»: تنكتب جنب الزر الموجود الحين، وترجع لو انرسمت القائمة وهي توها طالعة */
+const SAID = {};
+function showSaid() {
+  Object.keys(SAID).forEach(k => { const x = SAID[k], b = $("list").querySelector(`[${x.attr}="${CSS.escape(x.id)}"]`), m = b && b.parentNode.querySelector(".saved");
+    if (Date.now() - x.at > 8000) { delete SAID[k]; return; } if (m) { m.className = "saved" + (x.bad ? " err" : ""); m.textContent = x.t; } });
+}
+function sayAt(attr, id, t, bad) { SAID[attr + id] = { attr, id, t, bad, at: Date.now() }; showSaid(); }
 $("list").addEventListener("click", async (e) => {
   const md = e.target.closest("[data-mdone],[data-mnew]");
   if (md) { const id = md.dataset.mdone || md.dataset.mnew; try { await F.updateDoc(F.doc(db, "messages", id), { state: md.dataset.mdone ? "done" : "new" }); } catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } return; }
@@ -472,15 +554,15 @@ $("list").addEventListener("click", async (e) => {
   const o = e.target.closest("[data-open]");
   if (o) { openId = openId === o.dataset.open ? null : o.dataset.open; renderReq(); document.querySelector(`[data-open="${o.dataset.open}"]`)?.focus(); return; }
   const s = e.target.closest("[data-save]");
-  if (s) { const id = s.dataset.save, m = s.parentNode.querySelector(".saved"); s.disabled = true; m.textContent = "";
-    try { await F.updateDoc(F.doc(db, col, id), { adminNote: $("nt-" + id).value.trim() }); m.className = "saved"; m.textContent = "تم الحفظ."; }
-    catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); } finally { s.disabled = false; } return; }
+  if (s) { const id = s.dataset.save; s.disabled = true; sayAt("data-save", id, "");
+    try { await F.updateDoc(F.doc(db, col, id), { adminNote: $("nt-" + id).value.trim() }); sayAt("data-save", id, "تم الحفظ."); }
+    catch (err) { sayAt("data-save", id, "ما انحفظ: " + (err.code || err.message), true); } finally { s.disabled = false; } return; }
   const cm = e.target.closest("[data-cmsave]");
-  if (cm) { const id = cm.dataset.cmsave, d = RQ.requests.find(x => x.id === id), m = cm.parentNode.querySelector(".saved"); if (!d) return; cm.disabled = true; m.textContent = "";
+  if (cm) { const id = cm.dataset.cmsave, d = RQ.requests.find(x => x.id === id); if (!d) return; cm.disabled = true; sayAt("data-cmsave", id, "");
     const note = $("cm-" + id).value.trim().slice(0, 500);
     try { const b = F.writeBatch(db); b.update(F.doc(db, "requests", id), { publicNote: note }); b.set(F.doc(db, "track", refNo(d)), { note, updatedAt: F.serverTimestamp() }, { merge: true }); await b.commit();
-      m.className = "saved"; m.textContent = note ? "انحفظت، والعميل يشوفها الحين." : "انشالت الرسالة."; }
-    catch (err) { m.className = "saved err"; m.textContent = "ما انحفظت: " + (err.code || err.message); } finally { cm.disabled = false; } return; }
+      sayAt("data-cmsave", id, note ? "انحفظت، والعميل يشوفها الحين." : "انشالت الرسالة."); }
+    catch (err) { sayAt("data-cmsave", id, "ما انحفظت: " + (err.code || err.message), true); } finally { cm.disabled = false; } return; }
   const ac = e.target.closest("[data-accept]");
   if (ac) { const d = RQ[col].find(x => x.id === ac.dataset.accept); ac.disabled = true;
     try { await approve(d); } catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } finally { ac.disabled = false; } return; }
@@ -497,17 +579,21 @@ $("list").addEventListener("click", async (e) => {
   const sg = e.target.closest("[data-stage]");
   if (sg) {
     const d = RQ.requests.find(x => x.id === sg.dataset.id); let to = sg.dataset.stage; if (!d) return;
-    const msg = { prep: "اضغطي مرة ثانية: العميل وافق والطلب يروح للتجهيز. (الحاسبة تضيفه في «الحسابات» أول ما تنفتح)", refused: "اضغطي مرة ثانية: العميل اعتذر ويتقفل الطلب.", done: "اضغطي مرة ثانية: الطلب اكتمل.", "done-nobook": "انتبهي: الكتاب ما انضاف في لوحة المسوقين بعد. اضغطي مرة ثانية لو تبين تعلّمينه مكتمل.", pricing: "اضغطي مرة ثانية: الطلب يرجع للتسعير.", new: "اضغطي مرة ثانية: الطلب يرجع «جديد» وتقبلينه أو ترفضينه من جديد." }[to] || "اضغطي مرة ثانية للتأكيد.";
+    const msg = { prep: stageOf(d) === "pricing" ? "اضغطي مرة ثانية: العميل وافق والطلب يروح للتجهيز. (الحاسبة تضيفه في «الحسابات» أول ما تنفتح)" : "اضغطي مرة ثانية: الطلب يرجع للتجهيز.", lastpay: "اضغطي مرة ثانية: الطلب ينتظر الدفعة الأخيرة من العميل.", refused: "اضغطي مرة ثانية: العميل اعتذر ويتقفل الطلب.", done: "اضغطي مرة ثانية: الطلب اكتمل.", "done-nobook": "انتبهي: الكتاب ما انضاف في لوحة المسوقين بعد. اضغطي مرة ثانية لو تبين تعلّمينه مكتمل.", pricing: "اضغطي مرة ثانية: الطلب يرجع للتسعير.", new: "اضغطي مرة ثانية: الطلب يرجع «جديد» وتقبلينه أو ترفضينه من جديد." }[to] || "اضغطي مرة ثانية للتأكيد.";
     if (to === "done-nobook") to = "done";
     if (!arm(sg, msg)) return;
-    const ts = F.serverTimestamp(), from = stageOf(d), up = { stage: to, state: legacyState(to) };
+    const ts = F.serverTimestamp(), from = stageOf(d), tm = d.times || {}, real = to === "lastpay" ? "prep" : to, up = { stage: real, state: legacyState(real) };
+    /* «انتظار الدفعة الأخيرة» يتحفظ مرحلة prep ومعها lastPay (شوفي stageOf). وأي مرحلة ثانية تشيل العلامة، وتاريخ الخطوة اللي رجعنا قبلها يتشال عشان ما يبقى تاريخ على خطوة ما وصلناها */
+    if (to === "lastpay") { up.lastPay = true; up["times.lastpay"] = ts; } else if (d.lastPay) up.lastPay = F.deleteField();
+    if (to !== "lastpay" && to !== "done" && tm.lastpay) up["times.lastpay"] = F.deleteField();
+    if (from === "done" && to !== "done" && tm.done) up["times.done"] = F.deleteField();
     if (to === "prep" && from === "pricing") Object.assign(up, { answer: "yes", "times.answered": ts, "times.prep": ts });
-    else if (to === "prep") up["times.prep"] = ts;
+    else if (to === "prep" && !tm.prep) up["times.prep"] = ts; /* لو رجّعناه من «انتظار الدفعة» أو «اكتمل» يبقى تاريخ بداية التجهيز القديم */
     if (to === "refused") Object.assign(up, { answer: "no", "times.answered": ts, "times.closed": ts });
     if (to === "done") up["times.done"] = ts;
     if (to === "pricing") { up.answer = F.deleteField(); up.answerNote = F.deleteField(); up["times.reopened"] = ts; }
     if (to === "new") { up["times.reopened"] = ts; up["times.closed"] = F.deleteField(); }
-    try { await F.updateDoc(F.doc(db, "requests", d.id), up); toast({ new: "رجع الطلب «جديد».", prep: "الطلب صار قيد التجهيز.", refused: "تقفل الطلب: العميل اعتذر.", done: "اكتمل الطلب 🎉", pricing: "رجع الطلب للتسعير." }[to] || "انحفظ."); }
+    try { await F.updateDoc(F.doc(db, "requests", d.id), up); toast({ new: "رجع الطلب «جديد».", prep: from === "pricing" ? "الطلب صار قيد التجهيز." : "رجع الطلب للتجهيز.", lastpay: "الطلب بانتظار الدفعة الأخيرة.", refused: "تقفل الطلب: العميل اعتذر.", done: "اكتمل الطلب 🎉", pricing: "رجع الطلب للتسعير." }[to] || "انحفظ."); }
     catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } return; }
   const del = e.target.closest("[data-del]");
   if (del) { if (!arm(del, "اضغطي «حذف» مرة ثانية. الحذف نهائي وينحذف من لوحة المسوقين بعد.")) return;
@@ -526,9 +612,11 @@ $("csv").addEventListener("click", () => {
   const list = RQ[col].filter(matches);
   const extra = [...new Set(list.flatMap(d => (d.answers || []).map(a => a.l)))];
   const cols = [["name","الاسم"], ...RF[col], ["adminNote","ملاحظة"]];
+  const more = col !== "requests" ? [] : [["رقم الطلب", d => "#" + refNo(d)], ["شرح الخدمات", d => (d.services || []).filter(x => x && x.d).map(x => x.s + ": " + x.d).join(" | ")], ["وش في الحملة", inCamp], ["تفاصيل الحملة", d => d.campDesc], ["رسالة للعميل", d => d.publicNote],
+    ["السعر", d => Number((dealOf(d) || d.quote || {}).price) || ""], ["المستلم", d => dealOf(d) ? Number(dealOf(d).got) || 0 : ""]];
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const csv = [...cols.map(c => c[1]), ...extra, "الحالة", "التاريخ"].map(cell).join(",") + "\n" +
-    list.map(d => [...cols.map(([k]) => txt(d[k])), ...extra.map(l => ((d.answers || []).find(a => a.l === l) || {}).v || ""), stLabel(d) || d.state, when(d.createdAt)].map(cell).join(",")).join("\n");
+  const csv = [...cols.map(c => c[1]), ...extra, ...more.map(m => m[0]), "الحالة", "التاريخ"].map(cell).join(",") + "\n" +
+    list.map(d => [...cols.map(([k]) => txt(d[k])), ...extra.map(l => ((d.answers || []).find(a => a.l === l) || {}).v || ""), ...more.map(m => m[1](d)), stLabel(d) || d.state, when(d.createdAt)].map(cell).join(",")).join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" }));
   a.download = (col === "requests" ? "طلبات-الخدمة" : "طلبات-المسوقين") + ".csv"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
@@ -1343,7 +1431,7 @@ function renderHistory() {
   const curSeen = {};
   $("hist").innerHTML = list.map(h => {
     const isCur = !curSeen[h.kind] && h.json === ED[h.kind].pub; if (isCur) curSeen[h.kind] = 1;
-    return `<li><span class="when num">${esc(when(h.at))}</span><span class="what"><b>${esc(KIND[h.kind] || h.kind)}</b>${isCur ? '<span class="cur">المنشورة الحين</span>' : ""}<p>${esc(h.note || "بدون وصف")}</p></span>
+    return `<li><span class="when">${esc(when(h.at))}</span><span class="what"><b>${esc(KIND[h.kind] || h.kind)}</b>${isCur ? '<span class="cur">المنشورة الحين</span>' : ""}<p>${esc(h.note || "بدون وصف")}</p></span>
       <span class="acts"><button class="btn line sm" type="button" data-hv="${esc(h.id)}">معاينة</button>${isCur ? "" : `<button class="btn sm" type="button" data-hr="${esc(h.id)}">استرجاع</button>`}<button class="ib" type="button" data-hd="${esc(h.id)}" title="حذف النسخة" aria-label="حذف النسخة">${ICON.del}</button></span></li>`;
   }).join("");
 }

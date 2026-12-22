@@ -29,7 +29,7 @@
       .then(function (r) { if (r.status === 404) return null; if (!r.ok) throw new Error(r.status); return r.json(); })
       .then(function (d) {
         if (!d || !d.fields) { out.innerHTML = '<p class="trk-err">ما لقينا طلب بالرقم <b dir="ltr">' + esc(code) + '</b>. تأكد من الرقم، أو راسلنا على الواتساب.</p>'; return; }
-        var f = d.fields, st = val(f.stage) || "new", s = STAGE[st] || STAGE["new"], sv = val(f.services) || [], pk = val(f.pkg), at = val(f.at), nt = val(f.note);
+        var f = d.fields, st = val(f.stage) || "new", s = STAGE[st] || STAGE["new"], sv = (val(f.services) || []).filter(function (x, k, l) { return l.indexOf(x) === k; }), pk = val(f.pkg), at = val(f.at), nt = val(f.note);
         var i = ORDER.indexOf(st), closed = st === "rejected" || st === "refused";
         out.innerHTML = '<div class="trk-res"><p class="trk-no">طلب <b dir="ltr">#' + esc(code) + '</b>' + (at ? ' · ' + esc(fmt(at)) : '') + '</p>' +
           '<h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p>' +
