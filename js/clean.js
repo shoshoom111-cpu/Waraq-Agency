@@ -14,8 +14,22 @@ window.cleanReq = function (r) {
   };
   "name who phone email book genre status date where link pkg budget notes handle views price license".split(" ").forEach(function (k) { if (typeof r[k] === "string") r[k] = str(r[k]); });
   list("picks", str); list("platforms", str); list("services", pair("s", "d")); list("answers", pair("l", "v"));
+  /* الطلب اللي انسوى لحاله من الحسابات أو اللوحة ما أحد كتب فيه الصفة، فكان ينكتب «مؤلف» حتى لدار النشر. اللي اختاره العميل بنفسه في الموقع ما نلمسه */
+  if (r.fromAcc && r.who === "مؤلف" && window.pubName(r.name)) r.who = "دار نشر";
   return r;
 };
+/* الاسم اسم دار نشر؟ (دار …، مكتبة …، منشورات …، أو فيه «للنشر») */
+window.pubName = function (n) {
+  "use strict";
+  n = String(n || "").replace(/[\u064b-\u0652\u0640]/g, "").trim();
+  return /^((شركة|شركه|مؤسسة|مؤسسه|مجموعة|مجموعه)\s+)?(دار|مكتبة|مكتبه|منشورات)\s/.test(n) || /(^|\s)(للنشر|النشر والتوزيع)/.test(n);
+};
+/* رسالة «المؤلف» لدار نشر: بدون «أ.» قبل اسم الدار */
+window.msgFor = function (t, name) { return window.pubName(name) ? String(t).replace(/(أ\s*\.|الأستاذة?|أستاذة?)\s*(?=\{(المؤلف|الكاتب)\})/g, "") : String(t); };
+/* العدد مع كلمته: مقطع واحد، مقطعين، 5 مقاطع، 12 مقطع */
+window.clipN = function (n) { return window.numW(n, "مقطع واحد", "مقطعين", "مقاطع", "مقطع"); };
+window.linkN = function (n) { return window.numW(n, "رابط واحد", "رابطين", "روابط", "رابط"); };
+window.numW = function (n, one, two, few, many) { n = Number(String(n == null ? "" : n).replace(/,/g, "")) || 0; var r = n % 100; return n === 1 ? one : n === 2 ? two : Math.round(n).toLocaleString("en-US") + " " + (r > 2 && r < 11 ? few : many); };
 /* رابط البريد من بريد كتبه الزائر: أي ? أو & فيه تنكتب كنص، عشان ما يقدر يضيف مستلم أو رسالة */
 window.mailTo = function (e) { return "mailto:" + encodeURIComponent(String(e || "").trim()).replace(/%40/g, "@"); };
 /* المكتوب لمسوّقين الكتاب في لوحة المسوقين: sum = مجموع مبالغهم.

@@ -1,5 +1,6 @@
 /* مراحل الطلبات وفحص أرقامها: ملف واحد لصفحة الطلبات ولوحة المسوقين ولوحة الوكالة.
-   كل طلب يطلع في الثلاث بنفس المرحلة ونفس الأزرار، وأي تغيير من وحدة ينكتب بنفس الطريقة فيبان في الباقي على طول.
+   الطلب له نفس المرحلة ونفس الأزرار في الثلاث، وأي تغيير من وحدة ينكتب بنفس الطريقة فيبان في الباقي على طول.
+   (لوحة المسوقين تعرض بس اللي فيها مسوقين وتحدد سعرها: mkReq في admin.js)
    نسختين متطابقات: marketers-site/js/stages.js و الوكالة/js/stages.js (ومعهم clean.js). أي تعديل هنا ينحط هناك بعد */
 window.ORD = (function () {
   "use strict";
@@ -18,6 +19,14 @@ window.ORD = (function () {
   function rawStage(d) { return d.stage || (d.state === "rejected" ? "rejected" : d.state === "approved" ? "prep" : d.agencyOk ? "pricing" : "new"); }
   function stageOf(d) { var s = rawStage(d); return s === "prep" && d.lastPay === true ? "lastpay" : s; }
   function stLabel(d) { var s = stageOf(d); return s === "pricing" && d.quote && d.quote.price && !d.answer ? "بانتظار رد العميل" : NAME[s] || s; }
+  /* خطوات الطلب الست مع حالتها (done خلصت، cur وصلناها، stop توقّف عندها). التاريخ يطلع بس على خطوة وصلناها:
+     الطلب اللي رجع للتسعير باقي فيه تاريخ التجهيز القديم، وما ينعرض لين يوصل للتجهيز من جديد */
+  function steps(d) {
+    var st = stageOf(d), t = d.times || {}, at = { new: 1, pricing: 2, prep: 3, lastpay: 4, done: 6, rejected: 1, refused: 2 }[st], stop = st === "rejected" || st === "refused" ? at : -1, here = st === "prep" || st === "lastpay";
+    return [["استلمنا الطلب", d.createdAt], ["قبلناه", t.accepted], ["السعر وموافقة العميل", t.answered], ["التجهيز", t.prep], ["انتظار الدفعة الأخيرة", t.lastpay], ["اكتمل", t.done]].map(function (x, i) {
+      return { l: i === stop ? (st === "rejected" ? "رفضناه" : "العميل اعتذر") : x[0], c: i === stop ? "stop" : i < at ? "done" : i === at ? "cur" : "", t: (i < at || (i === at && here)) && x[1] || null };
+    });
+  }
   /* لون المرحلة: good أخضر، bad أحمر، wait ينتظرك، plain عادي */
   function tone(d) { var s = stageOf(d); return s === "done" ? "good" : s === "rejected" || s === "refused" ? "bad" : s === "new" || s === "lastpay" ? "wait" : "plain"; }
   /* الطلب يخص لوحة المسوقين: خدمة معلّمة، أو تسعيرته فيها مقاطع مسوّقين */
@@ -109,10 +118,6 @@ window.ORD = (function () {
       if (o) return { name: String(o.t).trim(), dash: !!o.dash }; }
     return null;
   }
-  function dashSvc(d, form) {
-    var hit = function (a, b) { return !!((a || b || {}).dash); }, name = function (t) { return svcOption(form, "name", String(t || "").trim()); };
-    return (d.services || []).some(function (x) { return hit(svcOption(form, "id", x.id), name(x.s)); }) || (d.picks || []).some(function (p) { return hit(name(p)); });
-  }
 
   /* ---------- أرقام الطلب: حملته في الحسابات وفواتيره وكتابه في لوحة المسوقين ----------
      X = بيانات الصفحة: deals وinv وbooks وall (كل الطلبات)، وbad (الحسابات ما انقرت)، وhasBooks (الكتب وصلت) */
@@ -151,7 +156,8 @@ window.ORD = (function () {
       var add = function (k, t, sig, go) { out.push({ k: k, t: t, sig: String(sig), go: go }); };
       if (price <= 0) add("p0", "سعر الحملة صفر أو فاضي.", price, { el: "calc" });
       if (got < 0 || mk < 0 || des < 0 || me < 0) add("neg", "فيه رقم بالسالب في الحسابات.", [got, mk, des, me].join("|"), { el: got < 0 ? "got-" + D : "calc" });
-      if (price > 0 && mk + des + me > price) add("cost", "المسوقين والمصمم ونصيبك (" + f(mk + des + me) + ") أكثر من السعر (" + f(price) + "). صندوق الوكالة بالسالب.", [mk, des, me, price].join("|"), { el: "calc" });
+      /* العميل لو دفع أكثر من السعر، الزيادة تدخل صندوق الوكالة (مثل «ربح الحملة» في الحسابات) */
+      if (price > 0 && mk + des + me > Math.max(price, got)) add("cost", "المسوقين والمصمم ونصيبك (" + f(mk + des + me) + ") أكثر من السعر (" + f(price) + "). صندوق الوكالة بالسالب.", [mk, des, me, price].join("|"), { el: "calc" });
       if (!d.pseudo && d.quote && num(d.quote.price) && Math.abs(num(d.quote.price) - price) >= 1) add("quote", "السعر في الحسابات (" + f(price) + ") غير عن السعر اللي وافق عليه العميل (" + f(d.quote.price) + ").", price + "|" + num(d.quote.price), { el: "calc" });
       var its = (dl.items || []).filter(function (x) { return x && x.s; });
       /* البنود = سطور الحملة اللي تطلع في الفاتورة (الخدمة × الكمية × سعرها). نقارن مجموعها بالسعر، والفرق أقل من ريال (هللات التقريب) مو غلط */
@@ -237,6 +243,6 @@ window.ORD = (function () {
     return X;
   }
 
-  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, tone: tone, hasMk: hasMk, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
-    btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, svcOption: svcOption, dashSvc: dashSvc, money: money, sureGone: sureGone, io: io };
+  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
+    btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
 })();

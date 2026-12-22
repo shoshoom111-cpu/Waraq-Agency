@@ -101,14 +101,10 @@ const stOf = (d) => col === "requests" ? stageOf(d) : d.state;
 const stLabel = (d) => col === "requests" ? ORD.stLabel(d) : SNAME[d.state];
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
 function stepperHTML(d) {
-  const st = stageOf(d), t = d.times || {}, dt = (x) => x && x.toDate ? fmt.format(x.toDate()) : "";
-  const at = { new: 1, pricing: 2, prep: 3, lastpay: 4, done: 6, rejected: 1, refused: 2 }[st];
-  const steps = [["استلمنا الطلب", dt(d.createdAt)], ["قبلناه", dt(t.accepted)], ["التسعير وموافقة العميل", dt(t.answered)], ["التجهيز", dt(t.prep)], ["انتظار الدفعة الأخيرة", dt(t.lastpay)], ["اكتمل", dt(t.done)]];
-  const stop = st === "rejected" ? 1 : st === "refused" ? 2 : -1;
-  return `<ol class="stepper">` + steps.map(([l, w], i) => {
-    const cls = i === stop ? "stop" : i < at ? "done" : i === at ? "cur" : "";
-    const lab = i === stop ? (st === "rejected" ? "رفضناه" : "العميل اعتذر") : l;
-    return `<li class="${cls}"><i>${i < at && i !== stop ? "✓" : toAr(i + 1)}</i><b>${esc(lab)}</b>${w && i !== stop ? `<small>${esc(w)}</small>` : ""}</li>`;
+  /* نفس خطوات صفحة الطلبات (js/stages.js) */
+  return `<ol class="stepper">` + ORD.steps(d).map((x, i) => {
+    const w = x.t && x.t.toDate ? fmt.format(x.t.toDate()) : "";
+    return `<li class="${x.c}"><i>${x.c === "done" ? "✓" : toAr(i + 1)}</i><b>${esc(x.l)}</b>${w ? `<small>${esc(w)}</small>` : ""}</li>`;
   }).join("") + `</ol>`;
 }
 let EXEC = {};
@@ -201,8 +197,8 @@ async function approve(d) {
 const MK_URL = "https://book-campaigns.web.app/";
 const ALPHA = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 const PNAMES = ["إنستقرام", "تيك توك", "إكس", "سناب شات", "يوتيوب", "فيسبوك", "ثريدز"];
-const cleanH = (h) => String(h || "").trim().replace(/^@/, "").toLowerCase();
-function newCode(ms) { let c; do { c = ""; for (let i = 0; i < 6; i++) c += ALPHA.charAt(Math.floor(Math.random() * ALPHA.length)); } while (ms.some(m => m.code === c)); return c; }
+const cleanH = (h) => String(h || "").replace(/^[@\s]+|[@\s]+$/g, "").toLowerCase();
+function newCode(ms) { let c; do { c = ""; const a = crypto.getRandomValues(new Uint32Array(6)); for (let i = 0; i < 6; i++) c += ALPHA.charAt(a[i] % ALPHA.length); } while (ms.some(m => m.code === c)); return c; }
 async function approveJoin(d) {
   const snap = await F.getDocs(F.collection(db, "marketers"));
   const ms = snap.docs.map(x => ({ ...x.data(), id: x.id }));
@@ -482,6 +478,7 @@ function svcDetail(d) {
 }
 function reqEmpty(h, p) { $("loading").hidden = true; $("list").innerHTML = ""; $("empty").hidden = false; $("empty-h").textContent = h; $("empty-p").textContent = p; }
 function renderReq() {
+  $("rq-info").hidden = $("nr-open").hidden = col !== "requests"; /* تلميح المراحل و«إضافة طلب» يخصون طلبات الخدمة بس */
   $("q").hidden = col === "visits"; $("csv").hidden = col === "drafts" || col === "visits" || col === "messages";
   if (col === "drafts") return renderDrafts();
   if (col === "messages") return renderMsgs();
@@ -492,7 +489,7 @@ function renderReq() {
   if (!RQL[col]) { $("loading").hidden = false; $("list").innerHTML = ""; $("empty").hidden = true; return; }
   $("loading").hidden = true;
   const items = all.filter(matches);
-  if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا. طلب الخدمة يوصل لوحة المسوقين بعد ما يوافق العميل على السعر.");
+  if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا. واللي فيه مسوقين يطلع في لوحة المسوقين بعد ما يتحدد سعره.");
   if (!items.length) return reqEmpty("ما فيه نتائج", "غيّري الكلمة أو الحالة المختارة.");
   $("empty").hidden = true;
   /* القائمة تنرسم من جديد مع كل تحديث يوصل (حتى لما تحفظين خانة ثانية)، فاللي كتبتيه وما حفظتيه يرجع مكانه */
