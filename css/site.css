@@ -998,6 +998,8 @@ section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn)))
 .chap{top:var(--stt,128px);scale:calc(1 - var(--dp,0)*.035);translate:0 calc(var(--dp,0)*-14px)}
 .chap:last-child{margin-bottom:9vh}
 @media (max-width:860px){.chap{--stt:112px;scale:calc(1 - var(--dp,0)*.04);translate:0 calc(var(--dp,0)*-10px)}}
+html:has(.annc) .chap{--stt:176px}
+@media (max-width:860px){html:has(.annc) .chap{--stt:160px}}
 /* transparent boat */
 .band .bship{width:104px;height:auto;bottom:70px}
 .cover .cship{width:74px;height:auto;top:26px;margin-left:-43px}
