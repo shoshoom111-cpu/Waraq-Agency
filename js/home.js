@@ -65,7 +65,7 @@ var R={
       (vis(d.bullets).length?'<ul class="for">'+vis(d.bullets).map(function(b){return '<li>'+esc(b.text)+'</li>'}).join("")+'</ul>':'')+
       '</div><div class="stage" aria-hidden="true"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div>'+
       '<div class="book"><div class="book3d">'+[0,1,2,3,4,5].map(function(k){return '<div class="page" style="transform:translateZ('+(-6-k*6)+'px)"></div>'}).join("")+'<div class="back"></div>'+
-      '<div class="cover"><img class="cship" src="img/mark-512.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
+      '<div class="cover"><img class="cship" src="img/mark-192.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
       '<p>فكرة، محتوى، ونشر يصل للقارئ</p><div class="cstats">'+vis(d.bullets).slice(0,3).map(function(b){return '<span>'+esc(b.text)+'</span>'}).join("")+'</div></div></div></div>'+
       '</div><div class="shadow"></div></div></div></div></section>'+marquee();
   },
@@ -327,7 +327,7 @@ function heroNew(P){var h=P.home;
     '<div class="cta"><span class="mag"><a class="btn big" href="request.html">'+esc(h.cta1)+ic("ul","ul")+'</a></span><a class="btn line big" href="services.html">'+esc(h.cta2)+'</a></div>'+blocksHTML("home:hero")+
     '</div><div class="stage" aria-hidden="true"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div>'+
     '<div class="book"><div class="book3d">'+[0,1,2,3,4,5].map(function(k){return '<div class="page" style="transform:translateZ('+(-6-k*6)+'px)"></div>'}).join("")+'<div class="back"></div>'+
-    '<div class="cover"><img class="cship" src="img/mark-512.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
+    '<div class="cover"><img class="cship" src="img/mark-192.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
     '<p>'+esc(h.cover)+'</p><div class="cstats">'+h.stats.map(function(x){return '<span><b dir="ltr">'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></span>'}).join("")+'</div></div></div></div>'+
     '</div><div class="shadow"></div></div></div></div></section>'}
 function marqueeNew(P){var row=P.home.marquee.concat(P.home.marquee).map(function(t){return '<span>'+esc(t)+'<b aria-hidden="true">✦</b></span>'}).join("");
