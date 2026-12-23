@@ -395,6 +395,32 @@ document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-wi]"); if(b){wbox(+b.dataset.wi);return}
   var o=e.target.closest&&e.target.closest("[data-docopen]"); if(o)docData(o.dataset.docopen).then(function(u){window.open(u,"_blank","noopener")});
 });
+/* معاينة المقطع فوق الصورة: بالكمبيوتر لما يمر الماوس، وبالجوال 6 ثواني لما يوقف الزائر على البطاقة. الصورة هي الأساس */
+var PV={f:null,b:null,t:0,s:0};
+function pvStop(){clearTimeout(PV.t);if(PV.f)PV.f.remove();PV.f=PV.b=null}
+function pvPlay(fig,sec){
+  var o=fig.querySelector("[data-wi]"),it=o&&WITEMS[+o.dataset.wi],m=it&&it.kind==="video"&&String(it.link||"").match(/tiktok[.]com.*[/]video[/]([0-9]+)/),b=fig.querySelector(".wimg"),nc=navigator.connection;
+  if(!m||!b||PV.b===b||matchMedia("(prefers-reduced-motion:reduce)").matches||(nc&&nc.saveData))return;
+  pvStop();
+  var f=document.createElement("iframe");f.className="wprev";f.tabIndex=-1;f.title="";f.setAttribute("aria-hidden","true");f.allow="autoplay";
+  f.src="https://www.tiktok.com/player/v1/"+m[1]+"?autoplay=1&loop=1&controls=0&music_info=0&description=0&rel=0";
+  PV.f=f;PV.b=b;PV.s=sec||0;b.appendChild(f);
+}
+window.addEventListener("message",function(e){
+  if(!PV.f||e.source!==PV.f.contentWindow||e.origin!=="https://www.tiktok.com"||!e.data)return;
+  var say=function(t){PV.f.contentWindow.postMessage({type:t,"x-tiktok-player":true},"https://www.tiktok.com")};
+  if(e.data.type==="onPlayerReady"){say("mute");say("play")}
+  if(e.data.type==="onStateChange"&&e.data.value===1&&!PV.f.classList.contains("on")){say("mute");PV.f.classList.add("on");if(PV.s)PV.t=setTimeout(function(){var b=PV.b;pvStop();PV.b=b},PV.s*1000)}
+});
+if(matchMedia("(hover:hover)").matches){
+  document.addEventListener("mouseover",function(e){var g=e.target.closest&&e.target.closest(".work.k-video");if(!g){if(PV.b)pvStop();return}if(PV.b!==g.querySelector(".wimg")){pvStop();PV.t=setTimeout(function(){pvPlay(g)},250)}});
+}else{
+  var pvS=0;window.addEventListener("scroll",function(){clearTimeout(pvS);pvS=setTimeout(function(){
+    var best=null,d=innerHeight*.3;each(document.querySelectorAll(".work.k-video"),function(g){var r=g.getBoundingClientRect(),x=Math.abs(r.top+r.height/2-innerHeight/2);if(!g.hidden&&r.left>=-20&&r.right<=innerWidth+20&&x<d){d=x;best=g}});
+    if(best)pvPlay(best,6);else pvStop()},600)},{passive:true,capture:true});
+}
+/* زر الواتساب الثابت بالجوال */
+function waFab(b){return hasWA?'<a class="wafab" href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+(String(b.name||"").trim()||"رحلة ورق")+"."))+'" target="_blank" rel="noopener" aria-label="راسلنا على الواتساب">'+bIcon("wa")+'</a>':""}
 var BRAND_IC={
   wa:'<path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.88-.79-1.48-1.76-1.66-2.06-.17-.3-.02-.46.13-.6.13-.14.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.7.63.71.22 1.36.19 1.87.12.57-.09 1.76-.72 2-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.8h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37A9.86 9.86 0 0 1 2.16 12C2.16 6.55 6.6 2.12 12.06 2.12c2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.89-9.89 9.89m8.41-18.3A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.34.16 11.89c0 2.1.55 4.14 1.59 5.95L.06 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.48-8.41"/>',
   ig:'<path d="M12 0C8.74 0 8.33.02 7.05.07 5.78.13 4.9.33 4.14.63c-.79.3-1.46.72-2.12 1.38A5.86 5.86 0 0 0 .63 4.14C.33 4.9.13 5.78.07 7.05.01 8.33 0 8.74 0 12s.01 3.67.07 4.95c.06 1.27.26 2.15.56 2.91.3.79.72 1.46 1.38 2.12a5.86 5.86 0 0 0 2.13 1.38c.76.3 1.64.5 2.91.56C8.33 23.99 8.74 24 12 24s3.67-.01 4.95-.07c1.27-.06 2.15-.26 2.91-.56a5.86 5.86 0 0 0 2.12-1.38 5.86 5.86 0 0 0 1.38-2.12c.3-.76.5-1.64.56-2.91.06-1.28.07-1.69.07-4.95s-.01-3.67-.07-4.95c-.06-1.27-.26-2.15-.56-2.91a5.86 5.86 0 0 0-1.38-2.13A5.86 5.86 0 0 0 19.86.63c-.76-.3-1.64-.5-2.91-.56C15.67.01 15.26 0 12 0zm0 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.41.56.22.96.48 1.38.9.42.42.68.82.9 1.38.16.42.36 1.06.41 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.41 2.23-.22.56-.48.96-.9 1.38-.42.42-.82.68-1.38.9-.42.16-1.06.36-2.23.41-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.41a3.72 3.72 0 0 1-1.38-.9 3.72 3.72 0 0 1-.9-1.38c-.16-.42-.36-1.06-.41-2.23-.06-1.27-.07-1.65-.07-4.85s.01-3.58.07-4.85c.05-1.17.25-1.8.41-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.42-.16 1.06-.36 2.23-.41 1.27-.06 1.65-.07 4.85-.07zM12 5.84a6.16 6.16 0 1 0 0 12.32 6.16 6.16 0 0 0 0-12.32zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm7.85-10.4a1.44 1.44 0 1 1-2.88 0 1.44 1.44 0 0 1 2.88 0z"/>',
@@ -504,7 +530,7 @@ function footNew(P){
     it.push({href:safeUrl(x.url),icon:ic===IC.link?IC.book:ic,label:String(x.name||"").trim()||String(bl.title||"").trim()||socName(x.url),ext:/^https?:/i.test(x.url)})})});
   var soc=it.length?'<div class="fsoc">'+it.map(function(x){return '<a href="'+esc(x.href)+'"'+(x.ext?' target="_blank" rel="noopener"':'')+' aria-label="'+esc(x.label)+'" title="'+esc(x.label)+'">'+x.icon+'</a>'}).join("")+'</div>':'';
   var ctry=b.noCountry?"":(String(b.country||"").trim()||"المملكة العربية السعودية");
-  return '<footer class="sfoot" data-sec="brand"><div class="wrap ftop"><div class="fid"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
+  return waFab(b)+'<footer class="sfoot" data-sec="brand"><div class="wrap ftop"><div class="fid"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
     '<div class="fcopy"><p>'+esc(P.copyright)+' '+new Date().getFullYear()+'</p>'+(ctry?'<p class="fctry">'+esc(ctry)+'</p>':'')+'</div></div>'+soc+'</div>'+
     '<div class="wrap fbot"><nav aria-label="روابط الموقع">'+P.foot.filter(function(l){var n=(P.nav||[]).filter(function(x){return x[0]===l[0]})[0];return !(n&&((P.pages||{})[n[2]]||{}).hideNav)&&!(l[0]==="join.html"&&((P.pages||{}).join||{}).hideNav)}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return ["page.html?p="+encodeURIComponent(c.slug),c.nav||c.title||""]})).map(function(l){return '<a href="'+l[0]+'"'+(l[2]?' class="dim"':'')+'>'+esc(l[1])+'</a>'}).join("")+'</nav></div></footer>';
 }
