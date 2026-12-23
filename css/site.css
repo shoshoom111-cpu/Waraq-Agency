@@ -877,7 +877,7 @@ main{overflow-x:clip}
 .dsheet .toc li a{position:relative;flex-direction:column;justify-content:flex-start;gap:2px;height:100%;padding:12px 6px;text-align:center}
 .dsheet .toc li a::before{content:"";position:absolute;top:-28px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--card);border:3px solid var(--primary)}
 .dsheet .toc a span{font-weight:900;font-size:1.12rem}
-.dsheet .toc a small{font-weight:500;font-size:.82rem;line-height:1.5;color:var(--mfg)}
+.dsheet .toc a small{font-family:var(--body);font-weight:500;font-size:.9rem;line-height:1.5;color:var(--mfg)}
 .dsheet .toc a:hover{background:color-mix(in oklab,var(--accent) 38%,transparent)}
 .dsheet .toc a[aria-current]{background:none;color:var(--primary)}
 .dsheet .toc a[aria-current]:hover{background:color-mix(in oklab,var(--accent) 38%,transparent)}
