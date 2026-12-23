@@ -18,6 +18,8 @@ window.WaraqPages = {
   copyright: "وكالة رحلة ورق للدعاية والاعلان - جميع الحقوق محفوظة ©",
   style: { display: "EYEN Ammon", body: "Felfel", scale: "100" },
   announce: { on: false, text: "", link: "" },
+  /* قائمة الأقسام: كلمة الزر، واسم كل صفحة ووصفها (D) */
+  menu: { button: "الأقسام", home: "الرئيسية", homeD: "بداية الرحلة", services: "خدماتنا", servicesD: "ما نقدّمه لكتابك", campaigns: "الحملات", campaignsD: "حملات جاهزة للانطلاق", works: "أعمالنا", worksD: "مقاطع ولقاءات وتصاميم", about: "من نحن", aboutD: "قصتنا ومنهجنا", contact: "تواصل معنا", contactD: "واتساب وحساباتنا", track: "تتبّع طلبك", trackD: "أين وصل طلبك؟" },
   homeOrder: [{ id: "marquee" }, { id: "works" }, { id: "journey" }, { id: "why" }, { id: "cta" }],
   extra: {},
   blocks: {},
