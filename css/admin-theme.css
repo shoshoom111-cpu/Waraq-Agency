@@ -100,7 +100,7 @@ body:not([data-view=requests]) .tiles>button[aria-selected="true"]{color:var(--i
 .ordrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;margin-top:6px;border:1px solid var(--rule);border-radius:12px;background:var(--paper);font-family:var(--display);font-weight:700}
 .ordrow.off{opacity:.5}
 .ordrow .ops button[data-op=del]{display:none}
-.hsec .ops button[data-op=del]{display:none}
+.hsec>summary .ops button[data-op=del]{display:none}
 .pgtabs .newpg{border-style:dashed;color:var(--brand)}
 .pghead .acts{display:flex;align-items:center;gap:8px}
 .xsecs .addrow{display:flex;gap:8px;margin-top:8px}
