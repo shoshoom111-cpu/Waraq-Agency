@@ -909,6 +909,7 @@ const PSEC = {
 const FONT_OPTS = [["EYEN Ammon", "عين عمّون (خط الموقع)"], ["Felfel", "فلفل (خط الموقع)"], ["IBM Plex Sans Arabic", "آي بي إم بلكس"], ["Tajawal", "تجوّل"], ["Cairo", "القاهرة"], ["Almarai", "المراعي"], ["Noto Kufi Arabic", "نوتو كوفي"], ["Readex Pro", "ريدكس"], ["Amiri", "أميري (نسخ)"], ["Lalezar", "لاله‌زار (عريض)"]];
 const LOOK = [S("display", "خط العناوين", "select", { opts: FONT_OPTS }), S("body", "خط النصوص", "select", { opts: FONT_OPTS }),
   S("scale", "حجم النص في الموقع", "select", { opts: [["85", "أصغر"], ["90", "أصغر شوي"], ["100", "عادي"], ["110", "أكبر شوي"], ["120", "أكبر"]] })];
+const MENUF = [S("button", "كلمة الزر", "text", { hint: "فاضي = «الأقسام»" })].concat([["home", "الرئيسية"], ["services", "خدماتنا"], ["campaigns", "الحملات"], ["works", "أعمالنا"], ["about", "من نحن"], ["contact", "تواصل معنا"], ["track", "تتبّع طلبك"]].flatMap(x => [S(x[0], x[1] + ": الاسم"), S(x[0] + "D", x[1] + ": الوصف", "text", { hint: "فاضي = بدون وصف" })]));
 const ANNC = [S("on", "إظهار الشريط", "bool"), S("text", "نص الشريط", "text", { hint: "مثل: خصم ٢٠٪ على حملات معرض الرياض" }), S("link", "رابط عند الضغط (اختياري)", "text", { ltr: true, hint: "رابط يبدأ بـ https:// أو اسم صفحة مثل campaigns.html" })];
 const HOME_SEC_NAMES = { marquee: "الشريط المتحرك", works: "من أعمالنا", journey: "رحلة كتابك", why: "لماذا رحلة ورق", cta: "البطاقة الزرقاء الأخيرة" };
 const PAGES_UI = [
@@ -947,7 +948,7 @@ const SITE_PAGES = [
   { k: "contact", name: "تواصل معنا", page: "contact.html", parts: [["p", "pages.contact", "عنوان الصفحة"], ["p", "contact.fast", "الطريق الأسرع"], ["p", "contact.channels", "قنواتنا (الحسابات من «معلومات عامة»)"], ["p", "contact.support", "الدعم الفني"], ["p", "contact", "البطاقات الداكنة"]] },
   { k: "join", name: "انضم كمسوق", page: "join.html", parts: [["p", "pages.join", "عنوان الصفحة"], ["p", "join", "المميزات وعنوان النموذج"], ["s", "join", "نموذج الانضمام", ["fields", "button", "okTitle", "okText"]]] },
   { k: "track", name: "تتبّع طلبك", page: "track.html", parts: [["p", "pages.track", "عنوان الصفحة"]] },
-  { k: "look", name: "الخطوط والإعلان", page: "index.html", parts: [["f", "style", "الخطوط وحجم النص", LOOK], ["f", "announce", "شريط الإعلان أعلى الموقع", ANNC]] }
+  { k: "look", name: "الخطوط والأقسام والإعلان", page: "index.html", parts: [["f", "menu", "قائمة الأقسام (الزر والأسماء والأوصاف)", MENUF], ["f", "style", "الخطوط وحجم النص", LOOK], ["f", "announce", "شريط الإعلان أعلى الموقع", ANNC]] }
 ];
 /* صفحات الموقع تبويبات: تختارين صفحة وتطلع نصوصها لحالها، والمعاينة تفتح نفس الصفحة */
 function curPg() { const k = OPEN.home.pg; if (/^c:\d+$/.test(k || "") && CUR && CUR.data.pages && (CUR.data.pages.custom || [])[+k.slice(2)]) return k; return k === "brand" || SITE_PAGES.some(G => G.k === k) ? k : "home"; }
@@ -1009,7 +1010,7 @@ function sitePanel(D, open) {
   };
   const subOf = ([kind, path]) => {
     if (kind === "p" || kind === "pf") { const v = path ? getP(PD, path) : null; return v ? (v.title || v.eyebrow || v.story || v.note || "") : ""; }
-    if (kind === "f") { const v = PD[path] || {}; return path === "announce" ? (v.on ? v.text || "" : "مطفي") : [v.display, v.body].filter(Boolean).join(" · "); }
+    if (kind === "f") { const v = PD[path] || {}; return path === "menu" ? v.button || "" : path === "announce" ? (v.on ? v.text || "" : "مطفي") : [v.display, v.body].filter(Boolean).join(" · "); }
     const x = D.sections.find(y => y && y.type === path); if (!x) return "";
     const n = (x.data.items || x.data.a || []).length; return n ? "العدد: " + toAr(n) : (x.data.title || "");
   };
