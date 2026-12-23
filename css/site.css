@@ -952,3 +952,40 @@ section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn)))
 .chan.cmail p{margin:0;opacity:.8;font-size:1.15rem;text-align:right}
 @media (max-width:1000px){.chan.cmail{min-height:96px;padding:18px 20px}.chan.cmail .bic.mail{width:52px;height:52px;padding:11px}.chan.cmail p{font-size:1rem}}
 @media (max-width:560px){.chan.cmail{gap:10px;padding:16px}.chan.cmail>.ic{display:none}.chan.cmail>div{gap:12px}.chan.cmail .bic.mail{width:44px;height:44px;padding:9px;border-radius:.9rem}.chan.cmail p{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:.95rem}}
+/* theme: notebook */
+:root{--gl:color-mix(in oklab,var(--primary) 9%,transparent);--grid:linear-gradient(var(--gl) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,var(--gl) 1px,transparent 1px) 0 0/28px 100%;--t1:polygon(-20px -30px,calc(100% + 20px) -30px,calc(100% + 20px) 50%,100.0% calc(100% - 2px),93.8% calc(100% - 4px),87.7% calc(100% - 6px),80.6% calc(100% - 0px),75.5% calc(100% - 3px),68.3% calc(100% - 10px),62.5% calc(100% - 8px),56.2% calc(100% - 6px),49.4% calc(100% - 6px),44.3% calc(100% - 5px),37.9% calc(100% - 7px),30.6% calc(100% - 8px),25.1% calc(100% - 3px),18.0% calc(100% - 9px),12.5% calc(100% - 7px),6.9% calc(100% - 7px),0.0% calc(100% - 9px),-20px 50%);--t2:polygon(0 0,100% 0,100.0% calc(100% - 6px),97.5% calc(100% - 2px),96.0% calc(100% - 0px),93.2% calc(100% - 13px),90.2% calc(100% - 8px),88.8% calc(100% - 1px),86.2% calc(100% - 10px),84.0% calc(100% - 10px),81.3% calc(100% - 3px),78.9% calc(100% - 7px),78.0% calc(100% - 8px),75.4% calc(100% - 5px),73.1% calc(100% - 1px),70.1% calc(100% - 9px),68.5% calc(100% - 6px),65.2% calc(100% - 4px),63.2% calc(100% - 4px),61.9% calc(100% - 3px),59.7% calc(100% - 12px),56.1% calc(100% - 5px),54.5% calc(100% - 0px),52.2% calc(100% - 13px),49.4% calc(100% - 8px),47.1% calc(100% - 8px),46.1% calc(100% - 3px),42.4% calc(100% - 1px),41.0% calc(100% - 0px),38.0% calc(100% - 7px),37.0% calc(100% - 6px),33.9% calc(100% - 9px),31.2% calc(100% - 8px),29.0% calc(100% - 9px),28.0% calc(100% - 1px),25.1% calc(100% - 8px),22.2% calc(100% - 4px),21.2% calc(100% - 14px),17.6% calc(100% - 10px),16.6% calc(100% - 3px),13.8% calc(100% - 1px),11.1% calc(100% - 9px),9.2% calc(100% - 11px),6.2% calc(100% - 5px),5.1% calc(100% - 8px),2.2% calc(100% - 6px),0.0% calc(100% - 14px))}
+.grain{background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:28px 28px}
+.phead::after,.hero::after{content:"";position:absolute;inset:auto 0 -1px;height:18px;background:var(--bg);clip-path:polygon(0 100%,100% 100%,100% 30%,96% 80%,91% 35%,87% 75%,82% 25%,78% 70%,73% 40%,69% 85%,64% 30%,60% 75%,55% 35%,51% 80%,46% 25%,42% 70%,37% 40%,33% 85%,28% 30%,24% 75%,19% 35%,15% 80%,10% 25%,6% 70%,0 40%)}
+.hero::after{display:none}
+.card:not(.star),.work,.steps li,.supcard,.jform{background:var(--grid),var(--card);border:0;clip-path:var(--t1);border-radius:1.4rem 1.4rem 0 0;padding-bottom:40px;box-shadow:none}
+.card.star{clip-path:var(--t1);border-radius:1.4rem 1.4rem 0 0;padding-bottom:42px;box-shadow:none}
+.pk,.works,.wgrid3,.steps,.jgrid,.ct-sup .wrap{filter:drop-shadow(0 10px 14px rgba(20,26,53,.12))}
+.work{padding:14px 14px 22px}.work .wimg{border-radius:.9rem;overflow:hidden}.work figcaption{padding:16px 8px 6px}
+.steps li{clip-path:none;padding-bottom:32px;border-radius:1.4rem}
+.band,.fastcard,.chap{clip-path:var(--t2);border-radius:2rem 2rem 0 0}
+.chap{box-shadow:none}
+.chap::before,.fastcard::before,.band::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;background:linear-gradient(color-mix(in oklab,currentColor 12%,transparent) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,color-mix(in oklab,currentColor 12%,transparent) 1px,transparent 1px) 0 0/28px 100%}
+.chap:nth-child(6n+3){background:var(--card);border:0}
+.chap>*,.fastcard>*,.band>*{position:relative}
+.chap .bigno,.fglow,.band .bship,.band .waves{position:absolute}
+.steps::before{width:0;background:none;border-right:3px dashed color-mix(in oklab,var(--primary) 45%,transparent)}
+.steps::after{width:0;background:none;border-right:3px solid var(--primary)}
+.steps li::before{background:var(--card);border:3px solid var(--primary);color:var(--primary);width:44px;height:44px}
+.eyebrow{display:inline-flex;align-items:center;gap:8px}
+.wfilter button,.aud{border-radius:.9rem}.aud .pill,.aud button{border-radius:.7rem}
+.cbtn{border-radius:.9rem}
+.faqs .faq{border:0;background:var(--grid),var(--card);border-radius:1.4rem 1.4rem 0 0;padding:6px 26px 22px;clip-path:var(--t1)}
+.faqs .faq details{border-top:2px dashed color-mix(in oklab,var(--primary) 28%,transparent)}
+.sheet{background-image:linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:14px 14px}
+.cover{padding:22px 24px 26px 22px;background:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px) 0 0/100% 24px,linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px) 0 0/24px 100%,var(--primary)}
+.cover::after{display:none}
+.cover .live{display:none}
+.cover::before{content:"";position:absolute;top:62px;left:26px;right:34px;height:26px;border-top:3px dashed rgba(255,255,255,.55);border-radius:50%/100% 100% 0 0}
+.cover .cship{left:50%;top:30px;width:64px;height:64px;margin-left:-38px;border-radius:0;rotate:-4deg;opacity:1;mix-blend-mode:normal;z-index:2;animation:rock 5s ease-in-out infinite}
+.cin{justify-content:flex-end}
+.cin>div:last-child{color:var(--primary);background:var(--grid),var(--card);background-size:100% 20px,20px 100%,auto;padding:22px 16px 26px;border-radius:.5rem .5rem 0 0;clip-path:polygon(0 0,100% 0,100.0% calc(100% - 2px),93.2% calc(100% - 6px),85.7% calc(100% - 2px),79.0% calc(100% - 8px),71.4% calc(100% - 5px),63.9% calc(100% - 0px),56.9% calc(100% - 6px),49.3% calc(100% - 8px),42.4% calc(100% - 2px),35.0% calc(100% - 10px),29.0% calc(100% - 9px),21.6% calc(100% - 0px),14.0% calc(100% - 5px),6.5% calc(100% - 10px),0.0% calc(100% - 4px));text-align:center;rotate:-1.2deg}
+.cin .wm{content:url(../img/wordmark-blue.png);height:118px;margin:0 auto}
+.cin p{color:var(--fg);opacity:1}
+.cstats{border-top:2px dashed color-mix(in oklab,var(--primary) 40%,transparent)}
+.cstats>*:first-child{color:inherit}
+@media (max-width:767px){.cin .wm{height:88px}.faqs .faq{padding:4px 18px 18px}}
