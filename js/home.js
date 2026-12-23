@@ -42,7 +42,7 @@ function two(n){return (n<10?"0":"")+n}
 /* كلمات تطلع من تحت وحدة ورا الثانية */
 function words(t,delay){return String(t||"").split(/\s+/).filter(Boolean).map(function(w,i){return '<span class="w"><span style="--i:'+i+';--d:'+(delay||0)+'s">'+esc(w)+'&nbsp;</span></span>'}).join("")}
 function head(n,d,c){return NOHEAD?'':'<div class="head'+(c?" c":"")+'"><div><span class="eyebrow">— '+esc(d.eyebrow||(n?two(n):"")||"")+'</span><h2>'+esc(d.title)+'</h2></div>'+(d.sub?'<p>'+esc(d.sub)+'</p>':'')+'</div>'}
-var SHIP="img/mark-192.png", WAVES='<svg class="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/></svg>';
+var SHIP="img/boat.png", WAVES='<svg class="waves" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/><path d="M0 60 C 150 20, 300 100, 450 60 S 750 20, 900 60 S 1150 100, 1200 60"/></svg>';
 /* بطاقة زرقاء كبيرة بقارب وأمواج (دار نشر؟ / جاهز تبدأ؟) */
 function bigCTA(title,text,btnText,href,i){
   return '<section class="ctaw"'+(i!=null?' data-sec="'+i+'"':'')+'><div class="wrap"><div class="band"><img class="bship" src="'+SHIP+'" alt="" aria-hidden="true">'+WAVES+
@@ -65,7 +65,7 @@ var R={
       (vis(d.bullets).length?'<ul class="for">'+vis(d.bullets).map(function(b){return '<li>'+esc(b.text)+'</li>'}).join("")+'</ul>':'')+
       '</div><div class="stage" aria-hidden="true"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div>'+
       '<div class="book"><div class="book3d">'+[0,1,2,3,4,5].map(function(k){return '<div class="page" style="transform:translateZ('+(-6-k*6)+'px)"></div>'}).join("")+'<div class="back"></div>'+
-      '<div class="cover"><img class="cship" src="img/mark-192.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
+      '<div class="cover"><img class="cship" src="img/boat.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
       '<p>فكرة، محتوى، ونشر يصل للقارئ</p><div class="cstats">'+vis(d.bullets).slice(0,3).map(function(b){return '<span>'+esc(b.text)+'</span>'}).join("")+'</div></div></div></div>'+
       '</div><div class="shadow"></div></div></div></div></section>'+marquee();
   },
@@ -327,7 +327,7 @@ function heroNew(P){var h=P.home;
     '<div class="cta"><span class="mag"><a class="btn big" href="request.html">'+esc(h.cta1)+ic("ul","ul")+'</a></span><a class="btn line big" href="services.html">'+esc(h.cta2)+'</a></div>'+blocksHTML("home:hero")+
     '</div><div class="stage" aria-hidden="true"><div class="sheet s1"></div><div class="sheet s2"></div><div class="sheet s3"></div>'+
     '<div class="book"><div class="book3d">'+[0,1,2,3,4,5].map(function(k){return '<div class="page" style="transform:translateZ('+(-6-k*6)+'px)"></div>'}).join("")+'<div class="back"></div>'+
-    '<div class="cover"><img class="cship" src="img/mark-192.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
+    '<div class="cover"><img class="cship" src="img/boat.png" alt=""><span class="spine"></span><div class="cin"><span class="live"><i></i>مباشر</span><div><img class="wm" src="img/wordmark-white.png" alt="">'+
     '<p>'+esc(h.cover)+'</p><div class="cstats">'+h.stats.map(function(x){return '<span><b dir="ltr">'+esc(x[0])+'</b><small>'+esc(x[1])+'</small></span>'}).join("")+'</div></div></div></div>'+
     '</div><div class="shadow"></div></div></div></div></section>'}
 function marqueeNew(P){var row=P.home.marquee.concat(P.home.marquee).map(function(t){return '<span>'+esc(t)+'<b aria-hidden="true">✦</b></span>'}).join("");
@@ -641,8 +641,9 @@ function paint(){
   each(document.querySelectorAll(".wgrid"),function(g){var r=g.getBoundingClientRect(),h=window.innerHeight,wp=Math.max(0,Math.min(1,(.85*h-r.top)/(r.height+.35*h))),cs=g.children,n=cs.length;
     each(cs,function(c,k){c.style.setProperty("--lit",Math.max(0,Math.min(1,(wp-k/n)*n)).toFixed(3))})});
   var stk=document.querySelector(".stack");
-  if(stk){var sr=stk.getBoundingClientRect(),span=Math.max(1,stk.offsetHeight-window.innerHeight),sp=Math.max(0,Math.min(1,-sr.top/span)),ch=stk.querySelectorAll(".chap"),tot=ch.length;
-    each(ch,function(c,k){var a=k/tot,t=sp<=a?0:(sp-a)/(1-a);c.style.setProperty("--sc",(1-t*(tot-k)*.04).toFixed(4))})}
+  if(stk){var ch=stk.querySelectorAll(".chap"),st=ch[0]?parseFloat(getComputedStyle(ch[0]).top)||0:0,sd=window.innerHeight*.45,dp=0,q=[];
+    each(ch,function(c){q.push(Math.max(0,Math.min(1,1-(c.getBoundingClientRect().top-st)/sd)))});
+    for(var ck=ch.length-1;ck>=0;ck--){ch[ck].style.setProperty("--dp",Math.min(2,dp).toFixed(4));dp+=q[ck]}}
 }
 
 /* ---------- drawer ---------- */
