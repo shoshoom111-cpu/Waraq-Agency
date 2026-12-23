@@ -257,15 +257,18 @@ function render(content){
   PCUR=P; var main=buildMain(ctx,P);
   var cq=new URLSearchParams(location.search).get("p")||"";
   var hid=function(k){return k&&k!=="home"&&((P.pages||{})[k]||{}).hideNav};
-  var navL=P.nav.filter(function(n){return !hid(n[2])}).map(function(n){return {href:n[0],text:n[1],cur:PG===n[2]}}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return {href:"page.html?p="+encodeURIComponent(c.slug),text:c.nav||c.title||"",cur:PG==="page"&&cq===c.slug}}));
+  // أسماء الأقسام وأوصافها وكلمة الزر من الإدارة: «الخطوط والأقسام والإعلان» ← قائمة الأقسام
+  var M=P.menu||{};M.button=String(M.button||"").trim()||"الأقسام";
+  P.nav.forEach(function(n){var t=String(M[n[2]]||"").trim();if(t){n[1]=t;P.foot.forEach(function(f){if(f[0]===n[0])f[1]=t})}});
+  var navL=P.nav.filter(function(n){return !hid(n[2])}).map(function(n){return {href:n[0],text:n[1],d:String(M[n[2]+"D"]||"").trim(),cur:PG===n[2]}}).concat((P.custom||[]).filter(function(c){return c&&!c.hidden&&c.showNav&&c.slug}).map(function(c){return {href:"page.html?p="+encodeURIComponent(c.slug),text:c.nav||c.title||"",cur:PG==="page"&&cq===c.slug}}));
   var html='<a class="skip" href="request.html">انتقل إلى طلب الخدمة</a><div class="prog" aria-hidden="true"></div>'+
     '<div class="top" data-sec="brand">'+annc(P)+'<header class="mast"><a class="brand" href="index.html" aria-label="رحلة ورق للدعاية والإعلان — الرئيسية"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a>'+
     '<nav aria-label="أقسام الموقع">'+navL.map(function(it){return '<a href="'+it.href+'"'+(it.cur?' aria-current="page"':'')+'>'+esc(it.text)+'</a>'}).join("")+'</nav>'+
     '<span class="mright"><a class="btn mcta" href="request.html">'+cta+ic("ul","ul")+'</a>'+
-    '<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="فتح القائمة"><span></span><span></span><span></span></button></span></header></div>'+
+    '<button type="button" class="burger" aria-expanded="false" aria-controls="drawer" aria-label="'+esc(M.button)+'"><b>'+esc(M.button)+'</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg></button></span></header></div>'+
     '<div class="drawer" id="drawer" hidden><div class="dsheet" role="dialog" aria-modal="true" aria-label="القائمة">'+
       '<div class="dtop"><a class="brand" href="index.html"><img class="mk" src="img/mark-192.png" alt="" width="44" height="44"><img class="logo" src="img/wordmark-blue.png" alt="رحلة ورق" width="42" height="44"></a><button type="button" class="dclose" aria-label="إغلاق القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
-      '<ol class="toc">'+navL.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+it.href+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span></a></li>'}).join("")+'</ol>'+
+      '<ol class="toc">'+navL.map(function(it,k){return '<li style="--k:'+k+'"><a href="'+it.href+'"'+(it.cur?' aria-current="page"':'')+'><span>'+esc(it.text)+'</span>'+(it.d?'<small>'+esc(it.d)+'</small>':'')+'</a></li>'}).join("")+'</ol><img class="rboat" src="img/mark-192.png" alt="">'+
     '</div></div>'+
     '<main id="top" class="pg-'+PG+'">'+main+'</main>'+footNew(P);
   var y=window.scrollY;
@@ -395,7 +398,7 @@ document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("[data-wi]"); if(b){wbox(+b.dataset.wi);return}
   var o=e.target.closest&&e.target.closest("[data-docopen]"); if(o)docData(o.dataset.docopen).then(function(u){window.open(u,"_blank","noopener")});
 });
-/* معاينة المقطع فوق الصورة: بالكمبيوتر لما يمر الماوس، وبالجوال 6 ثواني لما يوقف الزائر على البطاقة. الصورة هي الأساس */
+/* معاينة المقطع فوق الصورة: بالكمبيوتر لما يمر الماوس، وبالجوال 3 ثواني لما يوقف الزائر على البطاقة. الصورة هي الأساس */
 var PV={f:null,b:null,t:0,s:0};
 function pvStop(){clearTimeout(PV.t);if(PV.f)PV.f.remove();PV.f=PV.b=null}
 function pvPlay(fig,sec){
@@ -413,11 +416,11 @@ window.addEventListener("message",function(e){
   if(e.data.type==="onStateChange"&&e.data.value===1&&!PV.f.classList.contains("on")){say("mute");PV.f.classList.add("on");if(PV.s)PV.t=setTimeout(function(){var b=PV.b;pvStop();PV.b=b},PV.s*1000)}
 });
 if(matchMedia("(hover:hover)").matches){
-  document.addEventListener("mouseover",function(e){var g=e.target.closest&&e.target.closest(".work.k-video");if(!g){if(PV.b)pvStop();return}if(PV.b!==g.querySelector(".wimg")){pvStop();PV.t=setTimeout(function(){pvPlay(g)},250)}});
+  document.addEventListener("mouseover",function(e){var g=e.target.closest&&e.target.closest(".work.k-video");if(!g){if(PV.b)pvStop();return}if(PV.b!==g.querySelector(".wimg")){pvStop();PV.t=setTimeout(function(){pvPlay(g,3)},250)}});
 }else{
   var pvS=0;window.addEventListener("scroll",function(){clearTimeout(pvS);pvS=setTimeout(function(){
     var best=null,d=innerHeight*.3;each(document.querySelectorAll(".work.k-video"),function(g){var r=g.getBoundingClientRect(),x=Math.abs(r.top+r.height/2-innerHeight/2);if(!g.hidden&&r.left>=-20&&r.right<=innerWidth+20&&x<d){d=x;best=g}});
-    if(best)pvPlay(best,6);else pvStop()},600)},{passive:true,capture:true});
+    if(best)pvPlay(best,3);else pvStop()},600)},{passive:true,capture:true});
 }
 /* زر الواتساب الثابت بالجوال */
 function waFab(b){return hasWA?'<a class="wafab" href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+(String(b.name||"").trim()||"رحلة ورق")+"."))+'" target="_blank" rel="noopener" aria-label="راسلنا على الواتساب">'+bIcon("wa")+'</a>':""}
@@ -644,9 +647,12 @@ function paint(){
 
 /* ---------- drawer ---------- */
 var REDUCE=!!(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches);
+/* قائمة الأقسام «خريطة الرحلة»: كل صفحة محطة، والقارب واقف على الصفحة الحالية ويبحر للمحطة اللي يأشر عليها الزائر */
+function sail(li){var d=$("drawer"),l=li||(d&&(d.querySelector(".toc [aria-current]")||d.querySelector(".toc a")).parentNode);if(!l)return;var s=d.querySelector(".dsheet");s.style.setProperty("--bx",(l.parentNode.offsetLeft+l.offsetLeft+l.offsetWidth/2)+"px");s.style.setProperty("--by",(l.parentNode.offsetTop+l.offsetTop+l.offsetHeight/2)+"px")}
+["mouseover","focusin"].forEach(function(t){document.addEventListener(t,function(e){if(!e.target.closest||!document.documentElement.classList.contains("dopen"))return;sail(e.target.closest(".dsheet .toc li"))})});
 function drawer(open,refocus){
   var d=$("drawer"), b=document.querySelector(".burger"), R2=document.documentElement; if(!d)return;
-  if(open){d.hidden=false;void d.offsetWidth;R2.classList.add("dopen");if(b)b.setAttribute("aria-expanded","true");var f=d.querySelector(".dclose");if(f)f.focus({preventScroll:true});return}
+  if(open){d.hidden=false;d.style.setProperty("--dt",Math.round(document.querySelector(".mast").getBoundingClientRect().bottom)+"px");sail();void d.offsetWidth;R2.classList.add("dopen");if(b)b.setAttribute("aria-expanded","true");var f=d.querySelector(".dclose");if(f)f.focus({preventScroll:true});return}
   if(!R2.classList.contains("dopen"))return;
   R2.classList.remove("dopen");if(b)b.setAttribute("aria-expanded","false");
   setTimeout(function(){if(!R2.classList.contains("dopen"))d.hidden=true},REDUCE?0:420);
@@ -654,7 +660,7 @@ function drawer(open,refocus){
 }
 document.addEventListener("click",function(e){
   if(!e.target.closest)return;
-  if(e.target.closest(".burger")){drawer(true);return}
+  if(e.target.closest(".burger")){var op=document.documentElement.classList.contains("dopen");drawer(!op,op);return}
   if(e.target.closest(".dclose")||e.target.id==="drawer"){drawer(false,true);return}
   if(e.target.closest(".drawer a,.drawer [data-trk]"))drawer(false,false);
 });
