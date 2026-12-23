@@ -9,6 +9,7 @@
   var STAGE = {
     "new": ["وصلنا طلبك", "نراجعه ونتواصل معك قريب."],
     pricing: ["نجهّز لك عرض السعر", "نتواصل معك على الواتساب بعرض واضح."],
+    firstpay: ["بانتظار الدفعة المقدمة", "وافقت على العرض، ونبدأ التجهيز أول ما توصلنا الدفعة المقدمة."],
     prep: ["طلبك قيد التجهيز", "وافقت على العرض، ونجهّز الحملة الحين."],
     done: ["اكتمل طلبك", "شكرًا لثقتك."],
     rejected: ["ما قدرنا نخدمك في هالطلب", "تقدر تتواصل معنا لو عندك سؤال."],
@@ -30,7 +31,7 @@
       .then(function (d) {
         if (!d || !d.fields) { out.innerHTML = '<p class="trk-err">ما لقينا طلب بالرقم <b dir="ltr">' + esc(code) + '</b>. تأكد من الرقم، أو راسلنا على الواتساب.</p>'; return; }
         var f = d.fields, st = val(f.stage) || "new", s = STAGE[st] || STAGE["new"], sv = (val(f.services) || []).filter(function (x, k, l) { return l.indexOf(x) === k; }), pk = val(f.pkg), at = val(f.at), nt = val(f.note);
-        var i = ORDER.indexOf(st), closed = st === "rejected" || st === "refused";
+        var i = st === "firstpay" ? 1.5 : ORDER.indexOf(st), closed = st === "rejected" || st === "refused";
         out.innerHTML = '<div class="trk-res"><p class="trk-no">طلب <b dir="ltr">#' + esc(code) + '</b>' + (at ? ' · ' + esc(fmt(at)) : '') + '</p>' +
           '<h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p>' +
           (closed ? '' : '<ol class="trk-steps">' + ["وصل", "التسعير", "التجهيز", "اكتمل"].map(function (t, k) { return '<li class="' + (k < i ? "ok" : k === i ? "now" : "") + '">' + t + '</li>'; }).join("") + '</ol>') +

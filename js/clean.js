@@ -30,6 +30,29 @@ window.msgFor = function (t, name) { return window.pubName(name) ? String(t).rep
 window.clipN = function (n) { return window.numW(n, "مقطع واحد", "مقطعين", "مقاطع", "مقطع"); };
 window.linkN = function (n) { return window.numW(n, "رابط واحد", "رابطين", "روابط", "رابط"); };
 window.numW = function (n, one, two, few, many) { n = Number(String(n == null ? "" : n).replace(/,/g, "")) || 0; var r = n % 100; return n === 1 ? one : n === 2 ? two : Math.round(n).toLocaleString("en-US") + " " + (r > 2 && r < 11 ? few : many); };
+window.viewN = function (n) { return window.numW(n, "مشاهدة وحدة", "مشاهدتين", "مشاهدات", "مشاهدة"); };
+/* المشاهدات مثل ما تنكتب من التطبيق: 12500 أو 12,500 أو ١٢٥٠٠ أو 12.5K أو «12.5 ألف». فاضي = null، واللي ما ينفهم = NaN */
+window.viewsOf = function (t) {
+  "use strict";
+  t = String(t == null ? "" : t).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 1776; }).toLowerCase()
+    .replace(/[,\u060C](?=\d{1,2}\s*(k|m|ألف|الف|مليون)\s*$)/, ".").replace(/\u066B/g, ".").replace(/[\u066C,\u060C\s\u2066-\u2069]/g, "");
+  if (!t) return null; if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
+  var m = /^(\d+)(\.\d+)?(k|m|ألف|الف|مليون)?$/.exec(t), n = !m || (m[2] && !m[3]) ? NaN : Math.round(Number(m[1] + (m[2] || "")) * (!m[3] ? 1 : m[3] === "m" || m[3] === "مليون" ? 1e6 : 1e3));
+  return n > 1e11 ? NaN : n;
+};
+/* مجموع مشاهدات الروابط (sum)، وكم رابط (all)، وكم منها ما انكتبت مشاهداته (miss). الرابط المكرر (نفس المسوق حطه مرتين لنفس الكتاب) ينحسب مرة وحدة */
+window.viewSum = function (ls) {
+  "use strict";
+  var u = {}, r = { sum: 0, n: 0, all: 0, miss: 0 };
+  ls.forEach(function (l) { var k = l.b + "|" + l.m + "|" + String(l.url || "").trim().replace(/\/+$/, "").toLowerCase(); if (!(k in u)) { u[k] = null; r.all++; } if (l.views != null && (u[k] == null || l.views > u[k])) u[k] = l.views; });
+  Object.keys(u).forEach(function (k) { if (u[k] != null) { r.sum += u[k]; r.n++; } }); r.miss = r.all - r.n; return r;
+};
+/* مبلغ مكتوب بيدك: يقبل ١٢٣ و 1,500 والمسافات. اللي ما ينفهم = صفر */
+window.amtOf = function (t) {
+  "use strict";
+  var n = Number(String(t == null ? "" : t).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/\u066B/g, ".").replace(/[\u066C,\u060C\s\u2066-\u2069]/g, ""));
+  return isFinite(n) ? n : 0;
+};
 /* رابط البريد من بريد كتبه الزائر: أي ? أو & فيه تنكتب كنص، عشان ما يقدر يضيف مستلم أو رسالة */
 window.mailTo = function (e) { return "mailto:" + encodeURIComponent(String(e || "").trim()).replace(/%40/g, "@"); };
 /* المكتوب لمسوّقين الكتاب في لوحة المسوقين: sum = مجموع مبالغهم.
@@ -59,6 +82,14 @@ window.mkGo = function (d, x) {
   "use strict";
   var mk = Number(d.mk) || 0;
   return x.done || (x.sum > 0 && ((d.mkSet != null && Math.abs(mk - d.mkSet) < 0.5) || (x.can && x.sum > mk)));
+};
+/* الدفعة المقدمة: ما يبدأ التجهيز قبل ما تنسجّل. المطلوب = نسبتها المكتوبة في العرض × السعر (صفر = ما فيه دفعة مقدمة).
+   العرض اللي ما انكتبت فيه النسبة: يكفي أي مبلغ. q = العرض، dl = حملته في الحسابات (منها السعر الحالي والمستلم)، ok = وصلت أو ما تلزم */
+window.firstPay = function (q, dl) {
+  "use strict";
+  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; }; q = q || {};
+  var known = q.deposit != null && q.deposit !== "", pct = Math.min(100, Math.max(0, num(q.deposit))), price = num((dl || q).price), got = num(dl && dl.got), need = Math.round(price * pct / 100);
+  return { pct: pct, need: need, got: got, price: price, ok: !(price > 0) || (known ? !need || got > need - 1 : got > 0) };
 };
 /* أجور الفريق على الخدمات: تختارين مين ياخذها من هالثلاثة. في الحملة والعرض: des = مجموعها، و fees = كم لكل واحد ({cam:30, prt:10}).
    اللي ما فيها fees (حملة قديمة، أو كلها للمصمم)، أو مجموع fees ما يطابق des: كلها للمصمم */

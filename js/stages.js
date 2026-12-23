@@ -4,13 +4,14 @@
    نسختين متطابقات: marketers-site/js/stages.js و الوكالة/js/stages.js (ومعهم clean.js). أي تعديل هنا ينحط هناك بعد */
 window.ORD = (function () {
   "use strict";
-  var NAME = { new: "جديد", pricing: "بالتسعير", prep: "قيد التجهيز", lastpay: "انتظار الدفعة الأخيرة", done: "مكتمل", rejected: "مرفوض", refused: "العميل اعتذر" };
+  var NAME = { new: "جديد", pricing: "بالتسعير", firstpay: "انتظار الدفعة المقدمة", prep: "قيد التجهيز", lastpay: "انتظار الدفعة الأخيرة", done: "مكتمل", rejected: "مرفوض", refused: "العميل اعتذر" };
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
   function fmtN(n) { return Math.round(num(n)).toLocaleString("en-US"); }
   /* رقم أو تاريخ لاتيني وسط جملة عربية: نعزله عشان ما ينقلب ترتيبه (#AB12CD ما يصير AB12CD#) */
   function ltr(t) { return "\u2066" + t + "\u2069"; }
   /* رقم الطلب اللي يشوفه العميل: أول 6 حروف من معرّفه */
   function refNo(d) { return String(d && d.id || "").slice(0, 6).toUpperCase(); }
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function nm(x) { return String(x || "").replace(/[\s\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase(); }
 
   /* ---------- المرحلة ----------
@@ -19,25 +20,77 @@ window.ORD = (function () {
   function rawStage(d) { return d.stage || (d.state === "rejected" ? "rejected" : d.state === "approved" ? "prep" : d.agencyOk ? "pricing" : "new"); }
   function stageOf(d) { var s = rawStage(d); return s === "prep" && d.lastPay === true ? "lastpay" : s; }
   function stLabel(d) { var s = stageOf(d); return s === "pricing" && d.quote && d.quote.price && !d.answer ? "بانتظار رد العميل" : NAME[s] || s; }
-  /* خطوات الطلب الست مع حالتها (done خلصت، cur وصلناها، stop توقّف عندها). التاريخ يطلع بس على خطوة وصلناها:
-     الطلب اللي رجع للتسعير باقي فيه تاريخ التجهيز القديم، وما ينعرض لين يوصل للتجهيز من جديد */
-  function steps(d) {
-    var st = stageOf(d), t = d.times || {}, at = { new: 1, pricing: 2, prep: 3, lastpay: 4, done: 6, rejected: 1, refused: 2 }[st], stop = st === "rejected" || st === "refused" ? at : -1, here = st === "prep" || st === "lastpay";
-    return [["استلمنا الطلب", d.createdAt], ["قبلناه", t.accepted], ["السعر وموافقة العميل", t.answered], ["التجهيز", t.prep], ["انتظار الدفعة الأخيرة", t.lastpay], ["اكتمل", t.done]].map(function (x, i) {
-      return { l: i === stop ? (st === "rejected" ? "رفضناه" : "العميل اعتذر") : x[0], c: i === stop ? "stop" : i < at ? "done" : i === at ? "cur" : "", t: (i < at || (i === at && here)) && x[1] || null };
-    });
+  /* خطوات الطلب السبع مع حالتها (done خلصت، cur وصلناها، stop توقّف عندها). التاريخ يطلع بس على خطوة وصلناها:
+     الطلب اللي رجع للتسعير باقي فيه تاريخ التجهيز القديم، وما ينعرض لين يوصل للتجهيز من جديد.
+     «الدفعة المقدمة» ما تتعلّم ✓ إلا وهي مسجّلة (miss = تعدّاها وما انسجّلت)، وما تطلع لو عرضه ما فيه دفعة مقدمة أو ماله سعر عندنا.
+     deal = حملته في الحسابات: null ما له حملة، undefined الحسابات ما تحمّلت بعد */
+  function steps(d, deal) {
+    var st = stageOf(d), t = d.times || {}, at = { new: 1, pricing: 2, firstpay: 3, prep: 4, lastpay: 5, done: 7, rejected: 1, refused: 2 }[st], stop = st === "rejected" || st === "refused" ? at : -1, here = st === "prep" || st === "lastpay";
+    var past = here || st === "done", f = first(d, deal), dep = (d.quote || {}).deposit, none = st !== "firstpay" && (f.price > 0 ? dep != null && dep !== "" && !f.need : past);
+    return [["استلمنا الطلب", d.createdAt], ["قبلناه", t.accepted], ["السعر وموافقة العميل", t.answered], ["الدفعة المقدمة"], ["التجهيز", t.prep], ["انتظار الدفعة الأخيرة", t.lastpay], ["اكتمل", t.done]].map(function (x, i) {
+      var miss = i === 3 && past && !f.ok;
+      return { l: i === stop ? (st === "rejected" ? "رفضناه" : "العميل اعتذر") : x[0], c: i === stop ? "stop" : miss ? "miss" : i < at ? "done" : i === at ? "cur" : "", t: (i < at || (i === at && here)) && x[1] || null, n: miss && deal !== undefined ? "ما انسجّلت" : "" };
+    }).filter(function (x, i) { return i !== 3 || !none; });
   }
   /* لون المرحلة: good أخضر، bad أحمر، wait ينتظرك، plain عادي */
-  function tone(d) { var s = stageOf(d); return s === "done" ? "good" : s === "rejected" || s === "refused" ? "bad" : s === "new" || s === "lastpay" ? "wait" : "plain"; }
+  function tone(d) { var s = stageOf(d); return s === "done" ? "good" : s === "rejected" || s === "refused" ? "bad" : s === "new" || s === "firstpay" || s === "lastpay" ? "wait" : "plain"; }
   /* الطلب يخص لوحة المسوقين: خدمة معلّمة، أو تسعيرته فيها مقاطع مسوّقين */
   function hasMk(q) { return !!q && (num(q.mk) > 0 || Object.keys(q.mq || {}).some(function (k) { return num(q.mq[k]) > 0; })); }
   function toDash(d) { return d.dash === true || hasMk(d.quote); }
   function legacy(st) { return st === "new" ? "new" : st === "rejected" || st === "refused" ? "rejected" : "approved"; }
 
-  /* ---------- المراحل التسع فوق القائمة ----------
+  /* ---------- الدفعة المقدمة ----------
+     «العميل وافق» تضيف الطلب للحسابات، والتجهيز (والكتاب والمسوقين) يبدأ أول ما تنسجّل الدفعة المقدمة: من زرها في الطلب، أو من الحسابات أو الفاتورة ويبدأ لحاله.
+     الحساب نفسه في js/clean.js (firstPay) لأن الحاسبة تستخدمه بعد */
+  function first(d, deal) { return window.firstPay(d.quote, deal); }
+  /* وين يروح الطلب لما يوافق العميل: للتجهيز على طول لو دفعته مسجّلة أو ما فيه دفعة مقدمة */
+  function goes(d, deal) { return window.firstPay(d.quote, { price: d.quote && d.quote.price, got: deal && deal.got }).ok ? "prep" : "firstpay"; }
+  function yesLabel(d, deal) { return "العميل وافق ← " + (goes(d, deal) === "prep" ? "التجهيز" : "الدفعة المقدمة"); }
+  /* اللي تكتبينه في خانة الدفعة أو السبب يبقى لو انرسمت الصفحة من جديد قبل ما تضغطين (وصل طلب مثلًا) */
+  var TYPED = {};
+  document.addEventListener("input", function (e) { if (/^(fp|sh)-/.test(e.target.id || "")) TYPED[e.target.id] = e.target.value; });
+  function untype(id) { delete TYPED["fp-" + id]; delete TYPED["sh-" + id]; }
+  /* صندوق الدفعة: نفسه في الصفحات الثلاث. B(act, label, cls) = الزر بشكل الصفحة، وخانة المبلغ fp-رقم الطلب */
+  function payBox(d, deal, B) {
+    if (d.deleted || d.pseudo || stageOf(d) !== "firstpay") return "";
+    var f = first(d, deal), id = esc(d.id), k = "fp-" + d.id;
+    return '<div class="askbox"><label for="fp-' + id + '">' + (f.need ? "الدفعة المقدمة " + f.pct + "% = " + fmtN(f.need) + " ر.س" : "الدفعة المقدمة") + '</label><div class="askrow"><input type="text" inputmode="decimal" autocomplete="off" id="fp-' + id + '" value="' + esc(k in TYPED ? TYPED[k] : f.need || "") + '" aria-label="المبلغ اللي وصل من العميل"><span>ر.س</span>' +
+      B("pay", "وصلت ← ابدئي التجهيز", "primary") + '</div><small>' + (f.got > 0 ? "المسجّل الحين " + fmtN(f.got) + " ر.س، فاكتبي مجموع اللي وصل. " : "") + 'التجهيز ما يبدأ قبل ما تنسجّل.</small></div>';
+  }
+  /* الكلام قبل التسجيل (الضغطة الأولى). فاضي = ما انكتب مبلغ */
+  function payAsk(d, deal, got) {
+    var f = first(d, deal); if (!(got > 0)) return "";
+    return f.need && got < f.need - 0.99 ? "أقل من الدفعة المقدمة (" + fmtN(f.need) + " ر.س). اضغطي مرة ثانية لو تبين تبدئين بـ" + fmtN(got) + " ر.س."
+      : f.price > 0 && got > f.price ? "أكثر من سعر الحملة (" + fmtN(f.price) + " ر.س). اضغطي مرة ثانية لو المبلغ صح."
+      : "اضغطي مرة ثانية: تسجّلين إن العميل دفع " + fmtN(got) + " ر.س، ويبدأ التجهيز.";
+  }
+
+  /* ---------- الروابط أقل من المتفق عليه ----------
+     ما يتقفل الطلب ولا الحملة وروابطها ناقصة إلا بسبب مكتوب. المتفق عليه = مقاطع الحملة في لوحة المسوقين (plan)، وإلا من عرض السعر، وإلا المطلوب من كل مسوق.
+     السبب ينحفظ في الطلب (doneShort) وفي الحملة (short)، واللي انكتب مرة ما ينطلب مرة ثانية. الرابط المكرر ينحسب مرة */
+  function clipsNeed(q, bk) {
+    var per = 0, sum = 0; bk = bk || {}; if (num((bk.plan || {}).clips) > 0) return num(bk.plan.clips);
+    Object.keys((q && q.mq) || {}).forEach(function (k) { per += num(q.mq[k]); }); if (per > 0) return Math.round(per * (num(q.books) || 1));
+    (bk.mk || []).forEach(function (m) { var p = (bk.pay || {})[m]; sum += p && p.n > 0 ? num(p.n) : num(bk.target) || 1; }); return sum;
+  }
+  function short(q, bk, links) {
+    var need = clipsNeed(q, bk), seen = {}, got = 0; if (!need) return null;
+    if (bk) links.forEach(function (l) { if (l.b !== bk.id) return; var k = l.m + "|" + String(l.url || "").trim().replace(/\/+$/, "").toLowerCase(); if (!seen[k]) { seen[k] = 1; got++; } });
+    return got < need ? { got: got, need: need } : null;
+  }
+  function shortT(s) { return s.got ? "وصل " + window.linkN(s.got) + " من " + s.need : "ما وصل ولا رابط من " + s.need; }
+  /* صندوق السبب (خانته sh-رقم الطلب أو الحملة)، والسطر اللي يبقى مكتوب بعد القفل */
+  function shortBox(id, s, B) {
+    return '<div class="askbox" role="group" aria-label="سبب القفل"><label for="sh-' + esc(id) + '">' + shortT(s) + '. عشان تقفلينه كذا، اكتبي السبب:</label><input type="text" id="sh-' + esc(id) + '" maxlength="200" autocomplete="off" value="' + esc(TYPED["sh-" + id] || "") + '" placeholder="مثل: اتفقنا مع العميل على ' + (s.got ? window.linkN(s.got) : "عدد أقل") + '">' +
+      '<div class="askrow">' + B("short-ok", "أقفليه", "primary") + B("short-no", "إلغاء", "") + '</div></div>';
+  }
+  function shortWhy(v) { v = String(v || "").replace(/\s+/g, " ").trim(); return v.length < 3 ? "" : v.slice(0, 200); }
+  function shortLine(s) { return s && s.why ? "انقفل والروابط " + s.got + " من " + s.need + ". السبب: " + s.why : ""; }
+
+  /* ---------- المراحل العشر فوق القائمة ----------
      «الكل» = الطلبات الشغالة. المكتملة تروح «الأرشيف»، والمحذوفة تروح «المحذوفات» (ومنها ترجع أو تنحذف نهائيًا).
      آخر ثنتين تطلع لو فيه طلبات فيها. wrong(d) = فيه أرقام غلط؟ */
-  var TABS = [["all", "الكل"], ["new", "جديد"], ["pricing", "بالتسعير"], ["prep", "قيد التجهيز"], ["lastpay", "انتظار الدفعة الأخيرة"], ["closed", "مقفل"], ["done", "الأرشيف"], ["trash", "المحذوفات"], ["warn", "⚠ أرقام غلط"]];
+  var TABS = [["all", "الكل"], ["new", "جديد"], ["pricing", "بالتسعير"], ["firstpay", "انتظار الدفعة المقدمة"], ["prep", "قيد التجهيز"], ["lastpay", "انتظار الدفعة الأخيرة"], ["closed", "مقفل"], ["done", "الأرشيف"], ["trash", "المحذوفات"], ["warn", "⚠ أرقام غلط"]];
   function inTab(d, k, wrong) {
     if (k === "trash") return !!d.deleted; if (d.deleted) return false; var s = stageOf(d);
     return k === "all" ? s !== "done" : k === "warn" ? wrong(d) : k === "closed" ? s === "rejected" || s === "refused" : s === k;
@@ -52,25 +105,29 @@ window.ORD = (function () {
   var BTN = {
     new: [["pricing", "قبول ← التسعير", "primary"], ["rejected", "رفض", "danger"]],
     pricing: [["new", "رجّعيه جديد", ""]],
+    firstpay: [["pricing", "رجّعيه للتسعير", ""], ["refused", "العميل اعتذر", "danger"]],
     prep: [["lastpay", "انتظار الدفعة الأخيرة", "primary"], ["done", "اكتمل الطلب", ""], ["pricing", "رجّعيه للتسعير", ""]],
     lastpay: [["done", "اكتمل الطلب", "primary"], ["prep", "رجّعيه للتجهيز", ""]],
     done: [["lastpay", "رجّعيه لانتظار الدفعة الأخيرة", ""], ["prep", "رجّعيه للتجهيز", ""]],
     rejected: [["new", "رجّعيه جديد", ""]],
     refused: [["pricing", "افتحيه للتسعير من جديد", ""]]
   };
-  function btns(d) { return d.deleted ? [] : BTN[stageOf(d)] || []; }
+  /* قيد التجهيز وما وصلت دفعته المقدمة (طلب بدا قبل هالخطوة، أو انسجّلت بالغلط وشلتيها): يقدر يرجع ينتظرها */
+  function btns(d, deal) { var s = stageOf(d); return d.deleted ? [] : (BTN[s] || []).concat(s === "prep" && deal && !first(d, deal).ok ? [["firstpay", "رجّعيه لانتظار الدفعة المقدمة", ""]] : []); }
   /* تسعّر وينتظر رد العميل */
   function waits(d) { return !d.deleted && stageOf(d) === "pricing" && !!d.quote && num(d.quote.price) > 0; }
   /* الكلام اللي يطلع قبل ما يتغيّر (الضغطة الأولى)، وبعد ما يتغيّر */
-  function ask(d, to) {
+  function ask(d, to, deal) {
     var from = stageOf(d);
     return { pricing: from === "new" ? "اضغطي مرة ثانية: تقبلين الطلب وينتقل للتسعير." : "اضغطي مرة ثانية: الطلب يرجع للتسعير ويتمسح رد العميل.", rejected: "اضغطي مرة ثانية: ترفضين الطلب.",
       done: toDash(d) && !d.bookId ? "انتبهي: الكتاب ما انضاف للوحة المسوقين. اضغطي مرة ثانية لو تبين تكمّلين." : "اضغطي مرة ثانية: الطلب اكتمل.", lastpay: "اضغطي مرة ثانية: الطلب ينتظر الدفعة الأخيرة من العميل.",
-      prep: "اضغطي مرة ثانية: الطلب يرجع للتجهيز.", new: "اضغطي مرة ثانية: الطلب يرجع جديد.",
-      yes: "اضغطي مرة ثانية: العميل وافق، والطلب ينتقل للتجهيز وينضاف للحسابات.", no: "اضغطي مرة ثانية: العميل اعتذر ويتقفل الطلب." }[to];
+      prep: "اضغطي مرة ثانية: الطلب يرجع للتجهيز.", new: "اضغطي مرة ثانية: الطلب يرجع جديد.", firstpay: "اضغطي مرة ثانية: الطلب يرجع ينتظر الدفعة المقدمة.",
+      yes: goes(d, deal) === "prep" ? "اضغطي مرة ثانية: العميل وافق، والطلب ينتقل للتجهيز وينضاف للحسابات." : "اضغطي مرة ثانية: العميل وافق. الطلب ينضاف للحسابات وينتظر الدفعة المقدمة.",
+      no: "اضغطي مرة ثانية: العميل اعتذر ويتقفل الطلب.", refused: "اضغطي مرة ثانية: العميل اعتذر ويتقفل الطلب." }[to];
   }
-  function said(d, to, where) {
-    return { pricing: stageOf(d) === "new" ? "قبلتي الطلب. سعّريه من " + (where || "صفحة الطلبات") + "." : "رجع الطلب للتسعير.", rejected: "انرفض الطلب.", done: "اكتمل الطلب 🎉", lastpay: "الطلب بانتظار الدفعة الأخيرة.", prep: "رجع للتجهيز.", new: "رجع الطلب جديد.", yes: "العميل وافق. الطلب صار «قيد التجهيز» وانضاف للحسابات.", no: "تقفل الطلب: العميل اعتذر." }[to] || "انحفظ.";
+  function said(d, to, where, deal) {
+    return { pricing: stageOf(d) === "new" ? "قبلتي الطلب. سعّريه من " + (where || "صفحة الطلبات") + "." : "رجع الطلب للتسعير.", rejected: "انرفض الطلب.", done: "اكتمل الطلب 🎉", lastpay: "الطلب بانتظار الدفعة الأخيرة.", prep: "رجع للتجهيز.", new: "رجع الطلب جديد.", firstpay: "الطلب بانتظار الدفعة المقدمة.", pay: "انسجّلت الدفعة وبدأ التجهيز.",
+      yes: goes(d, deal) === "prep" ? "العميل وافق. الطلب صار «قيد التجهيز» وانضاف للحسابات." : "العميل وافق، وانضاف للحسابات. التجهيز يبدأ أول ما تسجّلين الدفعة المقدمة.", no: "تقفل الطلب: العميل اعتذر.", refused: "تقفل الطلب: العميل اعتذر." }[to] || "انحفظ.";
   }
   /* المرحلة اللي تنكتب في البيانات */
   function real(to) { return to === "lastpay" ? "prep" : to; }
@@ -82,17 +139,21 @@ window.ORD = (function () {
     if (to !== "lastpay" && to !== "done" && tm.lastpay) u["times.lastpay"] = del;
     if (from === "done" && to !== "done" && tm.done) u["times.done"] = del;
     if (to !== "done" && d.doneBy) u.doneBy = del;
+    if (d.doneShort) u.doneShort = del; /* سبب القفل: يروح لو رجع الطلب، ومع القفل الجديد ينكتب من جديد */
+    if (to === "refused") return Object.assign(u, no(d.answerNote, ts)); /* وافق وبعدها اعتذر قبل ما يدفع */
+    if (to === "firstpay" && tm.prep) u["times.prep"] = del;
     if (to === "pricing" && from === "new") u["times.accepted"] = ts;
     if (to === "pricing" && from !== "new") { u.answer = del; u.answerNote = del; u["times.reopened"] = ts; }
     if (to === "rejected") u["times.closed"] = ts;
-    if (to === "prep" && !tm.prep) u["times.prep"] = ts; /* لو رجّعناه من «انتظار الدفعة» أو «اكتمل» يبقى تاريخ بداية التجهيز القديم */
+    if (to === "prep" && (!tm.prep || from === "firstpay")) u["times.prep"] = ts; /* لو رجّعناه من «انتظار الدفعة» أو «اكتمل» يبقى تاريخ بداية التجهيز القديم */
     if (to === "done") u["times.done"] = ts;
     if (to === "new") { u["times.reopened"] = ts; u["times.closed"] = del; }
     return u;
   }
-  /* العميل وافق: للتجهيز ومربوط بحملته في الحسابات. gone = كتابه القديم انحذف من لوحة المسوقين، فينضاف من جديد */
-  function yes(d, dealId, ts, del, gone) {
-    var u = { dealId: dealId, answer: "yes", stage: "prep", state: "approved", dash: toDash(d), "times.answered": ts, "times.prep": ts };
+  /* العميل وافق: مربوط بحملته في الحسابات، وللتجهيز أو ينتظر الدفعة المقدمة (to من goes). gone = كتابه القديم انحذف من لوحة المسوقين، فينضاف من جديد */
+  function yes(d, dealId, ts, del, gone, to) {
+    var u = { dealId: dealId, answer: "yes", stage: to, state: "approved", dash: toDash(d), "times.answered": ts };
+    if (to === "prep") u["times.prep"] = ts; else if ((d.times || {}).prep) u["times.prep"] = del;
     if (d.lastPay) u.lastPay = del; if (gone) { u.bookId = del; u.prepDone = del; } return u;
   }
   function no(note, ts) { return { answer: "no", answerNote: String(note || "").trim().slice(0, 500), stage: "refused", state: "rejected", "times.answered": ts, "times.closed": ts }; }
@@ -117,13 +178,14 @@ window.ORD = (function () {
     customer: HI + "\nوصلنا طلبك في {الوكالة}، ونراجعه ونتواصل معك قريب.\nرقم طلبك {الرقم}، وتتابعه من هنا: {الرابط}",
     pricing: HI + "\nراجعنا طلبك، ونجهّز لك عرض السعر ونرسله لك هنا.",
     offer: HI + "\nوصلك عرض السعر؟ إذا ناسبك عطنا خبر ونبدأ، ولو عندك ملاحظة قلها لنا.",
+    firstpay: HI + "\nسعدنا بموافقتك. نبدأ تجهيز حملتك أول ما توصلنا الدفعة المقدمة.\nالدفعة المقدمة: {المقدمة} ر.س\nإذا حوّلتها أرسل لنا الإيصال هنا.",
     prep: HI + "\nبدأنا نجهّز حملتك، ولو احتجنا منك شي نتواصل معك.\nتتابع طلبك من هنا: {الرابط}",
     lastpay: HI + "\nخلصنا تجهيز حملتك، وباقي الدفعة الأخيرة. إذا حوّلتها أرسل لنا الإيصال هنا.",
     done: HI + "\nاكتمل طلبك، وشكرًا لثقتك في {الوكالة}. يسعدنا نسمع رأيك."
   };
   function hello(d, tpl) {
     var s = stageOf(d), k = s === "new" ? "customer" : waits(d) ? "offer" : s, no = refNo(d), on = !!d.trk && /^[A-Z0-9]{6}$/.test(no), seen = {}, name = String(d.name || "").trim();
-    var v = { "الاسم": name, "الكتاب": d.book, "الوكالة": AGENCY, "الرقم": on ? no : "", "الرابط": on ? TRACK + no : "",
+    var v = { "الاسم": name, "الكتاب": d.book, "الوكالة": AGENCY, "الرقم": on ? no : "", "الرابط": on ? TRACK + no : "", "المقدمة": first(d).need ? fmtN(first(d).need) : "",
       "الخدمات": [].concat(d.picks || [], (d.services || []).map(function (x) { return x && x.s; })).filter(function (x) { var n = nm(x); return n && !seen[n] && (seen[n] = 1); }).join("، ") };
     var t = String((tpl && tpl[k]) || MSG[k] || HI);
     if (!name || /دار/.test(d.who || "")) t = t.replace(/أ\.\s*(?=\{الاسم\})/g, ""); /* «أ.» لشخص، مو لدار نشر */
@@ -163,6 +225,8 @@ window.ORD = (function () {
     function ownInv(v, d, dl) { return (!d.pseudo && v.reqId === d.id) || (!!dl && v.dealId === dl.id); }
     function invOf(d, dl) { return X.inv().filter(function (v) { var L = invLinks(v); return (!d.pseudo && L.rq.indexOf(d.id) > -1) || (dl && L.dr.indexOf(dl.id) > -1); }); }
     function invSums(v) { var sub = (v.items || []).reduce(function (a, it) { return a + num(it.q) * num(it.u); }, 0), due = Math.max(0, sub - num(v.discount)); var paid = v.status === "مدفوعة" ? due : v.status === "غير مدفوعة" ? 0 : Math.min(due, num(v.paid)); return { due: due, paid: paid, left: Math.max(0, due - paid) }; }
+    /* العميل دفع got: فواتير الطلب الأصلية اللي يتغيّر المدفوع فيها، ووش ينكتب */
+    function invPay(d, dl, got) { return invOf(d, dl).filter(function (v) { return ownInv(v, d, dl); }).map(function (v) { var s = invSums(v); return Math.abs(s.paid - Math.min(got, s.due)) < 1 ? null : { id: v.id, up: { paid: got, status: got >= s.due && s.due > 0 ? "مدفوعة" : got > 0 ? "دفعة مقدمة" : "غير مدفوعة" } }; }).filter(Boolean); }
     /* ميزانية المسوقين مثل ما تبينها لوحة المسوقين: لو انعدلت في اللوحة (plan) تمشي، وإلا من العرض اللي وافق عليه العميل */
     function budgetOf(d, bk) { var pl = (bk && bk.plan) || {}; if (typeof pl.mk === "number") return pl.mk; var q = !d.pseudo && d.quote; return q && num(q.mk) > 0 ? Math.round(num(q.mk)) : null; }
     /* مبلغ المسوقين الصح للحملة: لما يخلص توزيعهم في اللوحة = مجموع المكتوب لهم (mkGo في clean.js)، وقبلها الميزانية. كتاب عليه حملتين في الحسابات: مجموعه مو لوحدة منهم */
@@ -216,7 +280,7 @@ window.ORD = (function () {
     function lone(d) { var x = dealOf(d); return x && !X.all().some(function (r) { var l = !r.pseudo && r.id !== d.id && !r.deleted && dealOf(r); return l && l.id === x.id; }) ? x : null; }
     /* كتاب الطلب انحذف من لوحة المسوقين */
     function bookGone(d) { return X.hasBooks() && !d.pseudo && !!d.bookId && !X.books().some(function (b) { return b.id === d.bookId; }); }
-    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum,
+    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, invPay: invPay, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum,
       checksAll: checksAll, checks: checks, wrong: wrong, lone: lone, bookGone: bookGone };
   }
   function sureGone(deal) { return "اضغطي «حذف نهائي» مرة ثانية. ما يرجع بعدها أبد" + (deal ? "، وحملته (" + fmtN(deal.price) + " ر.س) تنشال من الحسابات بعد" : "") + "."; }
@@ -224,6 +288,7 @@ window.ORD = (function () {
   /* ---------- الحفظ ----------
      F = دوال فايرستور. كل تغيير مرحلة ينكتب في الطلب وفي نسخة التتبّع (اللي يشوفها العميل برقم طلبه) مع بعض */
   function io(F, db) {
+    var GOING = {}, dealIn = function (st, d) { return (st.deals || []).filter(function (x) { return x.reqId === d.id || (d.dealId && x.id === d.dealId); })[0]; };
     var ref = function (id) { return F.doc(db, "requests", id); }, trk = function (id) { return F.doc(db, "track", refNo({ id: id })); };
     var X = {
       set: function (id, data, st) {
@@ -252,9 +317,24 @@ window.ORD = (function () {
       skipAdd: function (bookId) { var o = {}; o[bookId] = true; return F.setDoc(F.doc(db, "settings", "adoptSkip"), { books: o }, { merge: true }); },
       remove: async function (id) { await F.deleteDoc(ref(id)); await F.deleteDoc(trk(id)).catch(function () { }); },
       move: function (d, to, more) { return X.set(d.id, Object.assign(change(d, to, F.serverTimestamp(), F.deleteField()), more || {}), real(to)); },
+      /* العميل وافق: الحسابات، وبعدها الطلب واتفاقيته. يرجع وين راح (prep أو firstpay) وكم اتفاقية تعلّمت */
       yes: function (d, gone) {
-        return X.calc(function (st) { return upsertDeal(st, d); }).then(function (id) { return X.set(d.id, yes(d, id, F.serverTimestamp(), F.deleteField(), gone), "prep"); })
-          .then(function () { return X.agr(d.id).catch(function () { return 0; }); });
+        var to = "firstpay";
+        return X.calc(function (st) { var id = upsertDeal(st, d); return { id: id, got: num((st.deals.filter(function (x) { return x.id === id; })[0] || {}).got) }; })
+          .then(function (x) { to = goes(d, x); return X.set(d.id, yes(d, x.id, F.serverTimestamp(), F.deleteField(), gone, to), to); })
+          .then(function () { return X.agr(d.id).catch(function () { return 0; }); }).then(function (n) { return { to: to, agr: n }; });
+      },
+      /* وصلت الدفعة المقدمة: تنكتب في الحسابات (لو حملته مو فيها تنضاف) وفي فاتورة الطلب (invs من invPay)، ويبدأ التجهيز */
+      pay: function (d, got, invs) {
+        return X.calc(function (st) { var x = dealIn(st, d), id = x ? x.id : upsertDeal(st, d); x = x || st.deals.filter(function (y) { return y.id === id; })[0]; x.got = got; return id; })
+          .then(function (id) { return Promise.all((invs || []).map(function (v) { return F.updateDoc(F.doc(db, "invoices", v.id), v.up).catch(function () { }); })).then(function () { return X.move(d, "prep", d.dealId === id ? null : { dealId: id }); }); });
+      },
+      /* الدفعة انسجّلت من مكان ثاني (الحسابات أو الفاتورة): الطلبات اللي تنتظرها تبدأ لحالها. يرجع اللي بدت */
+      begin: function (list, dealOf) {
+        var go = list.filter(function (d) { if (d.deleted || d.pseudo || GOING[d.id] || stageOf(d) !== "firstpay") return false; var x = dealOf(d); return !!x && first(d, x).ok; }), ok = [];
+        go.forEach(function (d) { GOING[d.id] = 1; });
+        /* ما انحفظ؟ نجرّب مرة ثانية بعد دقيقة، مو كل لحظة */
+        return Promise.all(go.map(function (d) { return X.move(d, "prep").then(function () { ok.push(d); delete GOING[d.id]; }, function () { setTimeout(function () { delete GOING[d.id]; }, 60000); }); })).then(function () { return ok; });
       },
       no: function (d) { return X.set(d.id, no(d.answerNote, F.serverTimestamp()), "refused"); },
       trash: function (d) { return F.updateDoc(ref(d.id), { deleted: true, deletedAt: F.serverTimestamp() }); },
@@ -269,5 +349,5 @@ window.ORD = (function () {
   }
 
   return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
-    btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
+    first: first, goes: goes, yesLabel: yesLabel, payBox: payBox, payAsk: payAsk, untype: untype, clipsNeed: clipsNeed, short: short, shortT: shortT, shortBox: shortBox, shortWhy: shortWhy, shortLine: shortLine, btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
 })();
