@@ -989,3 +989,19 @@ section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn)))
 .cstats{border-top:2px dashed color-mix(in oklab,var(--primary) 40%,transparent)}
 .cstats>*:first-child{color:inherit}
 @media (max-width:767px){.cin .wm{height:88px}.faqs .faq{padding:4px 18px 18px}}
+/* menu on phones */
+@media (max-width:860px){.burger,.dsheet a{-webkit-tap-highlight-color:transparent}.drawer{perspective:none}.dsheet{rotate:none;opacity:1;max-height:none;clip-path:inset(0 -24px 100%);transition:clip-path .42s cubic-bezier(.3,.7,.2,1)}.dopen .dsheet{rotate:none;clip-path:inset(0 -24px -60px)}.dsheet .toc li{translate:0 -8px;transition:opacity .25s,translate .3s;transition-delay:calc(.06s + var(--k,0)*.035s)}.dsheet .toc li a{transition:background-color .15s}.dsheet .toc a:hover{background:none}.dsheet .toc li a:active{background:color-mix(in oklab,var(--accent) 45%,transparent)}.rboat{transition:none}}
+@media (max-width:860px) and (max-height:560px){.dsheet .toc li a{padding:7px 10px}}
+/* services stack */
+.stack>.wrap{display:flow-root}
+.stack{padding-bottom:30px}
+.chap{top:var(--stt,128px);scale:calc(1 - var(--dp,0)*.035);translate:0 calc(var(--dp,0)*-14px)}
+.chap:last-child{margin-bottom:9vh}
+@media (max-width:860px){.chap{--stt:112px;scale:calc(1 - var(--dp,0)*.04);translate:0 calc(var(--dp,0)*-10px)}}
+/* transparent boat */
+.band .bship{width:104px;height:auto;bottom:70px}
+.cover .cship{width:74px;height:auto;top:26px;margin-left:-43px}
+.ship img{width:66px;height:auto;border-radius:0;box-shadow:none}
+@media (min-width:768px){.band .bship{width:156px;bottom:76px}}
+@media (max-width:767px){.cover::before{top:50px}.cover .cship{width:58px;top:20px;margin-left:-34px}.cin .wm{height:70px}.cin>div:last-child{padding:14px 10px 20px}.cin p{margin-top:8px;font-size:.8rem}.cstats{margin-top:10px;padding-top:8px}}
+@media (max-width:767px){.ship img{width:44px}}
