@@ -60,3 +60,12 @@ window.mkGo = function (d, x) {
   var mk = Number(d.mk) || 0;
   return x.done || (x.sum > 0 && ((d.mkSet != null && Math.abs(mk - d.mkSet) < 0.5) || (x.can && x.sum > mk)));
 };
+/* أجور الفريق على الخدمات: تختارين مين ياخذها من هالثلاثة. في الحملة والعرض: des = مجموعها، و fees = كم لكل واحد ({cam:30, prt:10}).
+   اللي ما فيها fees (حملة قديمة، أو كلها للمصمم)، أو مجموع fees ما يطابق des: كلها للمصمم */
+window.TEAM = { des: "المصمم / المونتاج", cam: "المصور", prt: "الطباعة" };
+window.feesOf = function (x) {
+  "use strict";
+  var n = function (v) { return Math.max(0, Number(v) || 0); }, all = n(x && x.des), f = (x && x.fees) || {}, sum = 0;
+  var L = Object.keys(window.TEAM).filter(function (r) { return n(f[r]) > 0; }).map(function (r) { sum += n(f[r]); return { r: r, name: window.TEAM[r], amt: n(f[r]) }; });
+  return L.length && Math.abs(sum - all) < 1 ? L : all > 0 ? [{ r: "des", name: window.TEAM.des, amt: all }] : [];
+};

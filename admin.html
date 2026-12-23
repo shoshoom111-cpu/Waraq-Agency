@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>إدارة ورق</title>
-<script src="js/noframe.js?v=202612230137"></script>
+<script src="js/noframe.js?v=202612230328"></script>
 <meta name="theme-color" content="#f3f5ef">
 <link rel="icon" type="image/png" sizes="32x32" href="img/mark-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/mark-192.png">
@@ -236,6 +236,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .panelbox{background:var(--sheet);box-shadow:var(--lift);padding:22px 24px;margin-top:20px;max-width:680px}
 .panelbox h2{font-size:1.15rem;font-weight:800;margin-bottom:12px}
 .panelbox .hint{margin:6px 0 12px}
+#tpl-more{margin:0 0 16px}
 
 .wadlg{border:0;padding:22px 24px;max-width:560px;width:calc(100% - 32px);background:var(--sheet);color:var(--ink);box-shadow:0 30px 60px -20px rgba(0,0,0,.45)}
 .wadlg::backdrop{background:rgba(22,34,58,.55)}
@@ -293,7 +294,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612230137">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612230328">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -415,8 +416,15 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
     <!-- تنبيهات الواتساب (CallMeBot) انشالت: مفتاحها لازم يكون مقروء للعامة. التنبيهات بالإيميل بس. -->
     <section class="panelbox" aria-labelledby="tpl-h">
       <h2 id="tpl-h"><span class="hlx">رسائل الواتساب</span></h2>
-      <p class="hint">الكلمات اللي بين { } تتبدّل تلقائيًا: <b>{الاسم}</b> اسم العميل، <b>{الكتاب}</b> عنوان الكتاب، <b>{الوكالة}</b> اسم الوكالة، <b>{الخدمات}</b> الخدمات المطلوبة. وفي رسالة المنفذ: <b>{المنفذ}</b> اسمه و<b>{التفاصيل}</b> الخدمة ووصفها ومعلومات الكتاب.</p>
-      <div class="field"><label for="tpl-customer">رسالة العميل (طلب خدمة)</label><textarea id="tpl-customer" rows="4"></textarea></div>
+      <p class="hint">زر «واتساب» في الطلب يكتب للعميل الرسالة اللي تناسب مرحلة طلبه. الكلمات اللي بين { } تتبدّل تلقائيًا: <b>{الاسم}</b> اسم العميل، <b>{الكتاب}</b> عنوان الكتاب، <b>{الوكالة}</b> اسم الوكالة، <b>{الخدمات}</b> الخدمات المطلوبة، <b>{الرقم}</b> رقم الطلب، <b>{الرابط}</b> صفحة تتبّع الطلب. وفي رسالة المنفذ: <b>{المنفذ}</b> اسمه و<b>{التفاصيل}</b> الخدمة ووصفها ومعلومات الكتاب.</p>
+      <div class="field"><label for="tpl-customer">رسالة العميل: طلب جديد</label><textarea id="tpl-customer" rows="4"></textarea></div>
+      <details class="card" id="tpl-more"><summary><span class="t">رسائل العميل في باقي المراحل</span></summary><div class="body">
+        <div class="field"><label for="tpl-pricing">بالتسعير</label><textarea id="tpl-pricing" rows="3"></textarea></div>
+        <div class="field"><label for="tpl-offer">بانتظار رد العميل</label><textarea id="tpl-offer" rows="3"></textarea></div>
+        <div class="field"><label for="tpl-prep">قيد التجهيز</label><textarea id="tpl-prep" rows="4"></textarea></div>
+        <div class="field"><label for="tpl-lastpay">انتظار الدفعة الأخيرة</label><textarea id="tpl-lastpay" rows="3"></textarea></div>
+        <div class="field"><label for="tpl-done">مكتمل</label><textarea id="tpl-done" rows="3"></textarea></div>
+      </div></details>
       <div class="field"><label for="tpl-join">رسالة المسوق (طلب انضمام)</label><textarea id="tpl-join" rows="3"></textarea></div>
       <div class="field"><label for="tpl-exec">رسالة المنفذ (تنرسل له الخدمة، وتنرسل بالإيميل بعد)</label><textarea id="tpl-exec" rows="6"></textarea></div>
       <div class="acts"><button class="btn sm" type="button" id="tpl-save">حفظ</button><button class="btn line sm" type="button" id="tpl-reset">رجوع للنص الأصلي</button><span class="saved" id="tpl-msg" aria-live="polite"></span></div>
@@ -473,14 +481,14 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612230137"></script>
-<script src="js/appcheck.js?v=202612230137"></script>
-<script src="js/content.js?v=202612230137"></script>
-<script src="js/privacy.js?v=202612230137"></script>
-<script src="js/agreement-default.js?v=202612230137"></script>
-<script src="js/clean.js?v=202612230137"></script>
-<script src="js/stages.js?v=202612230137"></script>
-<script src="js/pages.js?v=202612230137"></script>
-<script type="module" src="js/admin.js?v=202612230137"></script>
+<script src="config.js?v=202612230328"></script>
+<script src="js/appcheck.js?v=202612230328"></script>
+<script src="js/content.js?v=202612230328"></script>
+<script src="js/privacy.js?v=202612230328"></script>
+<script src="js/agreement-default.js?v=202612230328"></script>
+<script src="js/clean.js?v=202612230328"></script>
+<script src="js/stages.js?v=202612230328"></script>
+<script src="js/pages.js?v=202612230328"></script>
+<script type="module" src="js/admin.js?v=202612230328"></script>
 </body>
 </html>

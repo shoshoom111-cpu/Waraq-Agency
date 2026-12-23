@@ -93,7 +93,7 @@ function fieldHTML(f,pi){
   return h+'</div>';
 }
 /* نصوص الخطوات والحملة الجاهزة والموافقة: تتعدّل من «تعديل صفحة الطلبات» (نصوص الصفحة)، والفاضي يرجع للنص الأصلي */
-var TXT_DEF={next:"التالي",backReview:"رجوع للمراجعة",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
+var TXT_DEF={next:"التالي",backReview:"رجوع للمراجعة",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",okWa:"أرسل رقم طلبك على الواتساب",okWaNote:"الرسالة جاهزة، اضغط إرسال ونرد عليك في نفس المحادثة.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
 function TX(k){var v=R&&R[k];return v&&String(v).trim()?String(v):TXT_DEF[k]}
 function applyTexts(){
   $("si-1-t").textContent=TX("step1"); $("si-2-t").textContent=TX("step2"); $("si-3-t").textContent=TX("step3"); $("si-4-t").textContent=TX("step4");
@@ -608,6 +608,13 @@ function sentTable(lines,tags){
   return '<div class="rv-head" style="margin-top:18px"><h2>تفاصيل طلبك</h2></div>'+body;
 }
 /* الخطوة الأخيرة (بعد الإرسال): رقم الطلب بس، بدون تفاصيل الطلب */
+/* زر الواتساب بعد الإرسال: العميل يبدأ المحادثة برسالة جاهزة فيها رقم طلبه، ويرد عليه «رسالة الترحيب» في تطبيق واتساب للأعمال لحالها.
+   يطلع لو رقم واتساب الوكالة محفوظ، وينخفي من «تعديل صفحة الطلبات» (noOkWa) */
+function okWa(no,d){
+  if(!hasWA||(R&&R.noOkWa)||!/^[A-Z0-9]{6}$/.test(no))return "";
+  var t="السلام عليكم، أرسلت لكم طلب من الموقع.\nرقم الطلب: "+no+(d.name?"\nالاسم: "+d.name:"")+(d.book?"\nالكتاب: "+d.book:"");
+  return '<div class="okwa"><a class="btn" href="https://wa.me/'+WA+'?text='+encodeURIComponent(t)+'" target="_blank" rel="noopener">'+esc(TX("okWa"))+'</a><small>'+esc(TX("okWaNote"))+'</small></div>';
+}
 function finalSummary(no){
   return '<div class="rv-no"><span>'+esc(TX("orderLabel"))+'</span><b id="rv-no">'+esc(no)+'</b>'+(TX("orderNote")?'<small>'+esc(TX("orderNote"))+'</small>':'')+'</div>';
 }
@@ -617,7 +624,7 @@ $("form").addEventListener("submit",function(e){
   e.preventDefault(); if(PREVIEW)return;
   clearErrs();
   if($("web").value){show(true,{},"------",[]);return}
-  var data={}, answers=[], lines=["طلب خدمة من موقع وكالة "+BRAND.name,""], tags=[0,0], curStep=1, bad=null;
+  var data={}, answers=[], lines=["طلب خدمة من موقع وكالة "+(BRAND.name||"رحلة ورق"),""], tags=[0,0], curStep=1, bad=null;
   var push=function(t){lines.push(t);tags.push(curStep)};
   fields().some(function(f){
     if(STEP===1&&!EDITING&&inStep2(f))return false;   // وهو يعدّل: نتحقق من كل شي عشان المراجعة تكون كاملة
@@ -662,7 +669,7 @@ $("form").addEventListener("submit",function(e){
   busy(true);
   var okd=function(ref){busy(false);ORDER=null;dropKeep();if(window.WaraqTrack)WaraqTrack.done(ref.id);var no=ref.id.slice(0,6).toUpperCase();rememberOrder(no,data);
     // الخطوة الثالثة: ملخص الطلب برقمه
-    var sm=$("ok-sum");if(sm){sm.innerHTML=finalSummary(no)+(REVIEW()||(R&&R.noSentTable)?"":sentTable(lines.slice(2),tags.slice(2)));sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
+    var sm=$("ok-sum");if(sm){var wb=okWa(no,data);$("ok-home").classList.toggle("line",!!wb);sm.innerHTML=finalSummary(no)+wb+(REVIEW()||(R&&R.noSentTable)?"":sentTable(lines.slice(2),tags.slice(2)));sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
     show(true,data,no,lines)};
   save(data,lines,okd).then(okd,
     function(err){busy(false);ORDER=null;if(window.console)console.warn("Firestore:",err);

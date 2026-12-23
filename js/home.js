@@ -144,7 +144,7 @@ var R={
     var d=s.data;
     return '<section class="req" id="'+esc(s.id)+'" data-sec="'+i+'"><div class="wrap">'+head(ctx.folio[s.id],d)+
       '<div class="start"><div><h3>'+esc(d.boxTitle)+'</h3><p>'+esc(d.boxText)+'</p></div><a class="btn" href="request.html">'+esc(d.button||"ابدأ الطلب")+'</a></div>'+
-      '<div class="contact">'+(hasWA&&d.waButton?'<a class="btn wa" href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+C.brand.name+"."))+'" target="_blank" rel="noopener">'+esc(d.waButton)+'</a>':'')+
+      '<div class="contact">'+(hasWA&&d.waButton?'<a class="btn wa" href="'+esc(wa("السلام عليكم، أرغب بالاستفسار عن خدمات وكالة "+(C.brand.name||"رحلة ورق")+"."))+'" target="_blank" rel="noopener">'+esc(d.waButton)+'</a>':'')+
       '<p>'+esc(d.socialText)+' <span class="handle">'+esc(C.brand.handle)+'</span></p>'+socials()+'</div></div></section>';
   },
   join:function(s,i,ctx){
@@ -723,7 +723,7 @@ document.addEventListener("submit",function(e){
   e.preventDefault(); if(PREVIEW)return;
   var form=e.target;$("mk-err").textContent="";each(form.querySelectorAll("[aria-invalid]"),function(x){x.removeAttribute("aria-invalid")});
   if(val("mk-web"))return showOut(true,"------");
-  var d={answers:[]}, t=["طلب انضمام لشبكة مسوقي وكالة "+C.brand.name,""], bad=null, KEYS={name:1,handle:1,phone:1,genre:1,platforms:1,views:1,price:1,license:1};
+  var d={answers:[]}, t=["طلب انضمام لشبكة مسوقي وكالة "+(C.brand.name||"رحلة ورق"),""], bad=null, KEYS={name:1,handle:1,phone:1,genre:1,platforms:1,views:1,price:1,license:1};
   joinList(C.sections.filter(function(s){return s.type==="join"})[0].data).some(function(f,n){
     var id="mk-f"+n, v, shown;
     if(f.type==="checks"||f.type==="radio"){v=checked(id);shown=v.join("، ");if(f.required&&!v.length){bad=[id+"-0","اختر من «"+f.label+"»."];return true}}

@@ -103,9 +103,34 @@ window.ORD = (function () {
     var same = nm(d.name) ? st.deals.filter(function (x) { return !x.reqId && nm(x.client) === nm(d.name) && (!num(x.price) || Math.abs(num(x.price) - num(q.price)) <= num(q.price) * 0.05); }) : [];
     var dl = st.deals.filter(function (x) { return x.reqId === d.id; })[0] || (same.length === 1 ? same[0] : null), v = { client: d.name || "", title: q.title, price: q.price, mk: q.mk, des: q.des, me: q.me };
     if (q.items) v.items = q.items;
+    if (q.fees) v.fees = q.fees; else if (dl) delete dl.fees;
     if (dl) { Object.keys(v).forEach(function (k) { dl[k] = v[k]; }); dl.reqId = d.id; }
     else { var t = new Date(); dl = Object.assign({ id: "d" + Date.now() + Math.random().toString(36).slice(2, 5), reqId: d.id, date: t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2) }, v, { got: 0, costsPaid: false, meTaken: false }); st.deals.push(dl); }
     return dl.id;
+  }
+
+  /* ---------- رسالة العميل بالواتساب ----------
+     زر «واتساب» في الطلب يفتح رسالة جاهزة تناسب مرحلته، ونفسها في صفحة الطلبات ولوحة المسوقين ولوحة الوكالة.
+     tpl = النصوص المحفوظة من إعدادات لوحة الوكالة («رسائل الواتساب»)، واللي ما انحفظ ياخذ النص اللي هنا. الطلب المقفل (رفض أو اعتذار): تحية بس وتكمّلين بكلامك.
+     السطر اللي فيه كلمة ما لها شي في الطلب (مثل {الرابط} لطلب ما له صفحة تتبّع) ما يطلع، إلا الاسم: تبقى التحية بدونه */
+  var AGENCY = "وكالة رحلة ورق", TRACK = "https://waraq-agency.com/track.html?track=", HI = "السلام عليكم أ. {الاسم}،", MSG = {
+    customer: HI + "\nوصلنا طلبك في {الوكالة}، ونراجعه ونتواصل معك قريب.\nرقم طلبك {الرقم}، وتتابعه من هنا: {الرابط}",
+    pricing: HI + "\nراجعنا طلبك، ونجهّز لك عرض السعر ونرسله لك هنا.",
+    offer: HI + "\nوصلك عرض السعر؟ إذا ناسبك عطنا خبر ونبدأ، ولو عندك ملاحظة قلها لنا.",
+    prep: HI + "\nبدأنا نجهّز حملتك، ولو احتجنا منك شي نتواصل معك.\nتتابع طلبك من هنا: {الرابط}",
+    lastpay: HI + "\nخلصنا تجهيز حملتك، وباقي الدفعة الأخيرة. إذا حوّلتها أرسل لنا الإيصال هنا.",
+    done: HI + "\nاكتمل طلبك، وشكرًا لثقتك في {الوكالة}. يسعدنا نسمع رأيك."
+  };
+  function hello(d, tpl) {
+    var s = stageOf(d), k = s === "new" ? "customer" : waits(d) ? "offer" : s, no = refNo(d), on = !!d.trk && /^[A-Z0-9]{6}$/.test(no), seen = {}, name = String(d.name || "").trim();
+    var v = { "الاسم": name, "الكتاب": d.book, "الوكالة": AGENCY, "الرقم": on ? no : "", "الرابط": on ? TRACK + no : "",
+      "الخدمات": [].concat(d.picks || [], (d.services || []).map(function (x) { return x && x.s; })).filter(function (x) { var n = nm(x); return n && !seen[n] && (seen[n] = 1); }).join("، ") };
+    var t = String((tpl && tpl[k]) || MSG[k] || HI);
+    if (!name || /دار/.test(d.who || "")) t = t.replace(/أ\.\s*(?=\{الاسم\})/g, ""); /* «أ.» لشخص، مو لدار نشر */
+    return t.split("\n").map(function (l) {
+      var gone = false; l = l.replace(/\{([^{}]+)\}/g, function (m, w) { if (!(w in v)) return m; var x = String(v[w] || "").trim(); if (!x && w !== "الاسم") gone = true; return x; });
+      return gone ? null : l.replace(/ +(?=،)/g, "").trim();
+    }).filter(function (l) { return l !== null; }).join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
 
   /* ---------- نموذج «اطلب خدمة» في موقع الوكالة: الخدمة اللي اختارها العميل، وهل تروح للوحة المسوقين (dash) ---------- */
@@ -157,7 +182,7 @@ window.ORD = (function () {
       if (price <= 0) add("p0", "سعر الحملة صفر أو فاضي.", price, { el: "calc" });
       if (got < 0 || mk < 0 || des < 0 || me < 0) add("neg", "فيه رقم بالسالب في الحسابات.", [got, mk, des, me].join("|"), { el: got < 0 ? "got-" + D : "calc" });
       /* العميل لو دفع أكثر من السعر، الزيادة تدخل صندوق الوكالة (مثل «ربح الحملة» في الحسابات) */
-      if (price > 0 && mk + des + me > Math.max(price, got)) add("cost", "المسوقين والمصمم ونصيبك (" + f(mk + des + me) + ") أكثر من السعر (" + f(price) + "). صندوق الوكالة بالسالب.", [mk, des, me, price].join("|"), { el: "calc" });
+      if (price > 0 && mk + des + me > Math.max(price, got)) add("cost", "المسوقين والفريق ونصيبك (" + f(mk + des + me) + ") أكثر من السعر (" + f(price) + "). صندوق الوكالة بالسالب.", [mk, des, me, price].join("|"), { el: "calc" });
       if (!d.pseudo && d.quote && num(d.quote.price) && Math.abs(num(d.quote.price) - price) >= 1) add("quote", "السعر في الحسابات (" + f(price) + ") غير عن السعر اللي وافق عليه العميل (" + f(d.quote.price) + ").", price + "|" + num(d.quote.price), { el: "calc" });
       var its = (dl.items || []).filter(function (x) { return x && x.s; });
       /* البنود = سطور الحملة اللي تطلع في الفاتورة (الخدمة × الكمية × سعرها). نقارن مجموعها بالسعر، والفرق أقل من ريال (هللات التقريب) مو غلط */
@@ -244,5 +269,5 @@ window.ORD = (function () {
   }
 
   return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
-    btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
+    btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
 })();

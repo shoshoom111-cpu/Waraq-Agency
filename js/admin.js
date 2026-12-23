@@ -110,13 +110,14 @@ function stepperHTML(d) {
 let EXEC = {};
 const EXEC_DOC = () => F.doc(db, "siteSettings", "executors");
 let PEOPLE = [], TPL = {};
+/* رسائل العميل حسب مرحلة طلبه مشتركة مع صفحة الطلبات ولوحة المسوقين (js/stages.js) */
 const TPL_DEF = {
-  customer: "السلام عليكم {الاسم}،\nوصلنا طلبك من موقع {الوكالة}، ونراجعه ونتواصل معك قريب.",
+  ...ORD.MSG,
   join: "أهلًا {الاسم}،\nوصلنا طلب انضمامك لشبكة مسوقي {الوكالة}.",
   joinOk: "أهلًا {الاسم}،\nتم قبولك في شبكة مسوقي {الوكالة}، أهلًا فيك.\n\nرمزك: {الرمز}\nلما تنشر عن كتاب، أرسل روابط النشر من هنا:\n{الرابط}",
   exec: "السلام عليكم {المنفذ}،\nعندنا طلب جديد من {الوكالة}:\n\n{التفاصيل}\n\nللتنسيق تواصل معنا."
 };
-const agency = () => { try { return (JSON.parse(ED.home.pub || "{}").brand || {}).name || "الوكالة"; } catch { return "الوكالة"; } };
+const agency = () => { try { return (JSON.parse(ED.home.pub || "{}").brand || {}).name || "وكالة رحلة ورق"; } catch { return "وكالة رحلة ورق"; } };
 const fill = (t, v) => String(t || "").replace(/\{([^{}]+)\}/g, (m, k) => (k in v ? v[k] : m)).replace(/\n{3,}/g, "\n\n").trim();
 async function loadExec(strict) { try { const s = await F.getDoc(EXEC_DOC()), x = s.exists() ? s.data() : {}; EXEC = x.map || {}; PEOPLE = Array.isArray(x.people) ? x.people : []; TPL = x.tpl || {}; } catch (err) { if (strict) throw err; EXEC = {}; PEOPLE = []; TPL = {}; } }
 const person = (id) => PEOPLE.find(p => p.id === id);
@@ -396,7 +397,7 @@ function contactLinks(d) {
     let n = String(d.phone).replace(/\D/g, "");
     if (n.startsWith("00")) n = n.slice(2);
     if (n.startsWith("05") && n.length === 10) n = "966" + n.slice(1); else if (n.startsWith("5") && n.length === 9) n = "966" + n;
-    const hi = fill(col === "requests" ? (TPL.customer || TPL_DEF.customer) : (TPL.join || TPL_DEF.join), { "الاسم": d.name || "", "الكتاب": d.book || "", "الوكالة": agency(), "الخدمات": wants(d).join("، ") });
+    const hi = col === "requests" ? ORD.hello(d, TPL) : fill(TPL.join || TPL_DEF.join, { "الاسم": d.name || "", "الوكالة": agency() });
     out += `<button class="btn sm" type="button" data-wa="${n}" data-wato="${esc(d.name || "")}" data-wam="${esc(hi)}">واتساب</button>`;
   }
   if (d.email) out += `<a class="btn line sm" href="${esc(mailTo(d.email))}">بريد</a>`;
@@ -765,7 +766,7 @@ const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة ا
   S("agree", "النص تحت زر الإرسال", "area"), S("saveNote", "ملاحظة حفظ الطلب أول بأول", "area"),
   S("pkgFeat", "عنوان «مميزات الحملة»"), S("pkgChange", "زر «غيّر الحملة»"), S("pkgRemove", "زر «إزالة الحملة»"), S("pkgAdd", "زر «إضافة حملة»"),
   S("whoNote", "النص جنب «أنت» لما تحددها الحملة"), S("lockNote", "تنبيه خدمة الحملة المقفولة", "text", { hint: "{الخدمة} = اسم الخدمة" }),
-  S("okTitle", "عنوان رسالة النجاح"), S("okText", "نص رسالة النجاح", "area"), S("afterTitle", "عنوان «بعد ما ترسل الطلب»"),
+  S("okTitle", "عنوان رسالة النجاح"), S("okText", "نص رسالة النجاح", "area"), S("okWa", "بعد الإرسال: زر الواتساب"), S("okWaNote", "بعد الإرسال: النص تحت زر الواتساب", "area"), S("afterTitle", "عنوان «بعد ما ترسل الطلب»"),
   L("after", "خطوات «بعد ما ترسل الطلب»", [S("title", "الخطوة", "text", { title: true }), S("text", "الشرح")], { title: "خطوة", text: "" }, "title")];
 
 /* =============== editor: generic form builder =============== */
@@ -1080,7 +1081,7 @@ document.addEventListener("change", (e) => {
 });
 function requestPanel(D) {
   const open = OPEN.request;
-  let h = `<div class="card stepsbox"><div class="body"><h4>خطوات الطلب</h4>${inputHTML(S("noReview", "إخفاء الخطوة الثالثة «راجع طلبك»", "bool"), "", D)}${inputHTML(S("noSentTable", "إخفاء جدول «تفاصيل طلبك» من صفحة «تم الإرسال»", "bool"), "", D)}<p class="hint" id="steps-hint">${stepsHint(D.noReview, D.noSentTable)}</p></div></div>`;
+  let h = `<div class="card stepsbox"><div class="body"><h4>خطوات الطلب</h4>${inputHTML(S("noReview", "إخفاء الخطوة الثالثة «راجع طلبك»", "bool"), "", D)}${inputHTML(S("noSentTable", "إخفاء جدول «تفاصيل طلبك» من صفحة «تم الإرسال»", "bool"), "", D)}${inputHTML(S("noOkWa", "إخفاء زر الواتساب من صفحة «تم الإرسال»", "bool"), "", D)}<p class="hint" id="steps-hint">${stepsHint(D.noReview, D.noSentTable)}</p></div></div>`;
   h += `<details class="card" data-k="texts"${open.texts ? " open" : ""}><summary><span class="t">نصوص الصفحة <small>العنوان، الأزرار، رسالة النجاح</small></span></summary><div class="body">${fieldsHTML(REQ_TEXTS, "", D)}</div></details>`;
   h += `<h4 class="hint" style="margin:16px 2px 8px">أقسام النموذج وحقوله</h4>`;
   const used = new Set(D.parts.flatMap(p => p.fields.map(f => f.key)));
@@ -1510,19 +1511,20 @@ $("wa-dlg-go").addEventListener("click", (e) => {
 $("wa-dlg-no").addEventListener("click", () => waDlg.close());
 
 /* =============== settings =============== */
+const TPL_KEYS = [...Object.keys(ORD.MSG), "join", "exec"];
 async function renderTpl() {
   try { await loadExec(true); } catch { return; }
-  ["customer", "join", "exec"].forEach(k => { $("tpl-" + k).value = TPL[k] || TPL_DEF[k]; });
+  TPL_KEYS.forEach(k => { $("tpl-" + k).value = TPL[k] || TPL_DEF[k]; });
 }
 $("tpl-save").addEventListener("click", async () => {
-  const m = $("tpl-msg"), tpl = {}; ["customer", "join", "exec"].forEach(k => { tpl[k] = $("tpl-" + k).value.trim().slice(0, 1500) || TPL_DEF[k]; });
+  const m = $("tpl-msg"), tpl = {}; TPL_KEYS.forEach(k => { tpl[k] = $("tpl-" + k).value.trim().slice(0, 1500) || TPL_DEF[k]; });
   $("tpl-save").disabled = true; m.textContent = "";
   try { await F.setDoc(EXEC_DOC(), { tpl, updatedAt: F.serverTimestamp() }, { merge: true }); TPL = tpl; m.className = "saved"; m.textContent = "انحفظ."; }
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); } finally { $("tpl-save").disabled = false; }
 });
 $("tpl-reset").addEventListener("click", (e) => {
   if (!arm(e.currentTarget, "اضغطي مرة ثانية: ترجع الرسائل للنص الأصلي (ما تنحفظ إلا لما تضغطين حفظ).")) return;
-  ["customer", "join", "exec"].forEach(k => { $("tpl-" + k).value = TPL_DEF[k]; });
+  TPL_KEYS.forEach(k => { $("tpl-" + k).value = TPL_DEF[k]; });
 });
 let TEAM = [];
 const teamRow = (p) => `<div class="exrow team" data-pid="${esc(p.id)}">
