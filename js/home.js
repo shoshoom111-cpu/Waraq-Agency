@@ -152,7 +152,7 @@ var R={
     return '<section class="req alt2" id="'+esc(s.id)+'" data-sec="'+i+'"><div class="wrap">'+head(ctx.folio[s.id],d)+
     '<form id="mk-form" novalidate>'+joinFieldsHTML(d)+
       '<div class="hp" aria-hidden="true"><label for="mk-web">اترك هذا الحقل فارغًا</label><input type="text" id="mk-web" tabindex="-1" autocomplete="off"></div>'+
-      '<div class="full send"><button type="submit" class="btn" id="mk-go"><span class="spin" aria-hidden="true"></span><span class="t">'+esc(d.button||"أرسل طلب الانضمام")+'</span></button><span class="err" id="mk-err" role="alert"></span><p class="consent">بإرسال الطلب توافق على استخدام بياناتك للتواصل معك بخصوص الانضمام، كما في <a href="privacy.html">سياسة الخصوصية</a>.</p></div>'+
+      '<div class="full send"><button type="submit" class="btn" id="mk-go"><span class="spin" aria-hidden="true"></span><span class="t">'+esc(d.button||"أرسل طلب الانضمام")+'</span></button><span class="err" id="mk-err" role="alert"></span><p class="consent">بإرسال الطلب توافق على استخدام بياناتك للتواصل معك على الواتساب بخصوص الانضمام، كما في <a href="privacy.html">سياسة الخصوصية</a>.</p></div>'+
       '<div class="out" id="mk-out" hidden tabindex="-1"><div class="ok" hidden><svg viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" fill="#c9d4f7" stroke="currentColor" stroke-width="2"/><path d="M9 17.5l5.5 5.5L25 12" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>'+
         '<div><h3><span>'+esc(d.okTitle)+'</span></h3><p>رقم الطلب <span class="ref"></span>. '+esc(d.okText)+'</p></div></div>'+
         '<div class="fb"><p class="note warn" hidden></p><label for="mk-text">طلب الانضمام جاهز للإرسال</label><textarea id="mk-text" readonly></textarea>'+
@@ -722,18 +722,11 @@ function db(){
   }
   return dbReady;
 }
-/* التنبيه يروح من Apps Script: البريد محفوظ هناك ما يوصل للمتصفح، وما نقرأ siteSettings/notify. no-cors: نرسل بس والرد ما نحتاجه */
-function notify(subject,ls){
-  try{if(!CFG.notifyUrl)return;
-  var body=ls.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين.";
-  return fetch(CFG.notifyUrl,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({subject:String(subject).slice(0,150),body:body.slice(0,4000)})})
-    .catch(function(e){if(window.console)console.warn("notify:",e)});}catch(e){if(window.console)console.warn("notify:",e)}
-}
-function save(col,data,ls,onLate){
+function save(col,data,onLate){
   return db().then(function(x){
     Object.keys(data).forEach(function(k){if(data[k]==="")delete data[k]});
     data.state="new";data.createdAt=x.fs.serverTimestamp();data.source=(location.hostname||"local").slice(0,100);
-    var work=x.fs.addDoc(x.fs.collection(x.db,col),data).then(function(ref){notify("طلب انضمام مسوق: "+data.name,ls);return ref});
+    var work=x.fs.addDoc(x.fs.collection(x.db,col),data);
     var late=false; work.then(function(ref){if(late&&onLate)onLate(ref)},function(){});
     return Promise.race([work,new Promise(function(_,rej){setTimeout(function(){late=true;rej(new Error("timeout"))},20000)})]);
   });
@@ -775,7 +768,7 @@ document.addEventListener("submit",function(e){
   if(!hasDB)return showOut(false,"",t);
   var btn=$("mk-go");busy(btn,true);
   var okd=function(ref){busy(btn,false);form.reset();showOut(true,ref.id.slice(0,6).toUpperCase())};
-  save("joinRequests",d,t,okd).then(okd,
+  save("joinRequests",d,okd).then(okd,
     function(err){busy(btn,false);if(window.console)console.warn("Firestore:",err);showOut(false,"",t,"ما قدرنا نحفظ الطلب الآن (تحقّق من اتصالك). انسخه وأرسله على حساباتنا.")});
 });
 document.addEventListener("input",function(e){if(e.target.removeAttribute)e.target.removeAttribute("aria-invalid")});

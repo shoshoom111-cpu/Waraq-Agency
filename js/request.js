@@ -407,19 +407,12 @@ function db(){
   return dbReady;
 }
 if(hasDB&&!PREVIEW)document.addEventListener("focusin",function f(){document.removeEventListener("focusin",f);db().catch(function(){})});
-/* التنبيه يروح من Apps Script: البريد محفوظ هناك ما يوصل للمتصفح، وما نقرأ siteSettings/notify. no-cors: نرسل بس والرد ما نحتاجه */
-function notify(subject,lines){
-  try{if(!CFG.notifyUrl)return;
-  var body=lines.join("\n")+"\n\nتفاصيل الطلب في صفحة طلبات الوكالة ولوحة المسوقين.";
-  return fetch(CFG.notifyUrl,{method:"POST",mode:"no-cors",keepalive:true,body:JSON.stringify({subject:String(subject).slice(0,150),body:body.slice(0,4000)})})
-    .catch(function(e){if(window.console)console.warn("notify:",e)});}catch(e){if(window.console)console.warn("notify:",e)}
-}
 /* رقم الطلب = أول ٦ حروف من معرّفه. يتجهّز لما يوصل العميل للمراجعة، وينحفظ الطلب ونسخة التتبّع بنفسه.
    عشوائي من crypto، والقواعد ما تسمح إلا بإنشاء طلب جديد (ما أحد يكتب فوق طلب موجود) */
 var AB="ABCDEFGHJKLMNPQRSTUVWXYZ23456789", ORDER=null;
 function rnd(n,s){var o="",a=new Uint32Array(n);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4294967296;return x}}).getRandomValues(a);for(var i=0;i<n;i++)o+=s.charAt(a[i]%s.length);return o}
 function orderId(){if(!ORDER)ORDER=rnd(6,AB)+rnd(14,AB+"abcdefghijkmnpqrstuvwxyz");return ORDER}
-function save(data,lines,onLate){
+function save(data,onLate){
   return db().then(function(x){
     Object.keys(data).forEach(function(k){if(data[k]===""||(Array.isArray(data[k])&&!data[k].length))delete data[k]});
     data.state="new";data.createdAt=x.fs.serverTimestamp();data.source=(location.hostname||"local").slice(0,100);
@@ -429,7 +422,7 @@ function save(data,lines,onLate){
     data.trk="new";
     var tr={stage:"new",services:svcs,at:x.fs.serverTimestamp()}; if(data.pkg)tr.pkg=String(data.pkg).slice(0,200);
     var b=x.fs.writeBatch(x.db); b.set(ref,data); b.set(x.fs.doc(x.db,"track",code),tr);
-    var work=b.commit().then(function(){notify("طلب خدمة جديد"+(data.book?": «"+data.book+"»":"")+" من "+data.name,lines);return ref});
+    var work=b.commit().then(function(){return ref});
     var late=false;
     work.then(function(ref){if(late&&onLate)onLate(ref)},function(){});
     return Promise.race([work,new Promise(function(_,rej){setTimeout(function(){late=true;rej(new Error("timeout"))},20000)})]);
@@ -671,7 +664,7 @@ $("form").addEventListener("submit",function(e){
     // الخطوة الثالثة: ملخص الطلب برقمه
     var sm=$("ok-sum");if(sm){var wb=okWa(no,data);$("ok-home").classList.toggle("line",!!wb);sm.innerHTML=finalSummary(no)+wb+(REVIEW()||(R&&R.noSentTable)?"":sentTable(lines.slice(2),tags.slice(2)));sm.hidden=false;$("ref-line").hidden=true}stepMark(4);
     show(true,data,no,lines)};
-  save(data,lines,okd).then(okd,
+  save(data,okd).then(okd,
     function(err){busy(false);ORDER=null;if(window.console)console.warn("Firestore:",err);
       var denied=err&&err.code==="permission-denied";
       show(false,data,"",lines,denied?"ما قدرنا نحفظ الطلب لأن فيه بيانات غير مقبولة (مثلًا نص طويل جدًا). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.":"ما قدرنا نحفظ الطلب الآن (تحقّق من اتصالك). أرسله لنا بالواتساب أو انسخه وأرسله على حساباتنا.")});

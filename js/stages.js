@@ -200,12 +200,12 @@ window.ORD = (function () {
   }
 
   /* ---------- رسائل الواتساب التلقائية ----------
-     المرسل (apps-script/whatsapp/Code.gs) يكتب في الطلب وش انرسل: autoWa = {new أو done: {at, st}}. وهنا سطر واحد: آخر رسالة انرسلت له، أو ليش ما وصلت. ما فيه رسائل = ما يطلع شي */
-  var AUTO = { new: "وصلنا طلبك", done: "اكتمل طلبك" };
+     المرسل (apps-script/whatsapp/Code.gs) يكتب في الطلب (أو طلب انضمام المسوّق) وش انرسل: autoWa = {new أو done أو join: {at, st}}. وهنا سطر واحد: آخر رسالة انرسلت له، أو ليش ما وصلت. ما فيه رسائل = ما يطلع شي */
+  var AUTO = { new: "وصلنا طلبك", done: "اكتمل طلبك", join: "وصلنا طلب انضمامك" };
   function autoLine(d) {
     var w = d.autoWa || {}, at = function (k) { var t = w[k].at; return t && t.toMillis ? t.toMillis() : 0; };
     var k = Object.keys(AUTO).filter(function (x) { return w[x]; }).sort(function (a, b) { return at(b) - at(a); })[0], n = "«" + AUTO[k] + "»";
-    var t = k && { sent: "انرسلت له تلقائيًا رسالة " + n + ".", fail: "⚠ رسالة " + n + " التلقائية ما وصلت له.", none: "⚠ ما توصله الرسائل التلقائية: رقمه ما عليه واتساب.", stop: "العميل وقّف الرسائل التلقائية." }[w[k].st];
+    var t = k && { sent: "انرسلت له تلقائيًا رسالة " + n + ".", fail: "⚠ رسالة " + n + " التلقائية ما وصلت له.", none: "⚠ ما توصله الرسائل التلقائية: رقمه ما عليه واتساب.", stop: (k === "join" ? "المسوّق" : "العميل") + " وقّف الرسائل التلقائية." }[w[k].st];
     return t ? '<p class="hint">' + t + '</p>' : "";
   }
 

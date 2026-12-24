@@ -59,7 +59,7 @@ A.onAuthStateChanged(auth, (user) => {
   if (!user) { gate("g-login"); return; }
   GATES.forEach(g => $(g).hidden = true); $("appnav").hidden = false; $("dash").hidden = false;
   try { localStorage.setItem("waraq-staff", "1"); } catch (e) {}
-  startRequests(); loadSettings(); route();
+  startRequests(); loadClosed(); route();
 });
 
 /* =============== routing =============== */
@@ -451,7 +451,7 @@ function reqDetail(d) {
       (d.agencyOk && d.state === "new" ? `<a class="btn line sm" href="https://book-campaigns.web.app/admin.html" target="_blank" rel="noopener">كمّلي في لوحة المسوقين</a>` : "") + `<button class="btn danger sm" type="button" data-del="${esc(d.id)}">حذف</button>`;
   return `<div class="detail" id="d-${esc(d.id)}"><dl><dt>التاريخ</dt><dd>${esc(when(d.createdAt))}</dd><dt>الحالة</dt><dd>${esc(SNAME[st] || st || "")}${d.agencyOk && d.state === "new" ? " · بانتظار لوحة المسوقين" : ""}</dd>
     ${rows(d).map(([l, v]) => `<dt>${esc(l)}</dt><dd>${/^@\S+$/.test(v) ? `<bdi>${esc(v)}</bdi>` : esc(v)}</dd>`).join("")}</dl>
-    <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
+    <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>${ORD.autoLine(d)}
       <div class="field"><label for="nt-${esc(d.id)}">ملاحظة داخلية <small>(تظهر في لوحة المسوقين بعد)</small></label><textarea id="nt-${esc(d.id)}" maxlength="2000" placeholder="عرض السعر، موعد المكالمة…">${esc(d.adminNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-save="${esc(d.id)}">حفظ الملاحظة</button><span class="saved" aria-live="polite"></span></div>
       ${col === "requests" ? routesHTML(d) : ""}
@@ -1599,7 +1599,6 @@ $("team-save").addEventListener("click", async () => {
   try { await F.setDoc(EXEC_DOC(), { people: list, updatedAt: F.serverTimestamp() }, { merge: true }); PEOPLE = list; TEAM = list.map(p => ({ ...p })); drawTeam(); m.className = "saved"; m.textContent = "انحفظ."; }
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); } finally { $("team-save").disabled = false; }
 });
-const NOTIFY = F.doc(db, "siteSettings", "notify");
 /* إقفال الموقع مؤقتًا: siteSettings/site { closed, msg } — الموقع يقرأه ويعرض صفحة الإقفال للزوار */
 const SITE = F.doc(db, "siteSettings", "site");
 let CLOSED = { closed: false, msg: "" };
@@ -1619,27 +1618,7 @@ $("cl-btn").addEventListener("click", async (e) => {
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); }
   finally { b.disabled = false; }
 });
-// بريد التنبيهات هنا للتذكير بس: الإرسال يصير من Apps Script (خانة NOTIFY_TO)، والزوار ما يقراون هذا الحقل
 const okEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
-const nmsg = (t, bad) => { $("ntf-msg").textContent = t; $("ntf-msg").className = "saved" + (bad ? " err" : ""); };
-async function loadSettings() { loadClosed(); try { const s = await F.getDoc(NOTIFY), d = s.exists() ? s.data() : {}; $("ntf").value = d.email || ""; } catch {} }
-$("ntf-save").addEventListener("click", async () => {
-  const v = $("ntf").value.trim(); if (v && !okEmail(v)) return nmsg("اكتبي بريد صحيح، أو اتركيه فاضي.", true);
-  $("ntf-save").disabled = true; nmsg("");
-  try { await F.setDoc(NOTIFY, { email: v, updatedAt: F.serverTimestamp() }, { merge: true }); nmsg("انحفظ. التنبيهات تروح للبريد اللي في Apps Script (NOTIFY_TO)، مو لهذا الحقل."); }
-  catch (err) { nmsg("ما انحفظ: " + (err.code || err.message), true); } finally { $("ntf-save").disabled = false; }
-});
-$("ntf-test").addEventListener("click", async () => {
-  const url = (window.WARAQ || {}).notifyUrl; if (!url) return nmsg("ما فيه رابط التنبيهات في config.js.", true);
-  $("ntf-test").disabled = true; nmsg("جارٍ الإرسال…");
-  try {
-    const r = await fetch(url, { method: "POST", body: JSON.stringify({ subject: "تجربة تنبيهات موقع الوكالة", body: "هذا إيميل تجربة من صفحة إدارة الوكالة. إذا وصلك، التنبيهات شغالة." }) });
-    const j = await r.json().catch(() => ({}));
-    if (j.ok) nmsg("انرسل. شيّكي على بريدك (والمزعج).");
-    else if (j.error === "not-configured") nmsg("ما فيه بريد في NOTIFY_TO داخل Apps Script. شوفي الدليل.", true);
-    else nmsg("ما انرسل: " + (j.error || r.status), true);
-  } catch { nmsg("ما قدرت أتأكد من الرد. شيّكي على بريدك بعد دقيقة، وإذا ما وصل تأكدي من NOTIFY_TO.", true); } finally { $("ntf-test").disabled = false; }
-});
 
 /* =============== «إضافة طلب» من الإدارة: نفس حفظ طلبات الموقع (طلب + نسخة تتبّع برقم ٦ حروف) =============== */
 {
