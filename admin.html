@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>إدارة ورق</title>
-<script src="js/noframe.js?v=202612230539"></script>
+<script src="js/noframe.js?v=202612242258"></script>
 <meta name="theme-color" content="#f3f5ef">
 <link rel="icon" type="image/png" sizes="32x32" href="img/mark-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/mark-192.png">
@@ -150,7 +150,6 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .pill[data-s="approved"]{background:var(--s-ok)}
 .pill[data-s="rejected"]{background:var(--s-no)}
 .pill[data-s="pricing"]{background:#dfe6fb;border-color:var(--brand,#0F30B3)}
-.pill[data-s="firstpay"]{background:#ffe0b8}
 .pill[data-s="prep"]{background:#fff1c2}
 .pill[data-s="lastpay"]{background:#ffe0b8}
 .pill[data-s="done"]{background:var(--s-ok);border-color:var(--ok)}
@@ -162,8 +161,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .stepper li{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;font-size:.78rem;color:var(--muted)}
 .stepper li::before{content:"";position:absolute;top:13px;left:50%;width:100%;height:2px;background:var(--rule);z-index:0}
 .stepper li:first-child::before{display:none}
-.stepper li.done::before,.stepper li.miss::before,.stepper li.cur::before{background:var(--brand,#0F30B3)}
-.stepper li.miss i{border-style:dashed;border-color:var(--brand,#0F30B3)}
+.stepper li.done::before,.stepper li.cur::before{background:var(--brand,#0F30B3)}
 .stepper i{position:relative;z-index:1;width:28px;height:28px;display:grid;place-items:center;border:2px solid var(--rule);background:var(--sheet);font-style:normal;font-family:var(--display);font-weight:700;font-size:.8rem}
 .stepper li.done i{background:var(--brand,#0F30B3);border-color:var(--brand,#0F30B3);color:#fff}
 .stepper li.cur i{border-color:var(--brand,#0F30B3);box-shadow:0 0 0 4px var(--mark)}
@@ -172,14 +170,12 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .stepper li.stop{color:var(--bad);font-weight:700}
 .stepper b{font-family:var(--display);font-weight:700;line-height:1.4}
 .stepper small{font-size:.7rem}
-@media (max-width:600px){.stepper{gap:2px}.stepper b{font-size:.62rem}.stepper small{display:none}.stepper li.miss small{display:block;font-size:.6rem}}
-/* صندوق يسأل سؤال واحد قبل ما يكمّل: مبلغ الدفعة المقدمة، أو سبب القفل (js/stages.js) */
+@media (max-width:600px){.stepper{gap:2px}.stepper b{font-size:.62rem}.stepper small{display:none}}
+/* صندوق سبب القفل (js/stages.js) */
 .askbox{display:grid;gap:8px;margin:16px 0 0;padding:12px 14px;border:1.5px solid var(--brand,#0F30B3);border-radius:14px;background:var(--sheet)}
 .askbox label{font-family:var(--display);font-weight:700}
-.askbox small{color:var(--muted);font-size:.8rem}
 .askbox input{width:100%;min-height:40px;padding:6px 10px;border:1.5px solid var(--rule);border-radius:10px;background:var(--sheet);color:var(--ink);font:inherit}
 .askrow{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.askrow input{width:120px;flex:none;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .detail{background:var(--sheet);padding:4px 10px 22px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px 32px}
 .detail dl{margin:0;display:grid;grid-template-columns:8.5rem 1fr;gap:6px 14px;align-content:start}
 .detail dt{font-family:var(--display);font-size:.82rem;color:var(--muted);padding-top:2px}
@@ -303,7 +299,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612230539">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612242258">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -425,12 +421,12 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
     <!-- تنبيهات الواتساب (CallMeBot) انشالت: مفتاحها لازم يكون مقروء للعامة. التنبيهات بالإيميل بس. -->
     <section class="panelbox" aria-labelledby="tpl-h">
       <h2 id="tpl-h"><span class="hlx">رسائل الواتساب</span></h2>
-      <p class="hint">زر «واتساب» في الطلب يكتب للعميل الرسالة اللي تناسب مرحلة طلبه. الكلمات اللي بين { } تتبدّل تلقائيًا: <b>{الاسم}</b> اسم العميل، <b>{الكتاب}</b> عنوان الكتاب، <b>{الوكالة}</b> اسم الوكالة، <b>{الخدمات}</b> الخدمات المطلوبة، <b>{الرقم}</b> رقم الطلب، <b>{الرابط}</b> صفحة تتبّع الطلب. وفي رسالة المنفذ: <b>{المنفذ}</b> اسمه و<b>{التفاصيل}</b> الخدمة ووصفها ومعلومات الكتاب.</p>
+      <p class="hint">زر «واتساب» في الطلب يكتب للعميل الرسالة اللي تناسب مرحلة طلبه. الكلمات اللي بين { } تتبدّل تلقائيًا: <b>{الاسم}</b> اسم العميل، <b>{الكتاب}</b> عنوان الكتاب، <b>{الوكالة}</b> اسم الوكالة، <b>{الخدمات}</b> الخدمات المطلوبة، <b>{الرقم}</b> رقم الطلب، <b>{الرابط}</b> صفحة تتبّع الطلب. وفي رسالة المنفذ: <b>{المنفذ}</b> اسمه و<b>{التفاصيل}</b> الخدمة ووصفها ومعلومات الكتاب. الرسائل التلقائية نصوصها ثابتة ومعتمدة من واتساب، فما تتغيّر من هنا.</p>
       <div class="field"><label for="tpl-customer">رسالة العميل: طلب جديد</label><textarea id="tpl-customer" rows="4"></textarea></div>
+      <div class="field"><label for="tpl-quote">عرض السعر <small>(زر «أرسلي العرض بالواتساب»)</small></label><textarea id="tpl-quote" rows="7"></textarea><p class="hint"><b>{الحملة}</b> اسمها، <b>{البنود}</b> الخدمات وأعدادها، <b>{السعر}</b> المبلغ، <b>{الدفع}</b> سطر الدفعات، <b>{الإعلانات}</b> سطر ميزانية الإعلانات.</p></div>
       <details class="card" id="tpl-more"><summary><span class="t">رسائل العميل في باقي المراحل</span></summary><div class="body">
         <div class="field"><label for="tpl-pricing">بالتسعير</label><textarea id="tpl-pricing" rows="3"></textarea></div>
         <div class="field"><label for="tpl-offer">بانتظار رد العميل</label><textarea id="tpl-offer" rows="3"></textarea></div>
-        <div class="field"><label for="tpl-firstpay">انتظار الدفعة المقدمة <small>({المقدمة} = مبلغها)</small></label><textarea id="tpl-firstpay" rows="4"></textarea></div>
         <div class="field"><label for="tpl-prep">قيد التجهيز</label><textarea id="tpl-prep" rows="4"></textarea></div>
         <div class="field"><label for="tpl-lastpay">انتظار الدفعة الأخيرة</label><textarea id="tpl-lastpay" rows="3"></textarea></div>
         <div class="field"><label for="tpl-done">مكتمل</label><textarea id="tpl-done" rows="3"></textarea></div>
@@ -491,14 +487,14 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612230539"></script>
-<script src="js/appcheck.js?v=202612230539"></script>
-<script src="js/content.js?v=202612230539"></script>
-<script src="js/privacy.js?v=202612230539"></script>
-<script src="js/agreement-default.js?v=202612230539"></script>
-<script src="js/clean.js?v=202612230539"></script>
-<script src="js/stages.js?v=202612230539"></script>
-<script src="js/pages.js?v=202612230539"></script>
-<script type="module" src="js/admin.js?v=202612230539"></script>
+<script src="config.js?v=202612242258"></script>
+<script src="js/appcheck.js?v=202612242258"></script>
+<script src="js/content.js?v=202612242258"></script>
+<script src="js/privacy.js?v=202612242258"></script>
+<script src="js/agreement-default.js?v=202612242258"></script>
+<script src="js/clean.js?v=202612242258"></script>
+<script src="js/stages.js?v=202612242258"></script>
+<script src="js/pages.js?v=202612242258"></script>
+<script type="module" src="js/admin.js?v=202612242258"></script>
 </body>
 </html>

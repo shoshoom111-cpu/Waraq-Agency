@@ -16,6 +16,8 @@ window.cleanReq = function (r) {
   list("picks", str); list("platforms", str); list("services", pair("s", "d")); list("answers", pair("l", "v"));
   /* الطلب اللي انسوى لحاله من الحسابات أو اللوحة ما أحد كتب فيه الصفة، فكان ينكتب «مؤلف» حتى لدار النشر. اللي اختاره العميل بنفسه في الموقع ما نلمسه */
   if (r.fromAcc && r.who === "مؤلف" && window.pubName(r.name)) r.who = "دار نشر";
+  /* مرحلة «انتظار الدفعة المقدمة» انشالت: أي طلب باقي عليها (من صفحة قديمة مفتوحة) يمشي «قيد التجهيز» */
+  if (r.stage === "firstpay") r.stage = "prep";
   return r;
 };
 /* الاسم اسم دار نشر؟ (دار …، مكتبة …، منشورات …، أو فيه «للنشر») */
@@ -47,12 +49,6 @@ window.viewSum = function (ls) {
   ls.forEach(function (l) { var k = l.b + "|" + l.m + "|" + String(l.url || "").trim().replace(/\/+$/, "").toLowerCase(); if (!(k in u)) { u[k] = null; r.all++; } if (l.views != null && (u[k] == null || l.views > u[k])) u[k] = l.views; });
   Object.keys(u).forEach(function (k) { if (u[k] != null) { r.sum += u[k]; r.n++; } }); r.miss = r.all - r.n; return r;
 };
-/* مبلغ مكتوب بيدك: يقبل ١٢٣ و 1,500 والمسافات. اللي ما ينفهم = صفر */
-window.amtOf = function (t) {
-  "use strict";
-  var n = Number(String(t == null ? "" : t).replace(/[\u0660-\u0669]/g, function (c) { return c.charCodeAt(0) - 1632; }).replace(/[\u06F0-\u06F9]/g, function (c) { return c.charCodeAt(0) - 1776; }).replace(/\u066B/g, ".").replace(/[\u066C,\u060C\s\u2066-\u2069]/g, ""));
-  return isFinite(n) ? n : 0;
-};
 /* رابط البريد من بريد كتبه الزائر: أي ? أو & فيه تنكتب كنص، عشان ما يقدر يضيف مستلم أو رسالة */
 window.mailTo = function (e) { return "mailto:" + encodeURIComponent(String(e || "").trim()).replace(/%40/g, "@"); };
 /* المكتوب لمسوّقين الكتاب في لوحة المسوقين: sum = مجموع مبالغهم.
@@ -82,14 +78,6 @@ window.mkGo = function (d, x) {
   "use strict";
   var mk = Number(d.mk) || 0;
   return x.done || (x.sum > 0 && ((d.mkSet != null && Math.abs(mk - d.mkSet) < 0.5) || (x.can && x.sum > mk)));
-};
-/* الدفعة المقدمة: ما يبدأ التجهيز قبل ما تنسجّل. المطلوب = نسبتها المكتوبة في العرض × السعر (صفر = ما فيه دفعة مقدمة).
-   العرض اللي ما انكتبت فيه النسبة: يكفي أي مبلغ. q = العرض، dl = حملته في الحسابات (منها السعر الحالي والمستلم)، ok = وصلت أو ما تلزم */
-window.firstPay = function (q, dl) {
-  "use strict";
-  var num = function (v) { var n = Number(v); return isFinite(n) ? n : 0; }; q = q || {};
-  var known = q.deposit != null && q.deposit !== "", pct = Math.min(100, Math.max(0, num(q.deposit))), price = num((dl || q).price), got = num(dl && dl.got), need = Math.round(price * pct / 100);
-  return { pct: pct, need: need, got: got, price: price, ok: !(price > 0) || (known ? !need || got > need - 1 : got > 0) };
 };
 /* أجور الفريق على الخدمات: تختارين مين ياخذها من هالثلاثة. في الحملة والعرض: des = مجموعها، و fees = كم لكل واحد ({cam:30, prt:10}).
    اللي ما فيها fees (حملة قديمة، أو كلها للمصمم)، أو مجموع fees ما يطابق des: كلها للمصمم */

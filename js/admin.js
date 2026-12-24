@@ -90,7 +90,7 @@ const fmt = new Intl.DateTimeFormat("ar-u-ca-gregory-nu-latn", { dateStyle: "med
 const when = (d) => d && d.toDate ? fmt.format(d.toDate()) : "الآن";
 const txt = (v) => Array.isArray(v) ? v.join("، ") : (v ?? "");
 const RQ = { requests: [], joinRequests: [] }, RQL = { requests: false, joinRequests: false };
-/* مراحل طلب الخدمة: استلام ← قبول/رفض ← التسعير (والعميل يوافق أو يعتذر) ← الدفعة المقدمة ← التجهيز ← انتظار الدفعة الأخيرة ← الاكتمال.
+/* مراحل طلب الخدمة: استلام ← قبول/رفض ← التسعير (والعميل يوافق أو يعتذر) ← التجهيز ← انتظار الدفعة الأخيرة ← الاكتمال.
    المراحل وأزرارها وحفظها و«أرقام غلط» من ملف واحد مع صفحة الطلبات ولوحة المسوقين (js/stages.js)، فأي تغيير من وحدة يبان في الباقي على طول.
    الحسابات والفواتير وكتب اللوحة للقراءة بس (الأساس لها صفحة الطلبات والمحاسبة) */
 const ORD = window.ORD, { rawStage, stageOf } = ORD, toDashReq = ORD.toDash, OX = ORD.io(F, db);
@@ -102,8 +102,8 @@ const stLabel = (d) => col === "requests" ? ORD.stLabel(d) : SNAME[d.state];
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
 function stepperHTML(d) {
   /* نفس خطوات صفحة الطلبات (js/stages.js) */
-  return `<ol class="stepper">` + ORD.steps(d, DEALS ? KM.dealOf(d) : undefined).map((x, i) => {
-    const w = x.n || (x.t && x.t.toDate ? fmt.format(x.t.toDate()) : "");
+  return `<ol class="stepper">` + ORD.steps(d).map((x, i) => {
+    const w = x.t && x.t.toDate ? fmt.format(x.t.toDate()) : "";
     return `<li class="${x.c}"><i>${x.c === "done" ? "✓" : toAr(i + 1)}</i><b>${esc(x.l)}</b>${w ? `<small>${esc(w)}</small>` : ""}</li>`;
   }).join("") + `</ol>`;
 }
@@ -224,10 +224,10 @@ function welcomeMsg(d) {
 let col = "requests", filter = "all", query = "", openId = null;
 /* نسخة التتبّع (track/رقم الطلب): المرحلة والخدمات والحملة بس، عشان العميل يتابع طلبه من الموقع برقمه.
    أي طلب مرحلته تغيّرت (أو قديم ما له نسخة) تتحدّث نسخته هنا، ويتسجّل في الطلب trk = المرحلة عشان ما تتكرر الكتابة. */
-const TRK_BUSY = new Set();
+const TRK_BUSY = new Set(), TRK_TRY = {}; // TRK_TRY: كم مرة ما ضبط الحفظ. بعد ٣ نوقف لين تنفتح الصفحة من جديد
 function syncTrack(list) {
-  /* نسخة التتبّع تمشي على المرحلة اللي في البيانات (prep حتى لو ينتظر الدفعة الأخيرة)، فصفحة «تتبّع طلبك» ما تتغيّر */
-  const todo = (list || []).filter(d => d && d.id && !TRK_BUSY.has(d.id) && d.trk !== rawStage(d)).slice(0, 40);
+  /* نسخة التتبّع تمشي على المرحلة اللي في البيانات (prep حتى لو ينتظر الدفعة الأخيرة، وعلامتها last تنكتب مع تغيير المرحلة) */
+  const todo = (list || []).filter(d => d && d.id && !TRK_BUSY.has(d.id) && !(TRK_TRY[d.id] > 2) && d.trk !== rawStage(d)).slice(0, 40);
   if (!todo.length) return;
   const b = F.writeBatch(db);
   todo.forEach(d => {
@@ -237,7 +237,7 @@ function syncTrack(list) {
     b.set(F.doc(db, "track", refNo(d)), tr, { merge: true });
     b.update(F.doc(db, "requests", d.id), { trk: st });
   });
-  b.commit().catch(err => { if (window.console) console.warn("track:", err); }).finally(() => todo.forEach(d => TRK_BUSY.delete(d.id)));
+  b.commit().then(() => todo.forEach(d => { TRK_TRY[d.id] = 0; }), err => { todo.forEach(d => { TRK_TRY[d.id] = (TRK_TRY[d.id] || 0) + 1; }); if (window.console) console.warn("track:", err); }).finally(() => todo.forEach(d => TRK_BUSY.delete(d.id)));
 }
 /* ترتيب كلام الزائر قبل ما ينعرض، ورابط البريد: من js/clean.js (نفس ملف موقع المسوقين) */
 const { cleanReq, mailTo } = window;
@@ -250,7 +250,7 @@ function startRequests() {
       document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? !x.deleted && stageOf(x) === "new" : x.state === "new").length);
       const n = RQ.requests.filter(x => !x.deleted && stageOf(x) === "new").length + RQ.joinRequests.filter(x => x.state === "new").length;
       $("nav-new").hidden = !n; $("nav-new").textContent = toAr(n);
-      if (c === "requests") { syncTrack(RQ.requests); autoPay(); }
+      if (c === "requests") syncTrack(RQ.requests);
       if (c === col) renderReq();
     }, (err) => {
       if (err.code === "permission-denied") { gate("g-noadmin"); $("me").hidden = false; return; }
@@ -261,7 +261,7 @@ function startRequests() {
   const redraw = () => { if (col === "requests" && RQL.requests) renderReq(); };
   unsubs.push(F.onSnapshot(F.doc(db, "calc", "main"), (s) => {
     let st = {}; try { st = JSON.parse((s.exists() ? s.data().json : "") || "{}"); } catch { /* نسخة ما تنقرأ: يبقى سعر العرض */ }
-    DEALS = Array.isArray(st.deals) ? st.deals.filter(Boolean) : []; autoPay(); redraw();
+    DEALS = Array.isArray(st.deals) ? st.deals.filter(Boolean) : []; redraw();
   }, () => {}));
   unsubs.push(F.onSnapshot(F.collection(db, "invoices"), (s) => { INVS = s.docs.map(d => ({ ...d.data(), id: d.id })); redraw(); }, () => {}));
   unsubs.push(F.onSnapshot(F.collection(db, "books"), (s) => { BOOKS = s.docs.map(d => ({ ...d.data(), id: d.id })); redraw(); }, () => {}));
@@ -466,24 +466,22 @@ async function shortOf(d) {
   const bk = bookOf(d); if (bk && bk.short) return null;
   return ORD.short(d.quote, bk, bk ? (await F.getDocs(F.query(F.collection(db, "links"), F.where("b", "==", bk.id)))).docs.map(x => x.data()) : []);
 }
-/* الدفعة المقدمة انسجّلت من الحسابات أو الفاتورة: الطلب اللي ينتظرها يبدأ التجهيز لحاله */
-function autoPay() { if (DEALS && RQL.requests) OX.begin(RQ.requests, KM.dealOf).then(l => { if (l.length) toast("وصلت الدفعة المقدمة، وبدأ تجهيز: " + l.map(d => d.name || "بدون اسم").join("، ") + "."); }); }
 /* تفاصيل طلب خدمة: المراحل، والأزرار حسب المرحلة */
 function svcDetail(d) {
-  const st = stageOf(d), id = esc(d.id), dl = KM.dealOf(d), btn = (k) => (to, label, cls) => `<button class="btn ${{ primary: "", danger: "danger" }[cls] ?? "line"} sm" type="button" data-${k}="${to}" data-id="${id}">${label}</button>`, B = btn("stage"), BX = btn("box");
+  const st = stageOf(d), id = esc(d.id), btn = (k) => (to, label, cls) => `<button class="btn ${{ primary: "", danger: "danger" }[cls] ?? "line"} sm" type="button" data-${k}="${to}" data-id="${id}">${label}</button>`, B = btn("stage"), BX = btn("box");
   const shut = SHORT && SHORT.id === d.id && (st === "prep" || st === "lastpay") && !d.deleted;
-  /* سؤال واحد قبل ما يكمّل: سبب القفل، أو مبلغ الدفعة المقدمة. والمقفل بروابط ناقصة سببه مكتوب */
-  const box = shut ? ORD.shortBox(d.id, SHORT, BX) : (st === "done" && d.doneShort ? `<p class="hint">${esc(ORD.shortLine(d.doneShort))}</p>` : "") + ORD.payBox(d, dl, BX);
+  /* قبل القفل بروابط ناقصة: صندوق السبب. والمقفل سببه مكتوب */
+  const box = shut ? ORD.shortBox(d.id, SHORT, BX) : st === "done" && d.doneShort ? `<p class="hint">${esc(ORD.shortLine(d.doneShort))}</p>` : "";
   /* المسوقين والفواتير والحسابات كاملة هناك */
   const full = `<a class="btn line sm" href="${MK_URL}orders.html#${encodeURIComponent(d.id)}" target="_blank" rel="noopener">افتحيه في صفحة الطلبات</a>`;
   const act = d.deleted ? `<span class="hint">هالطلب في المحذوفات.</span><button class="btn sm" type="button" data-back="${id}">رجّعيه</button><button class="btn danger sm" type="button" data-purge="${id}">حذف نهائي</button>`
-    : shut ? "" : (ORD.waits(d) ? B("yes", ORD.yesLabel(d, dl), "primary") + B("no", "العميل اعتذر", "danger") : "") +
+    : shut ? "" : (ORD.waits(d) ? B("yes", ORD.YES, "primary") + B("no", "العميل اعتذر", "danger") : "") +
       (st === "pricing" ? `<a class="btn${ORD.waits(d) ? " line" : ""} sm" href="${CALC_URL}?req=${id}" target="_blank" rel="noopener">${ORD.waits(d) ? "عدّلي السعر" : "سعّريه في الحاسبة"}</a>` : "") +
-      ORD.btns(d, dl).map(b => B(...b)).join("") + (st === "prep" || st === "lastpay" ? (toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") : "") +
+      ORD.btns(d).map(b => B(...b)).join("") + (st === "prep" || st === "lastpay" ? (toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") : "") +
       full + `<button class="btn danger sm" type="button" data-trash="${id}">حذف</button>`;
   const bad = d.deleted ? [] : KM.checks(d);
   return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}${bad.length ? `<div class="badnums" role="alert"><b>⚠ فيه أرقام تحتاج مراجعة</b><ul>${bad.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul></div>` : ""}${infoHTML(d)}
-    <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>
+    <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>${ORD.autoLine(d)}
       <div class="field"><label for="nt-${esc(d.id)}">ملاحظة داخلية <small>(تظهر في لوحة المسوقين بعد)</small></label><textarea id="nt-${esc(d.id)}" maxlength="2000" placeholder="موعد المكالمة، اتفاق المنفذ…">${esc(d.adminNote || "")}</textarea></div>
       <div class="acts"><button class="btn sm" type="button" data-save="${esc(d.id)}">حفظ الملاحظة</button><span class="saved" aria-live="polite"></span></div>
       <div class="field"><label for="cm-${esc(d.id)}">رسالة للعميل <small>(تظهر له في «تتبّع طلبك» برقم <span class="num">#${esc(refNo(d))}</span>)</small></label><textarea id="cm-${esc(d.id)}" maxlength="500" placeholder="مثل: استلمنا النسخ، والحملة تبدأ الأحد.">${esc(d.publicNote || "")}</textarea></div>
@@ -552,7 +550,7 @@ $("list").addEventListener("click", async (e) => {
   if (rs) { const d = RQ[col].find(x => x.id === rs.dataset.resend), r = routesOf(d).find(x => x.name === rs.dataset.svc); if (!r || !r.who || !r.who.email) return;
     rs.disabled = true; const res = await sendExecEmail(r.who.email, d, [r]); rs.disabled = false;
     toast(res === "ok" ? "انرسل." : res === "activate" ? "المنفذ لازم يفعّل FormSubmit من الإيميل اللي وصله أول." : "ما انرسل. تأكدي من الإيميل والاتصال."); return; }
-  /* صندوق السبب وصندوق الدفعة المقدمة (نفسهم في صفحة الطلبات ولوحة المسوقين) */
+  /* صندوق السبب (نفسه في صفحة الطلبات ولوحة المسوقين) */
   const bx = e.target.closest("[data-box]");
   if (bx) {
     const k = bx.dataset.box, id = bx.dataset.id, d = RQ.requests.find(x => x.id === id); if (!d) return;
@@ -563,13 +561,6 @@ $("list").addEventListener("click", async (e) => {
         bx.disabled = true; const s = await shortOf(d); await OX.move(d, "done", s ? { doneShort: { why, got: s.got, need: s.need } } : null);
         SHORT = null; ORD.untype(id); toast(ORD.said(d, "done")); return renderReq();
       }
-      const el = $("fp-" + id), got = window.amtOf(el.value), dl = KM.dealOf(d), q = ORD.payAsk(d, dl, got);
-      if (!DEALS) return toast("الحسابات ما تحمّلت بعد. جرّبي بعد ثواني.");
-      if (!q) { toast("اكتبي المبلغ اللي وصل من العميل."); return el.focus(); }
-      /* غيّرتي المبلغ بين الضغطتين: نسأل من جديد */
-      if (bx.dataset.armed === "1" && bx.dataset.armTo !== String(got)) { bx.dataset.armTo = String(got); return toast(q); }
-      if (!arm(bx, q)) { bx.dataset.armTo = String(got); return; }
-      bx.disabled = true; await OX.pay(d, got, KM.invPay(d, dl, got)); ORD.untype(id); toast(ORD.said(d, "pay"));
     } catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } finally { bx.disabled = false; } return;
   }
   /* تغيير المرحلة والحذف والاسترجاع: نفس اللي ينكتب من صفحة الطلبات ولوحة المسوقين */
@@ -577,14 +568,14 @@ $("list").addEventListener("click", async (e) => {
   if (sg) {
     const k = sg.dataset, to = k.stage, d = RQ.requests.find(x => x.id === (k.id || k.trash || k.back || k.purge)); if (!d) return;
     if (k.purge && !DEALS) return toast("الحسابات ما تحمّلت بعد. جرّبي بعد ثواني.");
-    const gone = k.purge ? KM.lone(d) : null, dl = KM.dealOf(d);
+    const gone = k.purge ? KM.lone(d) : null;
     if (to === "done" && sg.dataset.armed !== "1") {
       sg.disabled = true; let s; try { s = await shortOf(d); } catch (err) { return toast(err.code ? "ما قدرت أقرأ الروابط. جرّبي مرة ثانية." : err.message); } finally { sg.disabled = false; }
       if (s) { SHORT = { id: d.id, got: s.got, need: s.need }; renderReq(); $("sh-" + d.id)?.focus(); return; }
     }
-    if ((to || k.purge) && !arm(sg, to ? ORD.ask(d, to, dl) : ORD.sureGone(gone))) return;
+    if ((to || k.purge) && !arm(sg, to ? ORD.ask(d, to) : ORD.sureGone(gone))) return;
     const bkS = to === "done" ? (bookOf(d) || {}).short : null; /* انكتب السبب لما انقفلت حملته في لوحة المسوقين */
-    const ok = to ? ORD.said(d, to, "الحاسبة", dl) : k.trash ? "راح للمحذوفات. تقدرين ترجعينه من «المحذوفات»." : k.back ? "رجع الطلب." : "انحذف نهائيًا.";
+    const ok = to ? ORD.said(d, to, "الحاسبة") : k.trash ? "راح للمحذوفات. تقدرين ترجعينه من «المحذوفات»." : k.back ? "رجع الطلب." : "انحذف نهائيًا.";
     sg.disabled = true;
     try {
       if (k.trash) await OX.trash(d); else if (k.back) await OX.back(d); else if (k.purge) await OX.purge(d, gone);
@@ -1558,6 +1549,7 @@ async function renderTpl() {
 }
 $("tpl-save").addEventListener("click", async () => {
   const m = $("tpl-msg"), tpl = {}; TPL_KEYS.forEach(k => { tpl[k] = $("tpl-" + k).value.trim().slice(0, 1500) || TPL_DEF[k]; });
+  if (!tpl.quote.includes("{السعر}")) { m.className = "saved err"; m.textContent = "رسالة «عرض السعر» لازم يكون فيها {السعر}."; return $("tpl-quote").focus(); }
   $("tpl-save").disabled = true; m.textContent = "";
   try { await F.setDoc(EXEC_DOC(), { tpl, updatedAt: F.serverTimestamp() }, { merge: true }); TPL = tpl; m.className = "saved"; m.textContent = "انحفظ."; }
   catch (err) { m.className = "saved err"; m.textContent = "ما انحفظ: " + (err.code || err.message); } finally { $("tpl-save").disabled = false; }

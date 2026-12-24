@@ -71,7 +71,7 @@ var REQUEST={
   title:"اطلب",highlight:"خدمة",intro:"عبّ الطلب مرة وحدة، ويوصلنا مع كل تفاصيل كتابك. نراجعه ونتواصل معك.",
   submit:"أرسل الطلب",agree:"إرسال الطلب ما يلزمك بشي. نراجعه ونرسل لك عرض سعر واضح قبل أي اتفاق.",
   next:"التالي",next2:"التالي: راجع طلبك",backReview:"رجوع للمراجعة",step1:"طلبك والتواصل",step2:"كتابك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",orderLabel:"رقم طلبك",orderNote:"",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",
-  consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",
+  consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، وأن ترسل لي وكالة رحلة ورق تحديثاته على الواتساب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",
   saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",
   pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها.",
   okTitle:"وصلنا طلبك",okText:"نراجع طلبك ونتواصل معك على الواتساب.",
@@ -150,7 +150,10 @@ function joinFields(d){
   ["handle","name"].forEach(function(k){var x=f.filter(function(y){return y&&y.key===k})[0];if(!x){x=clone(JOIN_FIELDS.filter(function(y){return y.key===k})[0]);f.unshift(x)}x.hidden=false;x.required=true});
   return f;
 }
-function normRequest(r){(r.parts||[]).forEach(function(p){(p.fields||[]).forEach(function(f){normField(f);if(Array.isArray(f.options))f.options.forEach(function(o){if(o&&Array.isArray(o.sub))o.sub.forEach(normField)})})});return r}
+/* نص الموافقة القديم محفوظ في القاعدة، فينقلب للجديد (فيه رسائل الواتساب). لو انكتب نص غيره يبقى مثل ما هو */
+var OLD_CONSENT="أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، كما في سياسة الخصوصية.";
+function newConsent(r){if(r&&String(r.consent||"").trim()===OLD_CONSENT)r.consent=REQUEST.consent;return r}
+function normRequest(r){newConsent(r);(r.parts||[]).forEach(function(p){(p.fields||[]).forEach(function(f){normField(f);if(Array.isArray(f.options))f.options.forEach(function(o){if(o&&Array.isArray(o.sub))o.sub.forEach(normField)})})});return r}
 normRequest(REQUEST);
 REQUEST.parts.forEach(function(p){p.fields.forEach(function(f){if(f.key==="picks")f.options.forEach(function(o){if(o.t==="حملة مسوقين")o.dash=true})})});
 
@@ -161,7 +164,7 @@ var LOCKED={name:1,phone:1};
 function clone(o){return JSON.parse(JSON.stringify(o))}
 var CFG=(window.WARAQ||{}).firebase||{};
 function cacheKey(id){return "waraq-content-"+id}
-function readCache(id){try{var s=localStorage.getItem(cacheKey(id));return s?JSON.parse(s):null}catch(e){return null}}
+function readCache(id){try{var s=localStorage.getItem(cacheKey(id));return s?newConsent(JSON.parse(s)):null}catch(e){return null}}
 function writeCache(id,v){try{localStorage.setItem(cacheKey(id),JSON.stringify(v))}catch(e){}}
 
 /* يجيب المحتوى المحفوظ (siteContent/{id}) بطلب واحد بدون مكتبة Firebase. يرجّع null إذا ما فيه محتوى محفوظ. */
@@ -173,7 +176,7 @@ function fetchContent(id){
     if(!r.ok)throw new Error("HTTP "+r.status);
     return r.json().then(function(d){
       var j=d&&d.fields&&d.fields.json&&d.fields.json.stringValue;
-      return j?JSON.parse(j):null;
+      return j?newConsent(JSON.parse(j)):null;
     });
   });
 }
