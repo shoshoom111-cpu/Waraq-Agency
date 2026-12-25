@@ -123,6 +123,7 @@ async function loadExec(strict) { try { const s = await F.getDoc(EXEC_DOC()), x 
 const person = (id) => PEOPLE.find(p => p.id === id);
 /* نموذج الطلب المنشور (مو المسودة): منه نعرف الخدمات ومنفذيها */
 let PUBD = null;
+const PVQ = "preview=1&t=" + Date.now();   // المعاينة تفتح آخر نسخة من الصفحة دايم، مو المحفوظة في المتصفح
 const pubReq = () => { try { return prep("request", ED.request.pub || JSON.stringify(WC.defaults("request"))); } catch { return null; } };
 /* الخدمة: الاسم الحالي، ومرجعها الثابت (رقم الحقل/رقم الخيار) عشان تغيير الاسم ما يقطع توجيهها */
 function svcOption(D, kind, val) {
@@ -946,7 +947,7 @@ const SITE_PAGES = [
 /* صفحات الموقع تبويبات: تختارين صفحة وتطلع نصوصها لحالها، والمعاينة تفتح نفس الصفحة */
 function curPg() { const k = OPEN.home.pg; if (/^c:\d+$/.test(k || "") && CUR && CUR.data.pages && (CUR.data.pages.custom || [])[+k.slice(2)]) return k; return k === "brand" || SITE_PAGES.some(G => G.k === k) ? k : "home"; }
 function pgPage(k) { if (/^c:\d+$/.test(k || "")) { const c = ((CUR && CUR.data.pages && CUR.data.pages.custom) || [])[+k.slice(2)]; return "page.html?p=" + encodeURIComponent((c && c.slug) || ""); } const G = SITE_PAGES.find(x => x.k === k); return G ? G.page : "index.html"; }
-function prevUrl(k) { const u = pgPage(k); return u + (u.includes("?") ? "&" : "?") + "preview=1"; }
+function prevUrl(k) { const u = pgPage(k); return u + (u.includes("?") ? "&" : "?") + PVQ; }
 /* أقسام مضافة: أنواع تنضاف لأي صفحة */
 const XTYPES = [["free", "عناصر حرة (نص، أزرار، صور)"], ["text", "نص حر"], ["quotes", "آراء العملاء"], ["faq", "أسئلة"], ["cols", "بطاقات"], ["steps", "خطوات"], ["band", "شريط دعوة"]];
 /* «عناصر إضافية» داخل الصناديق */
@@ -1150,7 +1151,7 @@ async function openEditor(id) {
   if (CUR !== E) return;
   $("ed-draft").innerHTML = E.draft ? `<div class="restore"><span>عندك تعديلات من قبل ما انحفظت على هذي الصفحة.</span><span class="acts"><button class="btn sm" type="button" id="dr-use">استرجاعها</button><button class="btn line sm" type="button" id="dr-drop">تجاهلها</button></span></div>` : "";
   renderPanel();
-  const want = id === "home" ? prevUrl(curPg()) : E.page + "?preview=1";
+  const want = id === "home" ? prevUrl(curPg()) : E.page + "?" + PVQ;
   if (!frame.src.endsWith(want)) frame.src = want; else sendPreview();
 }
 $("ed-draft").addEventListener("click", (e) => {
@@ -1260,7 +1261,7 @@ window.addEventListener("message", (e) => {
 panel.addEventListener("toggle", (e) => {
   const d = e.target; if (!d.dataset || !d.dataset.k || !CUR) return;
   OPEN[CUR.id][d.dataset.k] = d.open;
-  if (d.open && d.dataset.page && CUR.id === "home") { panel.querySelectorAll("details[data-page][open]").forEach(x => { if (x !== d) { x.open = false; OPEN.home[x.dataset.k] = false; } }); const want = d.dataset.page + "?preview=1"; if (!frame.src.endsWith(want)) frame.src = want; return; }
+  if (d.open && d.dataset.page && CUR.id === "home") { panel.querySelectorAll("details[data-page][open]").forEach(x => { if (x !== d) { x.open = false; OPEN.home[x.dataset.k] = false; } }); const want = d.dataset.page + "?" + PVQ; if (!frame.src.endsWith(want)) frame.src = want; return; }
   if (d.open) focusPreview(d);
 }, true);
 panel.addEventListener("input", (e) => {
