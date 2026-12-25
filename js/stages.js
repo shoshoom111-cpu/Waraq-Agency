@@ -30,9 +30,12 @@ window.ORD = (function () {
   }
   /* لون المرحلة: good أخضر، bad أحمر، wait ينتظرك، plain عادي */
   function tone(d) { var s = stageOf(d); return s === "done" ? "good" : s === "rejected" || s === "refused" ? "bad" : s === "new" || s === "lastpay" ? "wait" : "plain"; }
-  /* الطلب يخص لوحة المسوقين: خدمة معلّمة، أو تسعيرته فيها مقاطع مسوّقين */
+  /* الطلب يخص لوحة المسوقين: تسعيرته فيها مقاطع مسوّقين، أو اختار خدمة معلّمة وللحين ما تسعّر في الحاسبة.
+     السعر هو اللي يحدد: لو طلع بدون مسوقين (offDash) ما له شغل هناك حتى لو اختار الخدمة المعلّمة. واللي مربوط بكتاب من قبل يبقى */
   function hasMk(q) { return !!q && (num(q.mk) > 0 || Object.keys(q.mq || {}).some(function (k) { return num(q.mq[k]) > 0; })); }
-  function toDash(d) { return d.dash === true || hasMk(d.quote); }
+  function noMk(q) { return !!q && q.mk === 0 && !hasMk(q); }
+  function offDash(d) { return !d.bookId && noMk(d.quote); }
+  function toDash(d) { return hasMk(d.quote) || (d.dash === true && !offDash(d)); }
   function legacy(st) { return st === "new" ? "new" : st === "rejected" || st === "refused" ? "rejected" : "approved"; }
 
   /* زر موافقة العميل: نفسه في الصفحات كلها */
@@ -345,6 +348,6 @@ window.ORD = (function () {
     return X;
   }
 
-  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
+  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, noMk: noMk, offDash: offDash, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
     YES: YES, untype: untype, clipsNeed: clipsNeed, short: short, shortT: shortT, shortBox: shortBox, shortWhy: shortWhy, shortLine: shortLine, btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, quoteMsg: quoteMsg, offerBox: offerBox, autoLine: autoLine, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
 })();

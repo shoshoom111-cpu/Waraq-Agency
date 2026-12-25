@@ -144,7 +144,7 @@ function routesOf(d, D) {
   D = D || PUBD; const seen = new Set(), out = [];
   const asg = d.assign || {};
   const add = (name, det, hit) => { name = String((hit && hit.name) || name || "").trim(); if (!name || seen.has(name)) return; seen.add(name);
-    const who = person(asg[name]), kind = hit && hit.dash ? "dash" : who ? "person" : "me";
+    const who = person(asg[name]), kind = hit && hit.dash && !ORD.offDash(d) ? "dash" : who ? "person" : "me";   // السعر طلع بدون مسوقين: الخدمة لك أو لأحد من الفريق
     out.push({ name, det: det || "", kind, who }); };
   (d.services || []).forEach(x => add(x.s, x.d, D && (svcOption(D, "id", x.id) || svcOption(D, "name", String(x.s || "").trim()))));
   (d.picks || []).forEach(p => add(p, "", D && svcOption(D, "name", String(p || "").trim())));
