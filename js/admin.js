@@ -727,7 +727,7 @@ const TYPES = {
   services: { name: "الخدمات", fields: [TITLE, SUB, S("button", "زر الطلب تحت الخدمات", "text", { hint: "فاضي = «اطلب خدمة»" }), L("items", "الخدمات", [S("title", "اسم الخدمة", "text", { title: true }), S("text", "الوصف", "area"), S("tags", "الوسوم", "text", { hint: "افصلي بينها بفاصلة ،" })], { title: "خدمة جديدة", text: "", tags: "" }, "title")],
     make: () => ({ title: "خدماتنا", sub: "", items: [{ title: "خدمة جديدة", text: "", tags: "" }] }) },
   campaigns: { name: "الحملات الجاهزة", unique: true, fields: [TITLE, SUB, S("tabA", "اسم التبويب الأول"), S("tabB", "اسم التبويب الثاني"), S("tabC", "اسم التبويب الثالث", "text", { hint: "فاضي = «للمكتبات والمتاجر»" }), S("button", "نص زر الحملة"), S("more", "نص زر التفاصيل في البطاقة", "text", { hint: "فاضي = «التفاصيل»" }),
-      L("a", "حملات التبويب الأول", null, null, "title"), L("b", "حملات التبويب الثاني", null, null, "title"), L("c", "حملات التبويب الثالث", null, null, "title")],
+      L("a", "حملات المؤلفين", null, null, "title"), L("b", "حملات دور النشر", null, null, "title"), L("c", "حملات المكتبات والمتاجر", null, null, "title")],
     make: () => ({ title: "حملات جاهزة", sub: "", tabA: "للمؤلفين", tabB: "لدور النشر", button: "اطلب هذه الحملة", a: [], b: [] }) },
   cols: { name: "أعمدة", fields: [TITLE, SUB, L("items", "الأسباب", [S("title", "العنوان", "text", { title: true }), S("text", "النص", "area")], { title: "عنوان جديد", text: "" }, "title")],
     make: () => ({ title: "لماذا نحن", sub: "", items: [{ title: "عنوان", text: "" }, { title: "عنوان", text: "" }, { title: "عنوان", text: "" }] }) },
@@ -766,9 +766,9 @@ TYPES.free = { name: "عناصر حرة", fields: [S("title", "العنوان (�
     { kind: "text", text: "", link: "", style: "", img: "" }, "text")],
   make: () => ({ title: "", sub: "", items: [{ kind: "text", text: "اكتبي هنا." }, { kind: "button", text: "اطلب خدمة", link: "request.html", style: "" }] }) };
 const CARD = [S("label", "الوسم الصغير"), S("title", "اسم الحملة", "text", { title: true }), S("text", "الوصف"), S("items", "المميزات", "area", { hint: "كل سطر ميزة" }), S("pick", "تنختار في صفحة الطلب «وش تحتاج؟»", "ref", { src: "picks" }), S("star", "تمييزها (الأكثر طلبًا)", "bool")];
-TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "a")] = L("a", "حملات التبويب الأول", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
-TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "b")] = L("b", "حملات التبويب الثاني", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
-TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "c")] = L("c", "حملات التبويب الثالث", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
+TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "a")] = L("a", "حملات المؤلفين", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
+TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "b")] = L("b", "حملات دور النشر", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
+TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "c")] = L("c", "حملات المكتبات والمتاجر", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
 /* الخدمات والحملات والانضمام صار لها صفحات، والرئيسية تعرض مختصرها وزر يفتح صفحتها */
 const TEASER = S("teaser", "نص الزر اللي يفتح صفحتها من الرئيسية");
 TYPES.services.fields.push(TEASER); TYPES.campaigns.fields.push(TEASER);
@@ -790,7 +790,7 @@ const SEO = [S("title", "عنوان الصفحة في قوقل والتبويب"
 
 const FTYPES = [["text","نص قصير"],["textarea","نص طويل"],["tel","جوال"],["email","بريد"],["url","رابط"],["radio","اختيار واحد"],["checks","اختيار متعدد"],["select","قائمة منسدلة"],["number","رقم"],["date","تاريخ"],["svclist","خدمات يضيفها العميل (+ أضف خدمة)"]];
 const FTN = Object.fromEntries(FTYPES);
-const CORE_NAMES = { who:"الصفة (مؤلف / دار نشر)", name:"الاسم", book:"عنوان الكتاب", genre:"نوع الكتاب", date:"الموعد المهم", status:"حالة الكتاب", where:"أين يُباع", link:"الرابط", picks:"الخدمات المطلوبة", pkg:"الحملة الجاهزة", budget:"الميزانية", notes:"التفاصيل", phone:"الجوال", email:"البريد" };
+const CORE_NAMES = { who:"الصفة (مؤلف / دار نشر / مكتبة أو متجر)", name:"الاسم", book:"عنوان الكتاب", genre:"نوع الكتاب", date:"الموعد المهم", status:"حالة الكتاب", where:"أين يُباع", link:"الرابط", picks:"الخدمات المطلوبة", pkg:"الحملة الجاهزة", budget:"الميزانية", notes:"التفاصيل", phone:"الجوال", email:"البريد" };
 const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
   S("checkTitle", "المراجعة: العنوان"), S("checkNote", "المراجعة: تنبيه إن الطلب ما انرسل للحين", "area"), S("reviewEdit", "المراجعة: زر «تعديل»"),
   S("orderLabel", "بعد الإرسال: عنوان رقم الطلب"), S("orderNote", "بعد الإرسال: النص تحت رقم الطلب", "area"),
