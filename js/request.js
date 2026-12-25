@@ -508,7 +508,7 @@ var KEEP="waraq-req-keep";
 function keepForm(){
   if(PREVIEW||$("form").hidden)return;
   try{
-    var vals=[].map.call(document.querySelectorAll("#parts input,#parts select,#parts textarea"),function(e){return {id:e.id||"",n:e.name||"",t:e.type,v:e.value,c:(e.type==="checkbox"||e.type==="radio")?e.checked:null}});
+    var vals=[].map.call(document.querySelectorAll("#parts input,#parts select,#parts textarea"),function(e){return {id:e.id||"",n:e.name||"",t:e.type,v:e.value,c:(e.type==="checkbox"||e.type==="radio")?e.checked:null,l:e.dataset.lock?1:0}});
     if(!vals.some(function(v){return v.c||(v.c===null&&String(v.v).trim())})){dropKeep();return}   // فضّى كل شي: ما نرجّع نسخة قديمة
     var rows={};each(document.querySelectorAll("#parts .srows"),function(b){rows[b.id]=b.children.length});
     // الخدمات اللي أضافها العميل بنفسه («خدمات أخرى»): تنبني في الصفحة، فنحفظ اسمها وتفاصيلها لحال
@@ -517,11 +517,31 @@ function keepForm(){
   }catch(e){}
 }
 function dropKeep(){try{sessionStorage.removeItem(KEEP)}catch(e){}}
+/* جاي من زر جديد في الموقع (حملة أو خدمة أو «كدار نشر»): اختياره الجديد يمشي على المسودة القديمة.
+   تحديث الصفحة أو الرجوع لها = نفس الزيارة، فترجع زي ما كانت */
+function freshLink(){
+  var q=new URLSearchParams(location.search); if(!q.get("pkg")&&!q.get("who")&&!q.get("pick"))return null;
+  var nv=window.performance&&performance.getEntriesByType&&performance.getEntriesByType("navigation")[0];
+  return nv&&nv.type!=="navigate"&&nv.type!=="prerender"?null:q;
+}
+/* المسودة بدون اللي يتعارض مع الزر الجديد: الصفة والحملة من الزر، وخدمة الحملة القديمة ما ترجع. الاسم والجوال وباقي الخانات تبقى */
+function draftFor(q,vals){
+  var who=fieldBy("who"), pkg=fieldBy("pkg"), picks=fieldBy("picks"), wn=who&&"q-"+who.id, pid=pkg&&"q-"+pkg.id, pn=picks&&"q-"+picks.id;
+  var now=wn&&document.querySelector('input[name="'+wn+'"]:checked'), was=vals.filter(function(v){return v.n===wn&&v.c})[0];
+  var isPkg=!!q.get("pkg"), other=!!(now&&was&&now.value!==was.v), newWho=isPkg||!!q.get("who"), dropPkg=isPkg||(newWho&&other);
+  return vals.filter(function(v){
+    if(wn&&v.n===wn)return !newWho;
+    if(pid&&(v.id===pid||v.n===pid+"-chip"))return !dropPkg;
+    if(pn&&v.n===pn)return v.c&&!(dropPkg&&(v.l||other));   // المختار ينضاف، وما نشيل خدمة الزر الجديد
+    return true;
+  });
+}
 function restoreForm(){
   if(PREVIEW)return;
   var s=null;try{s=JSON.parse(sessionStorage.getItem(KEEP)||"null")}catch(e){}
   if(!s||!Array.isArray(s.vals)||Date.now()-s.at>6*36e5)return;
   try{
+    var fl=freshLink(); if(fl){s.vals=draftFor(fl,s.vals);s.step=1;s.editing=false}
     Object.keys(s.rows||{}).forEach(function(id){var b=$(id),f=b&&svcField(b.dataset.svc),k=0;while(f&&b.children.length<s.rows[id]&&k++<10)addRow(f)});
     (s.cust||[]).forEach(function(x){var inp=$("q-"+x.fid+"-cn");if(!inp||!document.querySelector('[data-addother="'+x.fid+'"]'))return;
       inp.value=x.name;addOther(x.fid);
