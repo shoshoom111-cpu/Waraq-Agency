@@ -93,13 +93,13 @@ function fieldHTML(f,pi){
   return h+'</div>';
 }
 /* نصوص الخطوات والحملة الجاهزة والموافقة: تتعدّل من «تعديل صفحة الطلبات» (نصوص الصفحة)، والفاضي يرجع للنص الأصلي */
-var TXT_DEF={next:"التالي",backReview:"رجوع للمراجعة",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",okWa:"أرسل رقم طلبك على الواتساب",okWaNote:"الرسالة جاهزة، اضغط إرسال ونرد عليك في نفس المحادثة.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، وأن ترسل لي وكالة رحلة ورق تحديثاته على الواتساب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
+var TXT_DEF={next:"التالي",backReview:"رجوع للمراجعة",next2:"التالي: راجع طلبك",step3:"راجع طلبك",step4:"تم الإرسال",checkTitle:"راجع طلبك قبل الإرسال",checkNote:"طلبك ما انرسل للحين. تأكد إن معلوماتك صحيحة، ولو تبي تغيّر شي اضغط «تعديل». بعدها اضغط «أرسل الطلب» تحت.",sumTitle:"ملخص طلبك",orderLabel:"رقم طلبك",orderNote:"",finalNote:"هذا ملخص طلبك مثل ما وصلنا.",okWa:"أرسل رقم طلبك على الواتساب",okWaNote:"الرسالة جاهزة، اضغط إرسال ونرد عليك في نفس المحادثة.",step1:"طلبك والتواصل",step2:"كتابك",reviewTitle:"راجع طلبك",reviewEdit:"تعديل",reviewNote:"باقي معلومات كتابك، وبعدها ترسل الطلب.",consent:"أوافق على استخدام بياناتي للتواصل معي بخصوص الطلب، وأن ترسل لي وكالة رحلة ورق تحديثاته على الواتساب، كما في سياسة الخصوصية.",consentErr:"لازم توافق على سياسة الخصوصية قبل إرسال الطلب.",adsOk:"أبغى توصلني عروض الوكالة على بريدي.",saveNote:"نحفظ اللي تكتبه هنا أول بأول، عشان لو ما كمّلت الطلب نقدر نتواصل معك ونساعدك تكمّله.",pkgFeat:"مميزات الحملة",pkgChange:"غيّر الحملة",pkgRemove:"إزالة الحملة",pkgAdd:"+ إضافة حملة",whoNote:"حسب الحملة المختارة",lockNote:"«{الخدمة}» من الحملة المختارة. لو ما تبيها، غيّر الحملة أو أزلها."};
 function TX(k){var v=R&&R[k];return v&&String(v).trim()?String(v):TXT_DEF[k]}
 function applyTexts(){
   $("si-1-t").textContent=TX("step1"); $("si-2-t").textContent=TX("step2"); $("si-3-t").textContent=TX("step3"); $("si-4-t").textContent=TX("step4");
   var c=esc(TX("consent")), lk="سياسة الخصوصية";
   $("consent-t").innerHTML=c.indexOf(lk)>-1?c.replace(lk,'<a href="privacy.html?from=request">'+lk+'</a>'):c+' <a href="privacy.html?from=request">('+lk+')</a>';
-  $("consent-err").textContent=TX("consentErr"); $("save-note").textContent=TX("saveNote");
+  $("consent-err").textContent=TX("consentErr"); $("ads-t").textContent=TX("adsOk"); $("save-note").textContent=TX("saveNote");
 }
 function render(r){
   R=r;
@@ -488,13 +488,16 @@ var EDITING=false;   // جاي يعدّل من صفحة المراجعة: الز
 /* صفحة «راجع طلبك» تنخفي من لوحة التحكم (noReview): الموافقة و«أرسل الطلب» في الخطوة الثانية، والخطوات ثلاث */
 function REVIEW(){return !(R&&R.noReview)}
 function LAST(){return REVIEW()?3:2}
+/* خانة العروض اختيارية، وتطلع مع الموافقة للي كتب بريده بس */
+function adsBox(){var f=fieldBy("email");$("ads-box").hidden=STEP!==LAST()||!f||(!PREVIEW&&(shownBy(f)===false||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(valueOf(f)||"").trim())))}
+$("form").addEventListener("input",adsBox);
 function setStep(n,quiet){
   var two=!PREVIEW&&!!step2Set(), last=LAST(); if(n>last)n=last; STEP=two?n:last; if(STEP===3||!REVIEW())EDITING=false;
   // مؤشر الخطوات: بدون المراجعة تنخفي الخطوة الثالثة و«تم الإرسال» تصير رقم ٣
   if($("si-3")){$("si-3").hidden=!REVIEW();var n4=$("si-4")&&$("si-4").querySelector("span");if(n4)n4.textContent=REVIEW()?"٤":"٣"}
   each(document.querySelectorAll("#parts fieldset.part"),function(fs){var s2=fs.classList.contains("step2");fs.hidden=two&&(STEP===3||(STEP===1?s2:!s2))});
   var rv=$("check"); if(rv)rv.hidden=STEP!==3||!two;
-  each(document.querySelectorAll(".s2only"),function(x){x.hidden=STEP!==last});
+  each(document.querySelectorAll(".s2only"),function(x){x.hidden=STEP!==last}); adsBox();
   var lab=EDITING&&STEP<3?TX("backReview"):STEP===last?((R&&R.submit)||"أرسل الطلب"):STEP===1?TX("next"):TX("next2");
   $("go").querySelector(".t").textContent=lab; $("go").dataset.label=lab;
   $("steps-ind").hidden=!(two||(PREVIEW&&step2Set()));   // في المعاينة يطلع عشان أسامي الخطوات تبان
@@ -513,7 +516,7 @@ function keepForm(){
     var rows={};each(document.querySelectorAll("#parts .srows"),function(b){rows[b.id]=b.children.length});
     // الخدمات اللي أضافها العميل بنفسه («خدمات أخرى»): تنبني في الصفحة، فنحفظ اسمها وتفاصيلها لحال
     var cust=[].map.call(document.querySelectorAll("#parts label.custom"),function(l){var c=l.querySelector("input"),t=$(l.dataset.cid+"-d"),p=l.parentNode;return {fid:p&&p.id?p.id.replace(/^q-/,""):"",name:c.value,on:c.checked,d:t?t.value:""}}).filter(function(x){return x.fid});
-    sessionStorage.setItem(KEEP,JSON.stringify({at:Date.now(),step:STEP,editing:EDITING,consent:$("consent").checked,rows:rows,cust:cust,vals:vals}));
+    sessionStorage.setItem(KEEP,JSON.stringify({at:Date.now(),step:STEP,editing:EDITING,consent:$("consent").checked,ads:$("ads-ok").checked,rows:rows,cust:cust,vals:vals}));
   }catch(e){}
 }
 function dropKeep(){try{sessionStorage.removeItem(KEEP)}catch(e){}}
@@ -557,7 +560,7 @@ function restoreForm(){
     each(document.querySelectorAll(".morebox"),function(b){if(b.querySelector("input:checked")){var btn=document.querySelector('[aria-controls="'+b.id+'"]');if(btn)openMore(btn,true)}});
     // الحملة الجاهزة: بطاقتها ومميزاتها تتحدّث بالضغط بس، فنعيد رسمها بعد الرجوع
     var pk=fieldBy("pkg"),pb=pk&&$("q-"+pk.id+"-chips");if(pk){if(pb)pb._open=false;pkgView(pk)}
-    if(s.consent)$("consent").checked=true;
+    if(s.consent)$("consent").checked=true; if(s.ads)$("ads-ok").checked=true;
     if(s.step===3&&REVIEW()){setStep(2,true);$("form").requestSubmit()}   // يرجع للمراجعة (بنفس التحقق). بدون المراجعة: يوقف في الخطوة الثانية وما يرسل
     else if(s.step===3)setStep(2,true);
     else if(s.step===2){EDITING=!!s.editing;setStep(2,true)}
@@ -678,6 +681,7 @@ $("form").addEventListener("submit",function(e){
   var cs=$("consent");
   if(cs&&!cs.checked){$("consent-err").hidden=false;cs.setAttribute("aria-invalid","true");$("err").textContent="وافق على سياسة الخصوصية قبل الإرسال.";cs.focus();$("consent-box").scrollIntoView({block:"center",behavior:"smooth"});return}
   if(answers.length)data.answers=answers.slice(0,40);
+  if(!$("ads-box").hidden&&$("ads-ok").checked)data.ads=true;
   // الطلب يروح للوحة المسوقين بعد ما توافق عليه الوكالة من صفحة الطلبات
   data.dash=false;
   if(!hasDB){show(false,data,"",lines);return}

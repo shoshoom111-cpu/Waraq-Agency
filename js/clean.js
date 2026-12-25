@@ -88,3 +88,15 @@ window.feesOf = function (x) {
   var L = Object.keys(window.TEAM).filter(function (r) { return n(f[r]) > 0; }).map(function (r) { sum += n(f[r]); return { r: r, name: window.TEAM[r], amt: n(f[r]) }; });
   return L.length && Math.abs(sum - all) < 1 ? L : all > 0 ? [{ r: "des", name: window.TEAM.des, amt: all }] : [];
 };
+/* بريد واحد صحيح بحروف صغيرة، وإلا "": ما فيه فاصلة ولا بريدين، عشان ما توصل الرسالة لأحد زيادة */
+window.okMail = function (v) { v = String(v == null ? "" : v).trim().toLowerCase(); return v.length <= 120 && /^[a-z0-9._%+'-]+@([a-z0-9-]+\.)+[a-z]{2,}$/.test(v) ? v : ""; };
+/* شكل البريد اللي يوصل العميل (الإعلانات والفواتير): شريط الشعار، ومربع أبيض فيه العنوان والكلام، وسطر صغير تحته.
+   m = { title، body، foot } كلها HTML جاهز، و peek = لمحة نص تطلع في إشعار الجوال. الستايل داخل كل عنصر لأن برامج البريد ما تاخذ غيره */
+window.mailBox = function (m) {
+  "use strict";
+  var blue = "#1230b4", site = "https://waraq-agency.com/", img = site + "img/", peek = String(m.peek || "").slice(0, 140).replace(/&/g, "&amp;").replace(/</g, "&lt;");
+  return '<div dir="rtl" style="background:#e9ecf7;padding:14px 8px;font-family:-apple-system,Segoe UI,Tahoma,Arial,sans-serif;font-size:16px;line-height:1.85;color:#1b2440;word-break:break-word"><div style="display:none">' + peek + '</div>' +
+    '<div style="max-width:560px;margin:auto;background:#fff;border-radius:18px"><div style="background:' + blue + ';background-image:linear-gradient(' + blue + ',' + blue + ');border-radius:18px 18px 0 0;border-bottom:4px solid #f0d04a;padding:12px 24px"><table width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="' + img + 'wordmark-white.png" width="70" height="58" alt="رحلة ورق" style="display:block;color:#fff"></td><td align="left"><div style="width:84px;height:84px;background-image:url(' + img + 'mark-192.png);background-size:90px;background-position:center"></div></td></tr></table></div>' +
+    '<div style="padding:22px 24px 10px"><h1 style="margin:0 0 14px;font-size:24px;font-weight:bold;line-height:1.45">' + m.title + '</h1>' + m.body + '</div></div>' +
+    '<div style="max-width:560px;margin:auto;padding:16px 16px 8px;font-size:13px;line-height:1.9;color:#5d678a;text-align:center"><a href="' + site + '" style="color:#5d678a;font-weight:bold;text-decoration:none">وكالة رحلة ورق</a>' + (m.foot ? '<br>' + m.foot : '') + '</div></div>';
+};

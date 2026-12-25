@@ -5,7 +5,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
 const toAr = (n) => String(n);
 const GATES = ["g-config","g-login","g-noadmin"];
-const VIEWS = { requests:"v-requests", home:"v-editor", about:"v-editor", form:"v-editor", history:"v-history", settings:"v-settings", privacy:"v-privacy" };
+const VIEWS = { requests:"v-requests", home:"v-editor", about:"v-editor", form:"v-editor", history:"v-history", settings:"v-settings", privacy:"v-privacy", ads:"v-ads" };
 function gate(id) { GATES.forEach(g => $(g).hidden = g !== id); document.querySelectorAll(".view").forEach(v => v.hidden = true); $("appnav").hidden = true; $("dash").hidden = true; }
 let toastT;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => el.hidden = true, 3500); }
@@ -53,6 +53,8 @@ $("logout").addEventListener("click", () => {
 });
 
 let USER = null, unsubs = [];
+/* صفحة «الإعلانات» (js/ads.js) */
+const ADS = window.WaraqAds({ F, db, toast, arm, ICON, shrink: (...a) => shrinkImg(...a), reqs: () => RQ.requests, refNo: (d) => refNo(d), waNum: (v) => waNum(v), when: (d) => when(d), sub: (u) => unsubs.push(u) });
 A.onAuthStateChanged(auth, (user) => {
   unsubs.forEach(u => u()); unsubs = []; USER = user;
   $("me").hidden = !user;
@@ -70,11 +72,12 @@ function route() {
   VIEW = v; document.body.dataset.view = v;
   document.querySelectorAll(".view").forEach(el => el.hidden = el.id !== VIEWS[v]);
   document.querySelectorAll(".appnav a").forEach(a => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
-  $("frame").classList.toggle("wide", v === "home" || v === "form" || v === "about");
+  $("frame").classList.toggle("wide", v === "home" || v === "form" || v === "about" || v === "ads");
   if (v === "home") openEditor("home"); else if (v === "form") openEditor("request"); else if (v === "about") openEditor("about");
   if (v === "history") loadHistory();
   if (v === "privacy") loadPolicy();
   if (v === "settings") { renderTeam(); renderTpl(); loadAgr(); }
+  if (v === "ads") ADS.open(); else ADS.save();
 }
 window.addEventListener("hashchange", route);
 
@@ -251,7 +254,7 @@ function startRequests() {
       document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? !x.deleted && stageOf(x) === "new" : x.state === "new").length);
       const n = RQ.requests.filter(x => !x.deleted && stageOf(x) === "new").length + RQ.joinRequests.filter(x => x.state === "new").length;
       $("nav-new").hidden = !n; $("nav-new").textContent = toAr(n);
-      if (c === "requests") syncTrack(RQ.requests);
+      if (c === "requests") { syncTrack(RQ.requests); ADS.people(); }
       if (c === col) renderReq();
     }, (err) => {
       if (err.code === "permission-denied") { gate("g-noadmin"); $("me").hidden = false; return; }
@@ -716,7 +719,7 @@ async function publish(id, json, note, force) {
 }
 const isDirty = (id) => ED[id].data && JSON.stringify(ED[id].data) !== ED[id].saved;
 const anyDirty = () => isDirty("home") || isDirty("request") || isDirty("about");
-window.addEventListener("beforeunload", (e) => { if (anyDirty()) { e.preventDefault(); e.returnValue = ""; } });
+window.addEventListener("beforeunload", (e) => { if (anyDirty() || ADS.dirty()) { e.preventDefault(); e.returnValue = ""; } });
 
 /* =============== editor schema =============== */
 const S = (k, l, t = "text", ex = {}) => ({ k, l, t, ...ex });
@@ -795,7 +798,7 @@ const CORE_NAMES = { who:"الصفة (مؤلف / دار نشر / مكتبة أو
 const REQ_TEXTS = [S("title", "العنوان"), S("highlight", "الكلمة المظللة"), S("intro", "النص تحت العنوان", "area"), S("submit", "زر الإرسال"), S("next", "زر «التالي» (الخطوة الأولى)"), S("next2", "زر الخطوة الثانية (يودي للمراجعة)"), S("backReview", "زر الرجوع للمراجعة (بعد «تعديل»)"), S("step1", "اسم الخطوة الأولى"), S("step2", "اسم الخطوة الثانية"), S("step3", "اسم الخطوة الثالثة (المراجعة قبل الإرسال)"), S("step4", "اسم الخطوة الرابعة (بعد الإرسال)"),
   S("checkTitle", "المراجعة: العنوان"), S("checkNote", "المراجعة: تنبيه إن الطلب ما انرسل للحين", "area"), S("reviewEdit", "المراجعة: زر «تعديل»"),
   S("orderLabel", "بعد الإرسال: عنوان رقم الطلب"), S("orderNote", "بعد الإرسال: النص تحت رقم الطلب", "area"),
-  S("consent", "نص الموافقة قبل الإرسال", "area", { hint: "عبارة «سياسة الخصوصية» تصير رابط لصفحة السياسة" }), S("consentErr", "تنبيه لو ما وافق"),
+  S("consent", "نص الموافقة قبل الإرسال", "area", { hint: "عبارة «سياسة الخصوصية» تصير رابط لصفحة السياسة" }), S("consentErr", "تنبيه لو ما وافق"), S("adsOk", "خانة العروض على البريد", "text", { hint: "اختيارية، وتطلع للي كتب بريده بس" }),
   S("agree", "النص تحت زر الإرسال", "area"), S("saveNote", "ملاحظة حفظ الطلب أول بأول", "area"),
   S("pkgFeat", "عنوان «مميزات الحملة»"), S("pkgChange", "زر «غيّر الحملة»"), S("pkgRemove", "زر «إزالة الحملة»"), S("pkgAdd", "زر «إضافة حملة»"),
   S("whoNote", "النص جنب «أنت» لما تحددها الحملة"), S("lockNote", "تنبيه خدمة الحملة المقفولة", "text", { hint: "{الخدمة} = اسم الخدمة" }),
@@ -1172,15 +1175,15 @@ function fillWorkImgs() {
     F.getDoc(F.doc(db, "works", id)).then(s => { if (s.exists()) { WIMG.set(id, s.data().data); im.src = s.data().data; } }).catch(() => {});
   });
 }
-function shrinkImg(file) {
+function shrinkImg(file, side = 1200, max = 850000) {
   return new Promise((ok, bad) => {
     const url = URL.createObjectURL(file), im = new Image();
     im.onload = () => {
       URL.revokeObjectURL(url);
-      let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, 1200 / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
+      let w = im.naturalWidth, h = im.naturalHeight; const k = Math.min(1, side / Math.max(w, h)); w = Math.round(w * k); h = Math.round(h * k);
       const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
       let q = .82, out = c.toDataURL("image/jpeg", q);
-      while (out.length > 850000 && q > .4) { q -= .1; out = c.toDataURL("image/jpeg", q); }
+      while (out.length > max && q > .4) { q -= .1; out = c.toDataURL("image/jpeg", q); }
       out.length > 890000 ? bad(new Error("الصورة كبيرة حتى بعد التصغير")) : ok(out);
     };
     im.onerror = () => { URL.revokeObjectURL(url); bad(new Error("ما قدرت أقرأ الصورة")); };

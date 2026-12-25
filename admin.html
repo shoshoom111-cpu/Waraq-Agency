@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>إدارة ورق</title>
-<script src="js/noframe.js?v=202612250700"></script>
+<script src="js/noframe.js?v=202612251549"></script>
 <meta name="theme-color" content="#f3f5ef">
 <link rel="icon" type="image/png" sizes="32x32" href="img/mark-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="img/mark-192.png">
@@ -299,7 +299,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 .btn:not(.line):not(.danger):hover{background:var(--mark);border-color:var(--brand);color:var(--brand-2)}
 .btn.line:hover{background:var(--brand);border-color:var(--brand);color:#fff}
 </style>
-<link rel="stylesheet" href="css/admin-theme.css?v=202612250700">
+<link rel="stylesheet" href="css/admin-theme.css?v=202612251549">
 </head>
 <body>
 <div class="wrap" id="frame">
@@ -318,6 +318,7 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
         <button type="button" role="tab" aria-selected="true" data-col="requests"><b>طلبات الخدمة</b> <span class="c num" data-count="requests">٠</span></button>
         <button type="button" role="tab" aria-selected="false" data-col="joinRequests" tabindex="-1"><b>طلبات المسوقين</b> <span class="c num" data-count="joinRequests">٠</span></button>
         <button type="button" role="tab" aria-selected="false" data-col="drafts" tabindex="-1"><b>غير مكتملة</b> <span class="c num" data-count="drafts">٠</span></button>
+        <a class="tile" href="#ads" data-view="ads"><b>الإعلانات</b><span class="c">✉&#xFE0E;</span></a>
         <button type="button" role="tab" aria-selected="false" data-col="messages" tabindex="-1"><b>الدعم الفني</b> <span class="c num" data-count="messages">٠</span></button>
         <button type="button" role="tab" aria-selected="false" data-col="visits" tabindex="-1"><b>الزوار</b><span class="c">↗</span></button>
         <a class="tile" href="#home" data-open="pg:works" data-view="works"><b>أعمالنا</b><span class="c">✎</span></a>
@@ -379,6 +380,36 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
     <div class="ed">
       <div class="panel" id="panel"></div>
       <div class="prev" id="prev"><button class="btn sm close" type="button" id="ed-hide">إغلاق المعاينة</button><iframe id="frame-prev" title="معاينة"></iframe></div>
+    </div>
+  </main>
+
+  <main id="v-ads" class="view" hidden>
+    <div class="edbar">
+      <div><h1>إعلان جديد</h1><span class="state" id="ad-state" role="status"></span></div>
+      <div class="acts">
+        <div class="seg" role="group" aria-label="حجم المعاينة"><button type="button" data-addev="desk" aria-pressed="true">كمبيوتر</button><button type="button" data-addev="mobile" aria-pressed="false">جوال</button></div>
+        <button class="btn line sm mprev" type="button" id="ad-show">معاينة</button>
+        <button class="btn line sm" type="button" id="ad-test">جرّبيه على بريدك</button>
+        <button class="btn" type="button" id="ad-send" disabled>أرسليه</button>
+      </div>
+    </div>
+    <div id="ad-now" aria-live="polite"></div>
+    <p class="info" id="ad-load" hidden></p>
+    <div class="ed">
+      <div class="panel" id="ad-panel" hidden>
+        <div class="fld"><label for="ad-subj">العنوان</label><input id="ad-subj" type="text" maxlength="120" placeholder="مثل: عرض على حملات معرض الكتاب"></div>
+        <div id="ad-blocks"></div>
+        <div class="acts adadd"><button class="btn line sm" type="button" data-add="text">+ نص</button><label class="btn line sm">+ صورة<input class="vh" type="file" accept="image/*" multiple data-newpic></label><button class="btn line sm" type="button" data-add="btn">+ زر</button></div>
+        <section class="card adwho" aria-labelledby="ad-who-h">
+          <h3 id="ad-who-h">لمين توصل؟</h3>
+          <div class="chips"><button type="button" data-adto="all" aria-pressed="true">للكل</button><button type="button" data-adto="yes" aria-pressed="false">اللي وافقوا</button><button type="button" data-adto="some" aria-pressed="false">أشخاص أختارهم</button></div>
+          <input id="ad-find" type="search" placeholder="ابحثي بالاسم أو رقم الطلب" aria-label="بحث عن عميل" hidden>
+          <div id="ad-groups"></div>
+          <p class="hint" id="ad-none"></p>
+        </section>
+        <details class="card" id="ad-old" hidden><summary><span class="t">إعلانات انرسلت <small class="num" id="ad-old-n"></small></span></summary><div class="body" id="ad-old-l"></div></details>
+      </div>
+      <div class="prev" id="ad-prev"><button class="btn sm close" type="button" id="ad-hide">إغلاق المعاينة</button><iframe id="ad-frame" title="معاينة الرسالة" sandbox="allow-same-origin"></iframe></div>
     </div>
   </main>
 
@@ -465,6 +496,13 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
   <p class="hint">لما تضغطين «إرسال» ينفتح الواتساب والرسالة جاهزة، وتضغطين إرسال فيه.</p>
   <div class="acts"><button class="btn" type="button" id="wa-dlg-go">إرسال</button><button class="btn line" type="button" id="wa-dlg-no">إلغاء</button></div>
 </dialog>
+<dialog id="ad-dlg" class="wadlg" aria-labelledby="ad-dlg-t">
+  <h2 id="ad-dlg-t"></h2>
+  <p id="ad-dlg-who"></p>
+  <p id="ad-dlg-ok"></p>
+  <p class="hint" id="ad-dlg-note"></p>
+  <div class="acts"><button class="btn" type="button" id="ad-dlg-go">أرسليه</button><button class="btn line" type="button" id="ad-dlg-no">رجوع</button></div>
+</dialog>
 <dialog id="nr-dlg" class="wadlg nrdlg" aria-labelledby="nr-t">
   <form id="nr-form" novalidate>
     <h2 id="nr-t"><span class="hlx">إضافة طلب</span></h2>
@@ -484,14 +522,15 @@ textarea{min-height:70px;resize:vertical;line-height:1.6}
 </dialog>
 <div id="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="config.js?v=202612250700"></script>
-<script src="js/appcheck.js?v=202612250700"></script>
-<script src="js/content.js?v=202612250700"></script>
-<script src="js/privacy.js?v=202612250700"></script>
-<script src="js/agreement-default.js?v=202612250700"></script>
-<script src="js/clean.js?v=202612250700"></script>
-<script src="js/stages.js?v=202612250700"></script>
-<script src="js/pages.js?v=202612250700"></script>
-<script type="module" src="js/admin.js?v=202612251000"></script>
+<script src="config.js?v=202612251549"></script>
+<script src="js/appcheck.js?v=202612251549"></script>
+<script src="js/content.js?v=202612251549"></script>
+<script src="js/privacy.js?v=202612251549"></script>
+<script src="js/agreement-default.js?v=202612251549"></script>
+<script src="js/clean.js?v=202612251549"></script>
+<script src="js/stages.js?v=202612251549"></script>
+<script src="js/pages.js?v=202612251549"></script>
+<script src="js/ads.js?v=202612251549"></script>
+<script type="module" src="js/admin.js?v=202612251549"></script>
 </body>
 </html>
