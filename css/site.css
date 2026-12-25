@@ -517,7 +517,7 @@ dialog.trk::backdrop{background:rgba(20,26,53,.45);-webkit-backdrop-filter:blur(
   .cta{display:grid;grid-template-columns:1fr}
   .band{padding:56px 22px 130px;border-radius:2rem}
   .phead{padding:140px 0 50px}
-  .aud{display:flex;width:100%}.aud button{flex:1;padding:10px 12px}
+  .aud{display:flex;width:100%}.aud button{flex:1;padding:10px 12px}.aud3{gap:0}.aud3 button{flex:1 1 auto;padding:10px 6px;font-size:.82rem;white-space:nowrap}
   .jcard{padding:28px}
 }
 
