@@ -1484,7 +1484,7 @@ async function loadPolicy() {
     const s = await F.getDoc(POL_DOC()); let p = null;
     if (s.exists() && s.data().json) { try { p = JSON.parse(s.data().json); } catch {} }
     if (!p || !String(p.text || "").trim()) p = await polOriginal();
-    t.value = p.text || ""; $("pol-date-in").value = p.updated || ""; POL_LOADED = true; m.textContent = ""; polPreview();
+    t.value = window.WaraqPolicy ? WaraqPolicy.fresh(p.text) : p.text || ""; $("pol-date-in").value = p.updated || ""; POL_LOADED = true; m.textContent = ""; polPreview();
   } catch (err) { m.className = "saved err"; m.textContent = "ما قدرت أحمّل النص: " + (err.code || err.message); }
   finally { t.disabled = false; }
 }

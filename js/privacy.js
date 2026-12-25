@@ -37,7 +37,14 @@
     });
     return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
   }
-  window.WaraqPolicy = { html: html, fromDOM: fromDOM };
+  /* نص انحفظ من اللوحة قبل رسائل الواتساب والعروض: نكمّل الجمل اللي تغيّرت بس. ولو انكتبت بكلام ثاني ما نلمسها */
+  function fresh(text) {
+    return String(text || "").replace(/\r/g, "")
+      .replace("ما نبيع بياناتك ولا نستخدمها لأي إعلان.", "ما نبيع بياناتك ولا نعطيها لأي معلن.")
+      .replace(/(ونجهّز لك عرض السعر وننفّذ الخدمة إذا اتفقنا\.)[ \t]*(?=\n|$)/, "$1 ونرسل لك على الواتساب رسالة لما يوصل طلبك أو طلب انضمامك، ورسالة لما يكتمل طلبك. وممكن نرسل لك على بريدك جديد الوكالة وعروضها، وتوقفها متى ما تبغى من الرابط اللي في آخر الرسالة.")
+      .replace(/(^|\n)تقدر تطلب نسخة من بياناتك/, "$1لو ما تبي رسائل الواتساب التلقائية، رد على أي وحدة منها بكلمة «إيقاف». وتقدر تطلب نسخة من بياناتك");
+  }
+  window.WaraqPolicy = { html: html, fromDOM: fromDOM, fresh: fresh };
 
   // صفحة سياسة الخصوصية نفسها
   var box = document.getElementById("policy");
@@ -64,7 +71,7 @@
     .then(function (d) {
       var j = d && d.fields && d.fields.json && d.fields.json.stringValue; if (!j) return;
       var p = JSON.parse(j); if (!p || !String(p.text || "").trim()) return;
-      box.innerHTML = html(p.text);
+      box.innerHTML = html(fresh(p.text));
       var dt = document.getElementById("pol-date"); if (dt) { dt.textContent = p.updated ? "آخر تحديث: " + p.updated : ""; dt.hidden = !p.updated; }
     }).catch(function () { });
 })();
