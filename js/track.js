@@ -36,7 +36,7 @@
         out.innerHTML = '<div class="trk-res"><p class="trk-no">طلب <b dir="ltr">#' + esc(code) + '</b>' + (at ? ' · ' + esc(fmt(at)) : '') + '</p>' +
           '<h3>' + esc(s[0]) + '</h3><p>' + esc(s[1]) + '</p>' +
           (closed ? '' : '<ol class="trk-steps">' + ["وصل", "التسعير", "التجهيز", "اكتمل"].map(function (t, k) { return '<li class="' + (k < i ? "ok" : k === i ? "now" : "") + '">' + t + '</li>'; }).join("") + '</ol>') +
-          (pk ? '<p class="trk-k"><span>الحملة</span>' + esc(pk.replace(/\s*\(دار نشر\)\s*$/, "")) + '</p>' : '') +
+          (pk ? '<p class="trk-k"><span>الحملة</span>' + esc(pk.replace(/\s*\((دار نشر|مكتبة)\)\s*$/, "")) + '</p>' : '') +
           (sv.length ? '<p class="trk-k"><span>الخدمات</span>' + sv.map(esc).join("، ") + '</p>' : '') +
           (nt ? '<p class="trk-note"><span>رسالة من الوكالة</span>' + esc(nt) + '</p>' : '') + '</div>';
       })

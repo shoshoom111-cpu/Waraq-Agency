@@ -135,16 +135,18 @@ function syncWho(){
   l.innerHTML=esc(c&&c.value!==first?name.altLabel:name.label)+(req?'':' <small>(اختياري)</small>')+(name.hint?' <small>('+esc(name.hint)+')</small>':'');
 }
 /* قائمة «حملة جاهزة» تعرض حملات المؤلفين أو دور النشر حسب «أنت». المجموعة تنعرف من عنوانها (# لدور النشر) أو من «(دار نشر)» في الاسم */
-var PUB_RE=/دار|دور|نشر/;
+var PUB_RE=/دار|دور|نشر/, STORE_RE=/مكتب|متجر|متاجر/, AUD_SUF=/\s*\((دار نشر|مكتبة)\)\s*$/;
+/* جمهور الحملة من اسمها: «(دار نشر)» أو «(مكتبة)»، وبدونهم = للمؤلفين */
+function audOf(t){return /\(دار نشر\)/.test(t)?"pub":/\(مكتبة\)/.test(t)?"store":"author"}
 function syncPkgAud(){
   var who=fieldBy("who"), pkg=fieldBy("pkg"); if(!who||!pkg||pkg.type!=="select")return;
   var sel=$("q-"+pkg.id); if(!sel)return;
   if(!sel._all){var all=[];each(sel.children,function(n){
-      if(n.tagName==="OPTGROUP"){var a=PUB_RE.test(n.label)?"pub":"author";each(n.children,function(o){all.push({t:o.value,g:n.label,aud:a})})}
-      else if(n.value)all.push({t:n.value,g:"",aud:/\(دار نشر\)/.test(n.value)?"pub":(pkg.key==="pkg"&&$("q-"+pkg.id+"-chips")?"author":"")});
+      if(n.tagName==="OPTGROUP"){var a=STORE_RE.test(n.label)?"store":PUB_RE.test(n.label)?"pub":"author";each(n.children,function(o){var x=audOf(o.value);all.push({t:o.value,g:n.label,aud:x==="author"?a:x})})}
+      else if(n.value)all.push({t:n.value,g:"",aud:audOf(n.value)!=="author"?audOf(n.value):(pkg.key==="pkg"&&$("q-"+pkg.id+"-chips")?"author":"")});
     });sel._all=all}
   var c=document.querySelector('input[name="q-'+who.id+'"]:checked'), first=choices(who.options)[0];
-  var aud=!c?"":c.value===first?"author":"pub", cur=sel.value, html='<option value="">ما حددت</option>', g=null;
+  var aud=!c?"":c.value===first?"author":STORE_RE.test(c.value)?"store":"pub", cur=sel.value, html='<option value="">ما حددت</option>', g=null;
   sel._all.forEach(function(o){
     if(aud&&o.aud&&o.aud!==aud)return;
     if(!aud&&o.g!==g){if(g)html+='</optgroup>';if(o.g)html+='<optgroup label="'+esc(o.g)+'">';g=o.g}
@@ -158,7 +160,7 @@ function syncPkgAud(){
 function drawPkgChips(pkg){
   var box=$("q-"+pkg.id+"-chips"), sel=$("q-"+pkg.id); if(!box||!sel)return;
   box.innerHTML=Array.prototype.filter.call(sel.options,function(o){return o.value}).map(function(o){
-    return '<label><input type="radio" name="q-'+pkg.id+'-chip" value="'+esc(o.value)+'"'+(o.value===sel.value?' checked data-was="1"':'')+'>'+esc(o.value.replace(/\s*\(دار نشر\)\s*$/,""))+'</label>';
+    return '<label><input type="radio" name="q-'+pkg.id+'-chip" value="'+esc(o.value)+'"'+(o.value===sel.value?' checked data-was="1"':'')+'>'+esc(o.value.replace(AUD_SUF,""))+'</label>';
   }).join("");
   box.closest("[data-field]").hidden=!sel.options.length||sel.options.length<2;
   pkgView(pkg);
@@ -170,8 +172,8 @@ function pkgCard(pkg,val){
   if(!HOME||!val)return null;
   var o=(Array.isArray(pkg.options)?pkg.options:[]).filter(function(x){return x&&String(x.t||"").trim()===val})[0];
   var sec=(HOME.sections||[]).filter(function(s){return s&&s.type==="campaigns"})[0]; if(!sec)return null;
-  var all=((sec.data&&sec.data.a)||[]).concat((sec.data&&sec.data.b)||[]).filter(function(c){return c&&c.title});
-  return (o&&o.cid&&all.filter(function(c){return c.cid===o.cid})[0])||all.filter(function(c){return c.title===val.replace(/\s*\(دار نشر\)\s*$/,"")})[0]||null;
+  var all=((sec.data&&sec.data.a)||[]).concat((sec.data&&sec.data.b)||[],(sec.data&&sec.data.c)||[]).filter(function(c){return c&&c.title});
+  return (o&&o.cid&&all.filter(function(c){return c.cid===o.cid})[0])||all.filter(function(c){return c.title===val.replace(AUD_SUF,"")})[0]||null;
 }
 /* خدمة الحملة المختارة تنقفل في «خدمات مخصصة»: ما تنشال وهي جزء من الحملة. تنفك لما تتغير الحملة أو تنشال */
 function lockPick(pkg){
@@ -195,8 +197,8 @@ function lockWho(pkg){
   var grp=ins.length&&ins[0].closest(".picks"), txt=$("who-fixed");
   if(!txt&&grp){txt=document.createElement("p");txt.id="who-fixed";txt.className="who-fixed";txt.hidden=true;grp.parentNode.insertBefore(txt,grp.nextSibling)}
   if(!v){if(grp)grp.hidden=false;if(txt)txt.hidden=true;return}
-  var pub=/\(دار نشر\)/.test(v), want=null;
-  each(ins,function(i){if(!want&&(pub?i.value!==first:i.value===first))want=i});
+  var aud=audOf(v), want=null;
+  each(ins,function(i){if(!want&&(i.value===first?"author":STORE_RE.test(i.value)?"store":"pub")===aud)want=i});
   if(!want)return;
   var changed=!want.checked; want.checked=true;
   // مكتوبة كنص (مو زر): الاختيار يبقى محفوظ في الخانة المخفية
@@ -712,7 +714,7 @@ function mergePicks(r){
   });
   // خيار مو خدمة: يبقى ظاهر لو حملة جاهزة ظاهرة تختاره (مثل «أمسية أو لقاء» لحملة الأمسيات)، وإلا ينخفي (والطلبات القديمة تبقى تتعرّف عليه)
   var camp=homeSec("campaigns"), refs=[];
-  if(camp&&camp.data&&!camp.hidden)["a","b"].forEach(function(k){(camp.data[k]||[]).forEach(function(c){if(c&&!c.hidden&&nrm(c.pick))refs.push(nrm(c.pick))})});
+  if(camp&&camp.data&&!camp.hidden)["a","b","c"].forEach(function(k){(camp.data[k]||[]).forEach(function(c){if(c&&!c.hidden&&nrm(c.pick))refs.push(nrm(c.pick))})});
   var refd=function(t){t=nrm(t);return refs.some(function(r){return t===r||t.indexOf(r)===0})};
   old.forEach(function(x){if(used.indexOf(x)<0&&x.t){var c=JSON.parse(JSON.stringify(x));if(!(refd(x.t)&&!x.hidden))c.hidden=true;out.push(c)}});
   f.options=out;
@@ -720,12 +722,15 @@ function mergePicks(r){
 function mergePkg(r){
   var f=rField(r,"pkg"), sec=homeSec("campaigns"); if(!f||!Array.isArray(f.options)||!sec||!sec.data)return;
   var base=function(s){return nrm(s).replace(/\s*\(.*\)\s*$/,"")}, opts=f.options.filter(Boolean).map(function(o){return JSON.parse(JSON.stringify(o))}), live=[];
-  [["a",false],["b",true]].forEach(function(x){
+  [["a","author",""],["b","pub"," (دار نشر)"],["c","store"," (مكتبة)"]].forEach(function(x){
     (sec.data[x[0]]||[]).forEach(function(c){
       if(!c||!nrm(c.title))return;
-      var pub=x[1], name=nrm(c.title)+(pub&&!/\(.*\)$/.test(c.title)?" (دار نشر)":""), sameAud=function(t){return pub===/\(دار نشر\)/.test(t)};
+      var aud=x[1], name=nrm(c.title)+(x[2]&&!/\(.*\)$/.test(c.title)?x[2]:""), sameAud=function(t){return aud===audOf(t)};
       var o=opts.filter(function(y){return c.cid&&y.cid===c.cid})[0]||opts.filter(function(y){return y.t&&!/^#/.test(y.t)&&live.indexOf(y)<0&&sameAud(y.t)&&base(y.t)===base(c.title)})[0];
-      if(!o){o={id:"pk-"+(c.cid||name.length+"-"+opts.length),cid:c.cid};var h=pub?-1:opts.map(function(y){return /^#/.test(y.t||"")&&/دور|دار/.test(y.t)}).indexOf(true);if(h>=0)opts.splice(h,0,o);else opts.push(o)}
+      if(!o){o={id:"pk-"+(c.cid||name.length+"-"+opts.length),cid:c.cid};
+        var hd=function(re){return opts.map(function(y){return /^#/.test(y.t||"")&&re.test(y.t)}).indexOf(true)};
+        if(aud==="store"&&hd(STORE_RE)<0)opts.push({id:"pk-h-store",t:"# للمكتبات والمتاجر"});
+        var h=aud==="store"?-1:aud==="pub"?hd(STORE_RE):hd(/دور|دار/);if(h>=0)opts.splice(h,0,o);else opts.push(o)}
       o.t=name; if(c.hidden||sec.hidden)o.hidden=true; else delete o.hidden;
       live.push(o);
     });

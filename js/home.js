@@ -83,19 +83,20 @@ var R={
   },
   campaigns:function(s,i,ctx){ return wrapSec(s,i,campaignsInner(s,i,ctx)) },
   _campaigns:function(s,i,ctx){
-    var d=s.data, A=vis(d.a), B=vis(d.b), two=A.length&&B.length, pubWho=whoPublisher();
-    function card(c,pub){
-      var href=reqLink({pick:c.pick,pkg:c.title+(pub&&!/\(.*\)$/.test(c.title)?" (دار نشر)":""),who:pub?pubWho:""});
+    var d=s.data;
+    // كل جمهور له تبويب: المؤلفين (a)، دور النشر (b)، المكتبات والمتاجر (c). التبويب الفاضي ما يطلع
+    var G=[{k:"a",id:"auth",t:d.tabA,suf:"",who:""},{k:"b",id:"pub",t:d.tabB,suf:" (دار نشر)",who:whoPublisher()},{k:"c",id:"store",t:d.tabC||"للمكتبات والمتاجر",suf:" (مكتبة)",who:whoStore()}].filter(function(g){g.l=vis(d[g.k]);return g.l.length});
+    var tabs=G.length>1;
+    function card(c,g){
+      var href=reqLink({pick:c.pick,pkg:c.title+(g.suf&&!/\(.*\)$/.test(c.title)?g.suf:""),who:g.who});
       // الوصف ظاهر تحت اسم الحملة، و«التفاصيل» فيها المميزات بس
       var more=lines(c.items).length?'<ul class="ck">'+lines(c.items).map(function(x){return '<li>'+ic("check")+'<span>'+esc(x)+'</span></li>'}).join("")+'</ul>':'<span class="grow"></span>';
       return '<article class="card'+(c.star?' star':'')+'">'+(c.star?'<span class="most">★ الأكثر طلبًا</span>':'')+(c.label?'<span class="lbl">'+esc(c.label)+'</span>':'')+'<h3>'+esc(c.title)+'</h3>'+(c.text?'<p class="desc">'+esc(c.text)+'</p>':'')+
         more+'<a class="cbtn" href="'+esc(href)+'" aria-label="'+esc((d.button||"اطلب هذه الحملة")+": "+c.title)+'">'+esc(d.button||"اطلب هذه الحملة")+'</a></article>';
     }
     return '<div class="crow">'+head(ctx.folio[s.id],d)+
-      (two?'<div class="aud" role="tablist" aria-label="نوع العميل"><span class="pill" aria-hidden="true"></span><button type="button" role="tab" id="t-auth-'+i+'" data-tab="a" aria-selected="true" aria-controls="pk-a-'+i+'">'+esc(d.tabA)+'</button>'+
-        '<button type="button" role="tab" id="t-pub-'+i+'" data-tab="b" aria-selected="false" aria-controls="pk-b-'+i+'" tabindex="-1">'+esc(d.tabB)+'</button></div>':'')+'</div>'+
-      (A.length?'<div class="pk" id="pk-a-'+i+'" role="tabpanel"'+(two?' aria-labelledby="t-auth-'+i+'"':'')+'>'+A.map(function(c){return card(c,false)}).join("")+'</div>':'')+
-      (B.length?'<div class="pk" id="pk-b-'+i+'" role="tabpanel"'+(two?' aria-labelledby="t-pub-'+i+'" hidden':'')+'>'+B.map(function(c){return card(c,true)}).join("")+'</div>':'');
+      (tabs?'<div class="aud'+(G.length>2?' aud3':'')+'" role="tablist" aria-label="نوع العميل"><span class="pill" aria-hidden="true"></span>'+G.map(function(g,n){return '<button type="button" role="tab" id="t-'+g.id+'-'+i+'" data-tab="'+g.k+'" aria-selected="'+(n?"false":"true")+'" aria-controls="pk-'+g.k+'-'+i+'"'+(n?' tabindex="-1"':'')+'>'+esc(g.t)+'</button>'}).join("")+'</div>':'')+'</div>'+
+      G.map(function(g,n){return '<div class="pk" id="pk-'+g.k+'-'+i+'" role="tabpanel"'+(tabs?' aria-labelledby="t-'+g.id+'-'+i+'"'+(n?' hidden':''):'')+'>'+g.l.map(function(c){return card(c,g)}).join("")+'</div>'}).join("");
   },
   cols:function(s,i,ctx){
     var items=vis(s.data.items);
@@ -197,6 +198,7 @@ function joinFieldsHTML(d){
 }
 var whoOpts=null;
 function whoPublisher(){return whoOpts&&whoOpts[1]||"دار نشر"}
+function whoStore(){return (whoOpts||[]).filter(function(x){return /مكتبة|متجر/.test(x)})[0]||"مكتبة أو متجر"}
 
 /* صور «أعمالنا» من works/معرّف (مع حماية App Check)، ونحفظها في الصفحة عشان ما تنقرا مرتين */
 var WCACHE={};
@@ -281,7 +283,7 @@ function render(content){
   watchNav(); loadWorks(); reveal(); watchBase(); fx();
   if(PG==="track"&&window.WaraqTrack)WaraqTrack.mount();
   loadWorks();
-  if(SUB==="campaigns"&&location.hash==="#pub"){var pb=document.querySelector('.aud [data-tab="b"]');if(pb)setTab(pb.parentNode,pb)}
+  if(SUB==="campaigns"&&(location.hash==="#pub"||location.hash==="#store")){var pb=document.querySelector('.aud [data-tab="'+(location.hash==="#pub"?"b":"c")+'"]');if(pb)setTab(pb.parentNode,pb)}
   if(!PREVIEW&&location.hash&&!render.jumped){render.jumped=true;var t=document.getElementById(location.hash.slice(1));if(t)t.scrollIntoView()}
 }
 

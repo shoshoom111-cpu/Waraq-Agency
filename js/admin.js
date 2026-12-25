@@ -654,7 +654,7 @@ function refOptions(src) {
 /* every place on the home page that points at a request option */
 function homeRefs(H, fn) {
   ((H && H.sections) || []).forEach(s => {
-    if (s.type === "campaigns") ["a", "b"].forEach(k => (s.data[k] || []).forEach(c => fn(c, "pick", "picks")));
+    if (s.type === "campaigns") ["a", "b", "c"].forEach(k => (s.data[k] || []).forEach(c => fn(c, "pick", "picks")));
     if (s.type === "band") { fn(s.data, "pick", "picks"); fn(s.data, "who", "who"); }
   });
 }
@@ -663,13 +663,14 @@ function syncPkg(H, Rq) {
   const f = reqFields(Rq).find(x => x.key === "pkg"); if (!f || !Array.isArray(f.options)) return false;
   const sec = ((H && H.sections) || []).find(s => s.type === "campaigns"); if (!sec) return false;
   const before = JSON.stringify(f.options), live = new Set();
-  [["a", false], ["b", true]].forEach(([k, pub]) => (sec.data[k] || []).forEach(c => {
+  const audOf = (t) => /\(دار نشر\)/.test(t) ? "pub" : /\(مكتبة\)/.test(t) ? "store" : "author", hd = (re) => f.options.findIndex(x => x && /^#/.test(x.t || "") && re.test(x.t)), STORE = /مكتب|متجر|متاجر/;
+  [["a", "author", ""], ["b", "pub", " (دار نشر)"], ["c", "store", " (مكتبة)"]].forEach(([k, aud, suf]) => (sec.data[k] || []).forEach(c => {
     if (!c || !c.title || !c.cid) return;
     live.add(c.cid);
-    const sameAud = (t) => pub === /\(دار نشر\)/.test(t);
+    const sameAud = (t) => aud === audOf(t);
     let o = f.options.find(x => x && x.cid === c.cid) || f.options.find(x => x && x.t && !x.cid && !/^#/.test(x.t) && sameAud(x.t) && baseT(x.t) === baseT(c.title));
-    if (!o) { o = { id: uid("o") }; const h = pub ? -1 : f.options.findIndex(x => x && /^#/.test(x.t || "") && /دور|دار/.test(x.t)); if (h >= 0) f.options.splice(h, 0, o); else f.options.push(o); }
-    o.t = c.title + (pub && !/\(.*\)$/.test(c.title) ? " (دار نشر)" : ""); o.cid = c.cid;
+    if (!o) { o = { id: uid("o") }; if (aud === "store" && hd(STORE) < 0) f.options.push({ id: uid("o"), t: "# للمكتبات والمتاجر" }); const h = aud === "store" ? -1 : aud === "pub" ? hd(STORE) : hd(/دور|دار/); if (h >= 0) f.options.splice(h, 0, o); else f.options.push(o); }
+    o.t = c.title + (suf && !/\(.*\)$/.test(c.title) ? suf : ""); o.cid = c.cid;
     if (c.hidden) o.hidden = true; else delete o.hidden;
   }));
   // options with no card behind them (deleted campaign) are hidden, not deleted: they can come back from «تعديل صفحة الطلبات»
@@ -725,8 +726,8 @@ const TYPES = {
       L("bullets", "النقاط تحت الأزرار", [S("text", "النقطة", "text", { title: true })], { text: "نقطة جديدة" }, "text")] },
   services: { name: "الخدمات", fields: [TITLE, SUB, S("button", "زر الطلب تحت الخدمات", "text", { hint: "فاضي = «اطلب خدمة»" }), L("items", "الخدمات", [S("title", "اسم الخدمة", "text", { title: true }), S("text", "الوصف", "area"), S("tags", "الوسوم", "text", { hint: "افصلي بينها بفاصلة ،" })], { title: "خدمة جديدة", text: "", tags: "" }, "title")],
     make: () => ({ title: "خدماتنا", sub: "", items: [{ title: "خدمة جديدة", text: "", tags: "" }] }) },
-  campaigns: { name: "الحملات الجاهزة", unique: true, fields: [TITLE, SUB, S("tabA", "اسم التبويب الأول"), S("tabB", "اسم التبويب الثاني"), S("button", "نص زر الحملة"), S("more", "نص زر التفاصيل في البطاقة", "text", { hint: "فاضي = «التفاصيل»" }),
-      L("a", "حملات التبويب الأول", null, null, "title"), L("b", "حملات التبويب الثاني", null, null, "title")],
+  campaigns: { name: "الحملات الجاهزة", unique: true, fields: [TITLE, SUB, S("tabA", "اسم التبويب الأول"), S("tabB", "اسم التبويب الثاني"), S("tabC", "اسم التبويب الثالث", "text", { hint: "فاضي = «للمكتبات والمتاجر»" }), S("button", "نص زر الحملة"), S("more", "نص زر التفاصيل في البطاقة", "text", { hint: "فاضي = «التفاصيل»" }),
+      L("a", "حملات التبويب الأول", null, null, "title"), L("b", "حملات التبويب الثاني", null, null, "title"), L("c", "حملات التبويب الثالث", null, null, "title")],
     make: () => ({ title: "حملات جاهزة", sub: "", tabA: "للمؤلفين", tabB: "لدور النشر", button: "اطلب هذه الحملة", a: [], b: [] }) },
   cols: { name: "أعمدة", fields: [TITLE, SUB, L("items", "الأسباب", [S("title", "العنوان", "text", { title: true }), S("text", "النص", "area")], { title: "عنوان جديد", text: "" }, "title")],
     make: () => ({ title: "لماذا نحن", sub: "", items: [{ title: "عنوان", text: "" }, { title: "عنوان", text: "" }, { title: "عنوان", text: "" }] }) },
@@ -767,6 +768,7 @@ TYPES.free = { name: "عناصر حرة", fields: [S("title", "العنوان (�
 const CARD = [S("label", "الوسم الصغير"), S("title", "اسم الحملة", "text", { title: true }), S("text", "الوصف"), S("items", "المميزات", "area", { hint: "كل سطر ميزة" }), S("pick", "تنختار في صفحة الطلب «وش تحتاج؟»", "ref", { src: "picks" }), S("star", "تمييزها (الأكثر طلبًا)", "bool")];
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "a")] = L("a", "حملات التبويب الأول", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
 TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "b")] = L("b", "حملات التبويب الثاني", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
+TYPES.campaigns.fields[TYPES.campaigns.fields.findIndex(x => x.k === "c")] = L("c", "حملات التبويب الثالث", CARD, { label: "", title: "حملة جديدة", text: "", items: "", pick: "", star: false }, "title");
 /* الخدمات والحملات والانضمام صار لها صفحات، والرئيسية تعرض مختصرها وزر يفتح صفحتها */
 const TEASER = S("teaser", "نص الزر اللي يفتح صفحتها من الرئيسية");
 TYPES.services.fields.push(TEASER); TYPES.campaigns.fields.push(TEASER);
@@ -890,7 +892,7 @@ const ONAMES = { stack: "الخدمات", why: "لماذا ورق", faq: "الأ
 const FAQP = [["p", "faq", "العنوان"], ["s", "faq", "الأسئلة (نفسها في الخدمات والحملات)", ["items"]]];
 const PSEC = {
   services: { stack: [["s", "services", "الخدمات", ["items"]]], why: [["p", "servicesWhy", "العنوان"], ["s", "cols", "الأسباب", ["items"]]], faq: FAQP },
-  campaigns: { campaigns: [["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "button", "a", "b"]]], faq: FAQP },
+  campaigns: { campaigns: [["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "tabC", "button", "a", "b", "c"]]], faq: FAQP },
   works: { grid: [["s", "works", "الأعمال والتصنيفات", ["cats", "items"]]] },
   about: { story: [["pf", "about", "القصة", ["story"]]], values: [["pf", "about", "القيم", ["values"]]], process: [["p", "about.process", "العنوان"], ["p", "", "المحطات (نفس محطات الرئيسية)"]] },
   contact: { fast: [["p", "contact.fast", "الطريق الأسرع"]], channels: [["p", "contact.channels", "قنواتنا"]], support: [["p", "contact.support", "الدعم الفني"]], who: [["pf", "contact", "البطاقات", ["who", "note"]]] },
@@ -933,7 +935,7 @@ const pick = (type, keys) => keys.map(k => (TYPES[type].fields.find(f => f.k ===
 const SITE_PAGES = [
   { k: "home", name: "الصفحة الرئيسية", page: "index.html", parts: [["o", "homeOrder", "ترتيب أقسام الرئيسية"], ["seo", "", "الظهور في قوقل (الصفحة الرئيسية)"], ["p", "home", "الواجهة"], ["p", "home.works", "من أعمالنا"], ["p", "home.journey", "رحلة كتابك"], ["p", "", "محطات الرحلة"], ["p", "home.why", "لماذا رحلة ورق"], ["p", "cta", "البطاقة الزرقاء الأخيرة (في كل الصفحات)"]] },
   { k: "services", name: "خدماتنا", page: "services.html", parts: [["p", "pages.services", "عنوان الصفحة"], ["s", "services", "الخدمات", ["items"]], ["p", "servicesWhy", "لماذا ورق"], ["s", "cols", "أسباب «لماذا ورق»", ["items"]], ["p", "faq", "الأسئلة الشائعة (هنا وفي الحملات)"], ["s", "faq", "الأسئلة", ["items"]]] },
-  { k: "campaigns", name: "الحملات", page: "campaigns.html", parts: [["p", "pages.campaigns", "عنوان الصفحة"], ["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "button", "a", "b"]]] },
+  { k: "campaigns", name: "الحملات", page: "campaigns.html", parts: [["p", "pages.campaigns", "عنوان الصفحة"], ["p", "campaignsHead", "العنوان فوق الحملات"], ["s", "campaigns", "الحملات", ["tabA", "tabB", "tabC", "button", "a", "b", "c"]]] },
   { k: "works", name: "أعمالنا", page: "works.html", parts: [["p", "pages.works", "عنوان الصفحة"], ["s", "works", "الأعمال والتصنيفات", ["cats", "items"]]] },
   { k: "about", name: "من نحن", page: "about.html", parts: [["p", "pages.about", "عنوان الصفحة"], ["p", "about", "القصة والقيم"], ["p", "about.process", "منهجنا (محطاته نفس محطات الرحلة في الصفحة الرئيسية)"]] },
   { k: "contact", name: "تواصل معنا", page: "contact.html", parts: [["p", "pages.contact", "عنوان الصفحة"], ["p", "contact.fast", "الطريق الأسرع"], ["p", "contact.channels", "قنواتنا (الحسابات من «معلومات عامة»)"], ["p", "contact.support", "الدعم الفني"], ["p", "contact", "البطاقات الداكنة"]] },
@@ -1362,7 +1364,7 @@ $("ed-save").addEventListener("click", async () => {
       }
     } else {
       // كل بطاقة حملة جاهزة تاخذ معرّف ثابت (cid) عشان حاسبة الحملات تتبعها لو تغيّر اسمها أو انحذفت
-      if (E.id === "home") { const seen = new Set(); (E.data.sections || []).filter(s => s.type === "campaigns").forEach(s => ["a", "b"].forEach(k => (s.data[k] || []).forEach(c => { if (c && (!c.cid || seen.has(c.cid))) c.cid = uid("k"); if (c) seen.add(c.cid); })));
+      if (E.id === "home") { const seen = new Set(); (E.data.sections || []).filter(s => s.type === "campaigns").forEach(s => ["a", "b", "c"].forEach(k => (s.data[k] || []).forEach(c => { if (c && (!c.cid || seen.has(c.cid))) c.cid = uid("k"); if (c) seen.add(c.cid); })));
         // وكل خدمة في «خدمات متخصصة» تاخذ معرّف ثابت (sid) يربطها بخيارها في نموذج الطلب
         const ss = new Set(); (E.data.sections || []).filter(s => s.type === "services").forEach(s => (s.data.items || []).forEach(it => { if (it && (!it.sid || ss.has(it.sid))) it.sid = uid("s"); if (it) ss.add(it.sid); }));
         json = JSON.stringify(E.data); }

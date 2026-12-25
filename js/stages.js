@@ -161,7 +161,7 @@ window.ORD = (function () {
     var v = Object.assign({ "الاسم": name, "الكتاب": d.book, "الوكالة": AGENCY, "الرقم": on ? no : "", "الرابط": on ? TRACK + no : "",
       "الخدمات": [].concat(d.picks || [], (d.services || []).map(function (x) { return x && x.s; })).filter(function (x) { var n = nm(x); return n && !seen[n] && (seen[n] = 1); }).join("، ") }, more);
     t = String(t);
-    if (!name || /دار/.test(d.who || "")) t = t.replace(/أ\.\s*(?=\{الاسم\})/g, ""); /* «أ.» لشخص، مو لدار نشر */
+    if (!name || /دار|مكتبة|متجر/.test(d.who || "")) t = t.replace(/أ\.\s*(?=\{الاسم\})/g, ""); /* «أ.» لشخص، مو لدار نشر */
     return t.split("\n").map(function (l) {
       var gone = false; l = l.replace(/\{([^{}]+)\}/g, function (m, w) { if (!(w in v)) return m; var x = String(v[w] || "").trim(); if (!x && w !== "الاسم") gone = true; return x; });
       return gone ? null : l.replace(/ +(?=،)/g, "").trim();
