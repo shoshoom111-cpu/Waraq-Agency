@@ -223,6 +223,16 @@ window.ORD = (function () {
     return null;
   }
 
+  /* ---------- مبلغ الفاتورة والمدفوع فيها والباقي: حساب واحد للورقة والبريد والقوائم وكل الصفحات ----------
+     المدفوع = اللي دفعه العميل فعلًا، حتى لو أكثر من مبلغ الفاتورة */
+  function r2(n) { return Math.round(n * 100) / 100; }
+  function invSums(v) {
+    var sub = r2((v.items || []).reduce(function (a, it) { return a + num(it.q) * num(it.u); }, 0)), due = Math.max(0, r2(sub - num(v.discount))), paid = Math.max(0, r2(num(v.paid)));
+    paid = v.status === "غير مدفوعة" ? 0 : v.status === "مدفوعة" ? Math.max(due, paid) : paid;
+    return { sub: sub, due: due, paid: paid, left: Math.max(0, r2(due - paid)) };
+  }
+  function invState(got, due) { return got >= due && due > 0 ? "مدفوعة" : got > 0 ? "دفعة مقدمة" : "غير مدفوعة"; }
+
   /* ---------- أرقام الطلب: حملته في الحسابات وفواتيره وكتابه في لوحة المسوقين ----------
      X = بيانات الصفحة: deals وinv وbooks وall (كل الطلبات)، وbad (الحسابات ما انقرت)، وhasBooks (الكتب وصلت) */
   function money(X) {
@@ -239,9 +249,28 @@ window.ORD = (function () {
     function uniqIds(a) { return a.filter(function (x, i) { return x && a.indexOf(x) === i; }); }
     function derivedLinks(v) { var m = v.mergedFrom || []; return { rq: uniqIds([v.reqId].concat(v.refReqs || [], m.map(function (x) { return x.reqId; }))), dr: uniqIds([v.dealId].concat(v.refDeals || [], m.map(function (x) { return x.dealId; }))) }; }
     function invLinks(v) { var L = derivedLinks(v); return { rq: L.rq.concat(v.linkReqs || []), dr: L.dr.concat(v.linkDeals || []) }; }
-    function ownInv(v, d, dl) { return (!d.pseudo && v.reqId === d.id) || (!!dl && v.dealId === dl.id); }
+    function ownInv(v, d, dl) { return parts(v) < 2 && ((!d.pseudo && v.reqId === d.id) || (!!dl && v.dealId === dl.id)); }
     function invOf(d, dl) { return X.inv().filter(function (v) { var L = invLinks(v); return (!d.pseudo && L.rq.indexOf(d.id) > -1) || (dl && L.dr.indexOf(dl.id) > -1); }); }
-    function invSums(v) { var sub = (v.items || []).reduce(function (a, it) { return a + num(it.q) * num(it.u); }, 0), due = Math.max(0, sub - num(v.discount)); var paid = v.status === "مدفوعة" ? due : v.status === "غير مدفوعة" ? 0 : Math.min(due, num(v.paid)); return { due: due, paid: paid, left: Math.max(0, due - paid) }; }
+    /* حملات الفاتورة في الحسابات: حملتها الأصلية (برقمها أو برقم طلبها). المدموجة: حملة لكل جزء منها. المربوطة بيدك: لو مجموع أسعار حملاتها هو مبلغها.
+       غير كذا null، يعني ما نعرف كم انستلم عنها (وفاتورتين لنفس الحملة، ومبلغها غير سعرها: ما نعرف المستلم لأي وحدة، فما ينكتب عليها شي لحاله) */
+    function parts(v) { return (v.mergedFrom || []).reduce(function (n, m) { return n + parts(m); }, 1); }
+    function same(a, b) { return !!a && a === b; }
+    function ownDeal(v) { var all = X.deals(); return parts(v) > 1 ? null : all.filter(function (x) { return same(v.dealId, x.id); })[0] || all.filter(function (x) { return same(v.reqId, x.reqId); })[0] || null; }
+    function invDeals(v) {
+      var n = parts(v), due = invSums(v).due, L = invLinks(v), own = ownDeal(v);
+      if (own) return Math.abs(due - num(own.price)) < 1 || X.inv().filter(function (o) { return same(o.dealId, own.id) || same(o.reqId, own.reqId); }).length < 2 ? [own] : null;
+      var ds = X.deals().filter(function (x) { return L.dr.indexOf(x.id) > -1 || (!!x.reqId && L.rq.indexOf(x.reqId) > -1); });
+      return ds.length && ((n > 1 && ds.length === n) || Math.abs(ds.reduce(function (t, x) { return t + num(x.price); }, 0) - due) < 1) ? ds : null;
+    }
+    /* كم انستلم عن هالفاتورة في الحسابات */
+    function gotOf(v) { var ds = invDeals(v); return ds && r2(ds.reduce(function (t, x) { return t + num(x.got); }, 0)); }
+    /* الحسابات تقول انستلم أكثر من المدفوع في الفاتورة: المدفوع الصح. null = راكبة، أو الفاتورة أكثر (يطلع تنبيه في الطلب)، أو علّمتيها «صح، متعمدة» */
+    function paidUp(v) {
+      var g = gotOf(v), s = invSums(v); if (g == null || g - s.paid < 0.01) return null;
+      return invDeals(v).some(function (x) { return (x.ok || {})["invp-" + v.id] === Math.round(s.paid) + "|" + g; }) ? null : { paid: g, status: invState(g, s.due) };
+    }
+    /* الفاتورة وقت ما تطلع (ورقة، بريد، المحرر): بالمستلم اللي في الحسابات، حتى لو نسختها المحفوظة ما لحقت تتحدّث */
+    function paidNow(v) { var up = paidUp(v); return up ? Object.assign({}, v, up) : v; }
     /* ميزانية المسوقين مثل ما تبينها لوحة المسوقين: لو انعدلت في اللوحة (plan) تمشي، وإلا من العرض اللي وافق عليه العميل */
     function budgetOf(d, bk) { var pl = (bk && bk.plan) || {}; if (typeof pl.mk === "number") return pl.mk; var q = !d.pseudo && d.quote; return q && num(q.mk) > 0 ? Math.round(num(q.mk)) : null; }
     /* مبلغ المسوقين الصح للحملة: لما يخلص توزيعهم في اللوحة = مجموع المكتوب لهم (mkGo في clean.js)، وقبلها الميزانية. كتاب عليه حملتين في الحسابات: مجموعه مو لوحدة منهم */
@@ -273,9 +302,10 @@ window.ORD = (function () {
           add("items", "مجموع البنود (" + f(isum) + ") مو نفس السعر (" + f(price) + "). البنود: " + lst + "." + (accOff ? " البنود نفس السعر اللي وافق عليه العميل، فالغلط غالبًا في سعر الحسابات." : ""), Math.round(isum) + "|" + price, { el: "calc" });
         }
       }
-      invOf(d, dl).forEach(function (v) { if (!ownInv(v, d, dl)) return; /* الفاتورة المرتبطة مو أصلية للطلب (مدموجة أو ربط يدوي): مبلغها مو مبلغ هالطلب، فما نقارنه */ var sm = invSums(v), no = v.no || "بدون رقم";
-        if (Math.abs(sm.due - price) >= 1) add("invd-" + v.id, "الفاتورة " + no + " مبلغها (" + f(sm.due) + ") والسعر (" + f(price) + ").", Math.round(sm.due) + "|" + price, { inv: v.id });
-        if (Math.abs(sm.paid - Math.min(got, sm.due)) >= 1) add("invp-" + v.id, "الفاتورة " + no + " تقول العميل دفع (" + f(sm.paid) + ") والحسابات تقول (" + f(got) + ").", Math.round(sm.paid) + "|" + got, { inv: v.id }); });
+      /* الفاتورة المرتبطة مو أصلية للطلب (مدموجة أو ربط يدوي): مبلغها مو مبلغ هالطلب فما نقارنه، والمدفوع نقارنه بالمستلم عن كل حملاتها */
+      invOf(d, dl).forEach(function (v) { var own = ownInv(v, d, dl), sm = invSums(v), no = v.no || "بدون رقم", g = own ? got : gotOf(v);
+        if (own && Math.abs(sm.due - price) >= 1) add("invd-" + v.id, "الفاتورة " + no + " مبلغها (" + f(sm.due) + ") والسعر (" + f(price) + ").", Math.round(sm.due) + "|" + price, { inv: v.id });
+        if (g != null && Math.abs(sm.paid - g) >= 1) add("invp-" + v.id, "الفاتورة " + no + " تقول العميل دفع (" + f(sm.paid) + ") والحسابات تقول (" + f(g) + ")" + (own ? "." : " عن كل حملاتها."), Math.round(sm.paid) + "|" + g, { inv: v.id }); });
       var nm = normName(dl.client || d.name);
       if (nm && price > 0) X.all().forEach(function (o) { if (o.id === d.id || o.deleted) return; var ol = dealOf(o); if (!ol || ol.id === dl.id) return;
         if (normName(ol.client || o.name) !== nm || Math.abs(num(ol.price) - price) >= 1) return;
@@ -295,7 +325,7 @@ window.ORD = (function () {
     function lone(d) { var x = dealOf(d); return x && !X.all().some(function (r) { var l = !r.pseudo && r.id !== d.id && !r.deleted && dealOf(r); return l && l.id === x.id; }) ? x : null; }
     /* كتاب الطلب انحذف من لوحة المسوقين */
     function bookGone(d) { return X.hasBooks() && !d.pseudo && !!d.bookId && !X.books().some(function (b) { return b.id === d.bookId; }); }
-    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum,
+    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, ownDeal: ownDeal, invDeals: invDeals, gotOf: gotOf, paidUp: paidUp, paidNow: paidNow, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum,
       checksAll: checksAll, checks: checks, wrong: wrong, lone: lone, bookGone: bookGone };
   }
   function sureGone(deal) { return "اضغطي «حذف نهائي» مرة ثانية. ما يرجع بعدها أبد" + (deal ? "، وحملته (" + fmtN(deal.price) + " ر.س) تنشال من الحسابات بعد" : "") + "."; }
@@ -349,5 +379,5 @@ window.ORD = (function () {
   }
 
   return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, noMk: noMk, offDash: offDash, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
-    YES: YES, untype: untype, clipsNeed: clipsNeed, short: short, shortT: shortT, shortBox: shortBox, shortWhy: shortWhy, shortLine: shortLine, btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, quoteMsg: quoteMsg, offerBox: offerBox, autoLine: autoLine, svcOption: svcOption, money: money, sureGone: sureGone, io: io };
+    YES: YES, untype: untype, clipsNeed: clipsNeed, short: short, shortT: shortT, shortBox: shortBox, shortWhy: shortWhy, shortLine: shortLine, btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, quoteMsg: quoteMsg, offerBox: offerBox, autoLine: autoLine, svcOption: svcOption, invSums: invSums, invState: invState, money: money, sureGone: sureGone, io: io };
 })();
