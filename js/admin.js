@@ -100,6 +100,7 @@ const ORD = window.ORD, { rawStage, stageOf } = ORD, toDashReq = ORD.toDash, OX 
 let DEALS = null, INVS = [], BOOKS = null;
 const KM = ORD.money({ deals: () => DEALS || [], inv: () => INVS, books: () => BOOKS || [], all: () => RQ.requests, bad: () => !DEALS, hasBooks: () => !!BOOKS });
 const wrong = (d) => !d.deleted && KM.wrong(d);
+const isNew = (d) => !d.deleted && !ORD.onHold(d) && stageOf(d) === "new"; /* المعلّق في «مسودات» ما ينحسب جديد */
 const stOf = (d) => col === "requests" ? stageOf(d) : d.state;
 const stLabel = (d) => col === "requests" ? ORD.stLabel(d) : SNAME[d.state];
 const CALC_URL = "https://book-campaigns.web.app/calc.html";
@@ -251,8 +252,8 @@ function startRequests() {
     const q = F.query(F.collection(db, c), F.orderBy("createdAt", "desc"), F.limit(1000));
     unsubs.push(F.onSnapshot(q, (snap) => {
       RQ[c] = snap.docs.map(d => cleanReq({ id: d.id, ...d.data({ serverTimestamps: "estimate" }) })); RQL[c] = true;
-      document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? !x.deleted && stageOf(x) === "new" : x.state === "new").length);
-      const n = RQ.requests.filter(x => !x.deleted && stageOf(x) === "new").length + RQ.joinRequests.filter(x => x.state === "new").length;
+      document.querySelector(`[data-count="${c}"]`).textContent = toAr(RQ[c].filter(x => c === "requests" ? isNew(x) : x.state === "new").length);
+      const n = RQ.requests.filter(isNew).length + RQ.joinRequests.filter(x => x.state === "new").length;
       $("nav-new").hidden = !n; $("nav-new").textContent = toAr(n);
       if (c === "requests") { syncTrack(RQ.requests); ADS.people(); }
       if (c === col) renderReq();
@@ -479,10 +480,11 @@ function svcDetail(d) {
   /* المسوقين والفواتير والحسابات كاملة هناك */
   const full = `<a class="btn line sm" href="${MK_URL}orders.html#${encodeURIComponent(d.id)}" target="_blank" rel="noopener">افتحيه في صفحة الطلبات</a>`;
   const act = d.deleted ? `<span class="hint">هالطلب في المحذوفات.</span><button class="btn sm" type="button" data-back="${id}">رجّعيه</button><button class="btn danger sm" type="button" data-purge="${id}">حذف نهائي</button>`
+    : ORD.onHold(d) ? `<span class="hint">${ORD.HELD}</span><button class="btn sm" type="button" data-back="${id}">رجّعيه</button>${full}<button class="btn danger sm" type="button" data-trash="${id}">حذف</button>`
     : shut ? "" : (ORD.waits(d) ? B("yes", ORD.YES, "primary") + B("no", "العميل اعتذر", "danger") : "") +
       (st === "pricing" ? `<a class="btn${ORD.waits(d) ? " line" : ""} sm" href="${CALC_URL}?req=${id}" target="_blank" rel="noopener">${ORD.waits(d) ? "عدّلي السعر" : "سعّريه في الحاسبة"}</a>` : "") +
       ORD.btns(d).map(b => B(...b)).join("") + (st === "prep" || st === "lastpay" ? (toDashReq(d) ? `<a class="btn line sm" href="${MK_URL}admin.html" target="_blank" rel="noopener">لوحة المسوقين</a>` : "") : "") +
-      full + `<button class="btn danger sm" type="button" data-trash="${id}">حذف</button>`;
+      full + (ORD.canHold(d) ? `<button class="btn line sm" type="button" data-hold="${id}">${ORD.HOLD}</button>` : "") + `<button class="btn danger sm" type="button" data-trash="${id}">حذف</button>`;
   const bad = d.deleted ? [] : KM.checks(d);
   return `<div class="detail" id="d-${esc(d.id)}">${stepperHTML(d)}${bad.length ? `<div class="badnums" role="alert"><b>⚠ فيه أرقام تحتاج مراجعة</b><ul>${bad.map(x => `<li>${esc(x.t)}</li>`).join("")}</ul></div>` : ""}${infoHTML(d)}
     <div class="side"><div class="acts">${contactLinks(d)}<button class="btn line sm" type="button" data-copy="${esc(d.id)}">نسخ الطلب</button></div>${ORD.autoLine(d)}
@@ -507,7 +509,7 @@ function renderReq() {
   $("loading").hidden = true;
   const items = all.filter(matches);
   if (!all.length) return reqEmpty(col === "requests" ? "ما فيه طلبات خدمة بعد" : "ما فيه طلبات انضمام بعد", "أول ما يرسل أحد طلبًا من الموقع يظهر هنا. واللي فيه مسوقين يطلع في لوحة المسوقين بعد ما يتحدد سعره.");
-  if (!items.length) return reqEmpty("ما فيه نتائج", "غيّري الكلمة أو الحالة المختارة.");
+  if (!items.length) return filter === "hold" && !query && col === "requests" ? reqEmpty(...ORD.NOHOLD) : reqEmpty("ما فيه نتائج", "غيّري الكلمة أو الحالة المختارة.");
   $("empty").hidden = true;
   /* القائمة تنرسم من جديد مع كل تحديث يوصل (حتى لما تحفظين خانة ثانية)، فاللي كتبتيه وما حفظتيه يرجع مكانه */
   const typed = [...$("list").querySelectorAll(".detail textarea")].filter(t => t.value !== t.defaultValue).map(t => [t.id, t.value]), act = document.activeElement;
@@ -568,9 +570,9 @@ $("list").addEventListener("click", async (e) => {
     } catch (err) { toast("ما انحفظ: " + (err.code || err.message)); } finally { bx.disabled = false; } return;
   }
   /* تغيير المرحلة والحذف والاسترجاع: نفس اللي ينكتب من صفحة الطلبات ولوحة المسوقين */
-  const sg = e.target.closest("[data-stage],[data-trash],[data-back],[data-purge]");
+  const sg = e.target.closest("[data-stage],[data-trash],[data-hold],[data-back],[data-purge]");
   if (sg) {
-    const k = sg.dataset, to = k.stage, d = RQ.requests.find(x => x.id === (k.id || k.trash || k.back || k.purge)); if (!d) return;
+    const k = sg.dataset, to = k.stage, d = RQ.requests.find(x => x.id === (k.id || k.trash || k.hold || k.back || k.purge)); if (!d) return;
     if (k.purge && !DEALS) return toast("الحسابات ما تحمّلت بعد. جرّبي بعد ثواني.");
     const gone = k.purge ? KM.lone(d) : null;
     if (to === "done" && sg.dataset.armed !== "1") {
@@ -579,10 +581,10 @@ $("list").addEventListener("click", async (e) => {
     }
     if ((to || k.purge) && !arm(sg, to ? ORD.ask(d, to) : ORD.sureGone(gone))) return;
     const bkS = to === "done" ? (bookOf(d) || {}).short : null; /* انكتب السبب لما انقفلت حملته في لوحة المسوقين */
-    const ok = to ? ORD.said(d, to, "الحاسبة") : k.trash ? "راح للمحذوفات. تقدرين ترجعينه من «المحذوفات»." : k.back ? "رجع الطلب." : "انحذف نهائيًا.";
+    const ok = to ? ORD.said(d, to, "الحاسبة") : k.trash ? "راح للمحذوفات. تقدرين ترجعينه من «المحذوفات»." : k.hold ? "راح للمسودات. تلقينه في «مسودات»." : k.back ? "رجع الطلب." : "انحذف نهائيًا.";
     sg.disabled = true;
     try {
-      if (k.trash) await OX.trash(d); else if (k.back) await OX.back(d); else if (k.purge) await OX.purge(d, gone);
+      if (k.trash) await OX.trash(d); else if (k.hold) await OX.hold(d); else if (k.back) await OX.back(d); else if (k.purge) await OX.purge(d, gone);
       else if (to === "yes") await OX.yes(d, KM.bookGone(d)); else if (to === "no") await OX.no(d);
       else if (to === "pricing" && stageOf(d) === "new") { if (!await approve(d)) return; }
       else await OX.move(d, to, bkS ? { doneShort: bkS } : null);
@@ -602,7 +604,7 @@ $("list").addEventListener("change", async (e) => {
   catch (err) { toast("ما انحفظ الاختيار: " + (err.code || err.message)); }
 });
 $("csv").addEventListener("click", () => {
-  /* «الكل» في الملف = كل الطلبات ومعها الأرشيف (بدون المحذوفات) */
+  /* «الكل» في الملف = كل الطلبات ومعها المكتملة والمسودات (بدون المحذوفات) */
   const list = RQ[col].filter(d => filter === "all" && !query ? !d.deleted : matches(d));
   const extra = [...new Set(list.flatMap(d => (d.answers || []).map(a => a.l)))];
   const cols = [["name","الاسم"], ...RF[col], ["adminNote","ملاحظة"]];

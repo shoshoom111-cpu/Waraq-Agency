@@ -67,13 +67,20 @@ window.ORD = (function () {
   function shortWhy(v) { v = String(v || "").replace(/\s+/g, " ").trim(); return v.length < 3 ? "" : v.slice(0, 200); }
   function shortLine(s) { return s && s.why ? "انقفل والروابط " + s.got + " من " + s.need + ". السبب: " + s.why : ""; }
 
-  /* ---------- المراحل التسع فوق القائمة ----------
-     «الكل» = الطلبات الشغالة. المكتملة تروح «الأرشيف»، والمحذوفة تروح «المحذوفات» (ومنها ترجع أو تنحذف نهائيًا).
+  /* ---------- المسودات ----------
+     طلب معلّق حطّيتيه على جنب (hold في الطلب): يطلع في «مسودات» بس، وما ينحسب مع الجديد. مرحلته وحساباته واللي يشوفه العميل تبقى زي ما هي، وأي تغيير مرحلة يرجّعه */
+  var HOLD = "حطّيه في المسودات", HELD = "هالطلب في المسودات.", NOHOLD = ["ما فيه مسودات", "الطلب اللي تبين تأجلينه افتحيه واضغطي «" + HOLD + "»."];
+  function canHold(d) { return !d.deleted && ["new", "pricing", "prep", "lastpay"].indexOf(stageOf(d)) > -1; }
+  function onHold(d) { return d.hold === true && canHold(d); }
+
+  /* ---------- التبويبات فوق القائمة ----------
+     «الكل» = الطلبات الشغالة. المكتمل يروح «مكتملة»، والمعلّق «مسودات»، والمحذوف «المحذوفات» (ومنها يرجع أو ينحذف نهائيًا).
      آخر ثنتين تطلع لو فيه طلبات فيها. wrong(d) = فيه أرقام غلط؟ */
-  var TABS = [["all", "الكل"], ["new", "جديد"], ["pricing", "بالتسعير"], ["prep", "قيد التجهيز"], ["lastpay", "انتظار الدفعة الأخيرة"], ["closed", "مقفل"], ["done", "الأرشيف"], ["trash", "المحذوفات"], ["warn", "⚠ أرقام غلط"]];
+  var TABS = [["all", "الكل"], ["new", "جديد"], ["pricing", "بالتسعير"], ["prep", "قيد التجهيز"], ["lastpay", "انتظار الدفعة الأخيرة"], ["closed", "مقفل"], ["done", "مكتملة"], ["hold", "مسودات"], ["trash", "المحذوفات"], ["warn", "⚠ أرقام غلط"]];
   function inTab(d, k, wrong) {
-    if (k === "trash") return !!d.deleted; if (d.deleted) return false; var s = stageOf(d);
-    return k === "all" ? s !== "done" : k === "warn" ? wrong(d) : k === "closed" ? s === "rejected" || s === "refused" : s === k;
+    if (k === "trash") return !!d.deleted; if (d.deleted) return false; if (k === "warn") return wrong(d);
+    var s = stageOf(d), h = onHold(d); if (h || k === "hold") return h && k === "hold";
+    return k === "all" ? s !== "done" : k === "closed" ? s === "rejected" || s === "refused" : s === k;
   }
   function tabs(list, wrong) {
     return TABS.map(function (t) { return { k: t[0], t: t[1], n: list.filter(function (d) { return inTab(d, t[0], wrong); }).length }; })
@@ -91,7 +98,7 @@ window.ORD = (function () {
     rejected: [["new", "رجّعيه جديد", ""]],
     refused: [["pricing", "افتحيه للتسعير من جديد", ""]]
   };
-  function btns(d) { return d.deleted ? [] : BTN[stageOf(d)] || []; }
+  function btns(d) { return d.deleted || onHold(d) ? [] : BTN[stageOf(d)] || []; }
   /* تسعّر وينتظر رد العميل */
   function waits(d) { return !d.deleted && stageOf(d) === "pricing" && !!d.quote && num(d.quote.price) > 0; }
   /* الكلام اللي يطلع قبل ما يتغيّر (الضغطة الأولى)، وبعد ما يتغيّر */
@@ -116,6 +123,7 @@ window.ORD = (function () {
     if (to !== "lastpay" && to !== "done" && tm.lastpay) u["times.lastpay"] = del;
     if (from === "done" && to !== "done" && tm.done) u["times.done"] = del;
     if (to !== "done" && d.doneBy) u.doneBy = del;
+    if (d.hold) u.hold = del;
     if (d.doneShort) u.doneShort = del; /* سبب القفل: يروح لو رجع الطلب، ومع القفل الجديد ينكتب من جديد */
     if (to === "pricing" && from === "new") u["times.accepted"] = ts;
     if (to === "pricing" && from !== "new") { u.answer = del; u.answerNote = del; u["times.reopened"] = ts; }
@@ -128,7 +136,7 @@ window.ORD = (function () {
   /* العميل وافق: مربوط بحملته في الحسابات، وللتجهيز. gone = كتابه القديم انحذف من لوحة المسوقين، فينضاف من جديد */
   function yes(d, dealId, ts, del, gone) {
     var u = { dealId: dealId, answer: "yes", stage: "prep", state: "approved", dash: toDash(d), "times.answered": ts, "times.prep": ts };
-    if (d.lastPay) u.lastPay = del; if (gone) { u.bookId = del; u.prepDone = del; } return u;
+    if (d.lastPay) u.lastPay = del; if (d.hold) u.hold = del; if (gone) { u.bookId = del; u.prepDone = del; } return u;
   }
   function no(note, ts) { return { answer: "no", answerNote: String(note || "").trim().slice(0, 500), stage: "refused", state: "rejected", "times.answered": ts, "times.closed": ts }; }
   /* حملة الطلب في الحسابات: تنضاف، أو تتحدّث لو موجودة */
@@ -142,6 +150,17 @@ window.ORD = (function () {
     if (dl) { Object.keys(v).forEach(function (k) { dl[k] = v[k]; }); dl.reqId = d.id; }
     else { var t = new Date(); dl = Object.assign({ id: "d" + Date.now() + Math.random().toString(36).slice(2, 5), reqId: d.id, date: t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2) }, v, { got: 0, costsPaid: false, meTaken: false }); st.deals.push(dl); }
     return dl.id;
+  }
+
+  /* ---------- «محوّلة للمسوقين» في الحسابات = «تم التحويل» في لوحة المسوقين ----------
+     b = كتاب الحملة (mk وpay)، deal = رقمها في الحسابات. التعليم: كل مسوق له مبلغ وما انحوّل له ينكتب له «تم التحويل» وتاريخ اليوم، ومعه acc = رقم الحملة.
+     والترجيع: اللي انعلّم من الحسابات (acc) بس، واللي علّمتيه بيدك في اللوحة يبقى. يرجّع المسوقين اللي تغيّروا */
+  function payMark(b, deal, on) {
+    var t = new Date(), day = t.getFullYear() + "-" + ("0" + (t.getMonth() + 1)).slice(-2) + "-" + ("0" + t.getDate()).slice(-2);
+    return (b.mk || []).filter(function (m) {
+      var p = (b.pay || {})[m]; if (!p || (on ? p.paid || !(num(p.amount) > 0) : !p.paid || p.acc !== deal)) return false;
+      p.paid = !!on; p.paidAt = on ? day : ""; if (on) p.acc = deal; else delete p.acc; return true;
+    });
   }
 
   /* ---------- رسالة العميل بالواتساب ----------
@@ -279,6 +298,8 @@ window.ORD = (function () {
     /* مبالغ المسوقين في لوحة المسوقين لكتاب الطلب: المجموع واللي انحوّل */
     function mkSum(d) { var bk = d.bookId && X.books().filter(function (x) { return x.id === d.bookId; })[0]; if (!bk || !(bk.mk || []).length) return null;
       var set = 0, paid = 0; bk.mk.forEach(function (m) { var p = (bk.pay || {})[m] || {}; set += num(p.amount); if (p.paid) paid += num(p.amount); }); return { bk: bk, set: Math.round(set * 100) / 100, paid: paid }; }
+    /* كتاب الحملة اللي يتعلّم مسوقينه مع «دفعت للمسوقين». كتاب عليه حملتين في الحسابات: ما نعرف أي مسوق لأي وحدة، فما نلمسه */
+    function payBook(d) { var s = mkSum(d); return s && !X.all().some(function (o) { return o.id !== d.id && o.bookId === s.bk.id && dealOf(o); }) ? s.bk : null; }
     /* الاسم بدون فراغات وتشكيل والهمزات والتاء المربوطة موحّدة، عشان «نورة  أحمد» و«نورة أحمد» يعتبرون نفس العميل */
     function normName(t) { return String(t || "").toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, ""); }
     /* فحص الأرقام: يقارن أرقام الطلب ببعضها (العرض، الحسابات، الفاتورة، لوحة المسوقين) ويرجع كل شي مو راكب.
@@ -325,7 +346,7 @@ window.ORD = (function () {
     function lone(d) { var x = dealOf(d); return x && !X.all().some(function (r) { var l = !r.pseudo && r.id !== d.id && !r.deleted && dealOf(r); return l && l.id === x.id; }) ? x : null; }
     /* كتاب الطلب انحذف من لوحة المسوقين */
     function bookGone(d) { return X.hasBooks() && !d.pseudo && !!d.bookId && !X.books().some(function (b) { return b.id === d.bookId; }); }
-    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, ownDeal: ownDeal, invDeals: invDeals, gotOf: gotOf, paidUp: paidUp, paidNow: paidNow, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum,
+    return { dealOf: dealOf, held: held, accOf: accOf, uniqIds: uniqIds, derivedLinks: derivedLinks, invLinks: invLinks, ownInv: ownInv, invOf: invOf, invSums: invSums, ownDeal: ownDeal, invDeals: invDeals, gotOf: gotOf, paidUp: paidUp, paidNow: paidNow, budgetOf: budgetOf, mkDone: mkDone, mkSum: mkSum, payBook: payBook,
       checksAll: checksAll, checks: checks, wrong: wrong, lone: lone, bookGone: bookGone };
   }
   function sureGone(deal) { return "اضغطي «حذف نهائي» مرة ثانية. ما يرجع بعدها أبد" + (deal ? "، وحملته (" + fmtN(deal.price) + " ر.س) تنشال من الحسابات بعد" : "") + "."; }
@@ -334,6 +355,8 @@ window.ORD = (function () {
      F = دوال فايرستور. كل تغيير مرحلة ينكتب في الطلب وفي نسخة التتبّع (اللي يشوفها العميل برقم طلبه) مع بعض */
   function io(F, db) {
     var ref = function (id) { return F.doc(db, "requests", id); }, trk = function (id) { return F.doc(db, "track", refNo({ id: id })); };
+    /* نسخة من كتاب في لوحة المسوقين نعدّل عليها داخل نفس العملية */
+    async function bookOf(tx, id) { var r = F.doc(db, "books", id), s = await tx.get(r), x = s.exists() ? s.data() : null; return x && { ref: r, mk: x.mk || [], pay: JSON.parse(JSON.stringify(x.pay || {})) }; }
     var X = {
       set: function (id, data, st) {
         var b = F.writeBatch(db), t = F.serverTimestamp();
@@ -341,15 +364,21 @@ window.ORD = (function () {
         if (st) b.set(trk(id), Object.assign({ stage: st, updatedAt: t }, "lastPay" in data ? { last: data.lastPay } : {}), { merge: true });
         return b.commit();
       },
-      /* الحسابات محفوظة في calc/main مع رقم نسخة (rev) مثل الحاسبة: نعدّل الحملة ونرفع الرقم، فالحاسبة المفتوحة تعرف إن فيه نسخة أحدث */
-      calc: function (fn) {
+      /* الحسابات محفوظة في calc/main مع رقم نسخة (rev) مثل الحاسبة: نعدّل الحملة ونرفع الرقم، فالحاسبة المفتوحة تعرف إن فيه نسخة أحدث.
+         book = كتاب الحملة لو نبي نعلّم مسوقينه معها: fn(st, mark) وmark(deal, on) ترجّع كم مسوق تغيّر. ينحفظون مع بعض، يا كلهم يا ولا واحد */
+      calc: function (fn, book) {
         return F.runTransaction(db, async function (tx) {
-          var r = F.doc(db, "calc", "main"), s = await tx.get(r);
+          var r = F.doc(db, "calc", "main"), s = await tx.get(r), B = book ? await bookOf(tx, book) : null, n = 0;
           if (!s.exists() || !s.data().json) throw new Error("الحاسبة ما انحفظت بعد. افتحيها مرة وحدة.");
-          var st = JSON.parse(s.data().json), out = fn(st);
+          var st = JSON.parse(s.data().json), out = fn(st, function (deal, on) { var k = B ? payMark(B, deal, on).length : 0; n += k; return k; });
           tx.set(r, { json: JSON.stringify(st), rev: (s.data().rev || 0) + 1, at: F.serverTimestamp() });
+          if (n) tx.update(B.ref, { pay: B.pay });
           return out;
         });
+      },
+      /* التعليم في اللوحة لحاله (الحاسبة تحفظ حساباتها بنفسها). يرجّع كم مسوق تغيّر */
+      mkPaid: function (book, deal, on) {
+        return F.runTransaction(db, async function (tx) { var B = await bookOf(tx, book), n = B ? payMark(B, deal, on).length : 0; if (n) tx.update(B.ref, { pay: B.pay }); return n; });
       },
       /* اتفاقيات الطلب تتعلّم «وافق العميل» لما يوافق */
       agr: async function (reqId) {
@@ -368,7 +397,8 @@ window.ORD = (function () {
       },
       no: function (d) { return X.set(d.id, no(d.answerNote, F.serverTimestamp()), "refused"); },
       trash: function (d) { return F.updateDoc(ref(d.id), { deleted: true, deletedAt: F.serverTimestamp() }); },
-      back: function (d) { return F.updateDoc(ref(d.id), { deleted: F.deleteField(), deletedAt: F.deleteField() }); },
+      hold: function (d) { return F.updateDoc(ref(d.id), { hold: true }); },
+      back: function (d) { return F.updateDoc(ref(d.id), d.deleted ? { deleted: F.deleteField(), deletedAt: F.deleteField() } : { hold: F.deleteField() }); },
       /* حذف نهائي: حملته تنشال من الحسابات (deal)، وكتابه ما ينسوى له طلب ثاني، وبعدها الطلب */
       purge: async function (d, deal) {
         if (deal) await X.calc(function (st) { st.deals = (st.deals || []).filter(function (x) { return x.id !== deal.id; }); });
@@ -378,6 +408,6 @@ window.ORD = (function () {
     return X;
   }
 
-  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, noMk: noMk, offDash: offDash, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab,
+  return { NAME: NAME, num: num, fmtN: fmtN, ltr: ltr, refNo: refNo, rawStage: rawStage, stageOf: stageOf, stLabel: stLabel, steps: steps, tone: tone, hasMk: hasMk, noMk: noMk, offDash: offDash, toDash: toDash, legacy: legacy, tabs: tabs, inTab: inTab, HOLD: HOLD, HELD: HELD, NOHOLD: NOHOLD, canHold: canHold, onHold: onHold, payMark: payMark,
     YES: YES, untype: untype, clipsNeed: clipsNeed, short: short, shortT: shortT, shortBox: shortBox, shortWhy: shortWhy, shortLine: shortLine, btns: btns, waits: waits, ask: ask, said: said, real: real, change: change, yes: yes, no: no, upsertDeal: upsertDeal, MSG: MSG, hello: hello, quoteMsg: quoteMsg, offerBox: offerBox, autoLine: autoLine, svcOption: svcOption, invSums: invSums, invState: invState, money: money, sureGone: sureGone, io: io };
 })();
