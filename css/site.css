@@ -682,6 +682,7 @@ section.ct-fast{padding:0}
 section.ct-ch{padding:96px 0}
 .head1 h2{margin-top:8px;font-size:clamp(2.2rem,4.6vw,3rem)}
 .chgrid{margin-top:32px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.chgrid.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
 .chan{display:flex;flex-direction:column;justify-content:space-between;height:208px;border-radius:2rem;padding:28px;box-shadow:0 10px 25px -12px rgba(20,26,53,.3);transition:transform .35s var(--ease)}
 .chan:hover{transform:translateY(-10px) rotate(var(--rt))}
 .chan>.ic{width:28px;height:28px;transition:translate .3s}
@@ -791,7 +792,7 @@ footer.sfoot{padding:40px 0 28px;color:var(--mfg);font-size:.9rem}
 .sfoot nav a:hover{color:var(--primary)}
 .sfoot nav a.dim{opacity:.6}
 
-@media (max-width:1000px){.chgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.wgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:1000px){.chgrid,.chgrid.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.chgrid.n5 .chan:nth-child(5){grid-column:1/-1}.wgrid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){
   .fastcard{grid-template-columns:1fr;padding:32px 26px;border-radius:2rem}
   .env{display:none}
@@ -951,6 +952,10 @@ section[id^="free-"]:has(.xblocks.free):not(:has(.xblocks.free > :not(.xb-btn)))
 .chan.cmail .mtxt b{font-family:var(--display);font-weight:800;font-size:1.05rem}
 .chan.cmail p{margin:0;opacity:.8;font-size:1.15rem;text-align:right}
 @media (max-width:1000px){.chan.cmail{min-height:96px;padding:18px 20px}.chan.cmail .bic.mail{width:52px;height:52px;padding:11px}.chan.cmail p{font-size:1rem}}
+/* أسماء القنوات تبان كاملة، ما ينقص آخرها */
+@media (min-width:1001px) and (max-width:1200px){.chgrid.n5 .chan:not(.cmail){padding-inline:20px}.chgrid.n5 .chan:not(.cmail) p{font-size:1.5vw}}
+@media (max-width:480px){.chan:not(.cmail) p{font-size:3.7vw}}
+@media (max-width:340px){.chan:not(.cmail){padding:16px}}
 @media (max-width:560px){.chan.cmail{gap:10px;padding:16px}.chan.cmail>.ic{display:none}.chan.cmail>div{gap:12px}.chan.cmail .bic.mail{width:44px;height:44px;padding:9px;border-radius:.9rem}.chan.cmail p{white-space:normal;overflow-wrap:anywhere;text-overflow:clip;font-size:.95rem}}
 /* theme: notebook */
 :root{--gl:color-mix(in oklab,var(--primary) 9%,transparent);--grid:linear-gradient(var(--gl) 1px,transparent 1px) 0 0/100% 28px,linear-gradient(90deg,var(--gl) 1px,transparent 1px) 0 0/28px 100%;--t1:polygon(-20px -30px,calc(100% + 20px) -30px,calc(100% + 20px) 50%,100.0% calc(100% - 2px),93.8% calc(100% - 4px),87.7% calc(100% - 6px),80.6% calc(100% - 0px),75.5% calc(100% - 3px),68.3% calc(100% - 10px),62.5% calc(100% - 8px),56.2% calc(100% - 6px),49.4% calc(100% - 6px),44.3% calc(100% - 5px),37.9% calc(100% - 7px),30.6% calc(100% - 8px),25.1% calc(100% - 3px),18.0% calc(100% - 9px),12.5% calc(100% - 7px),6.9% calc(100% - 7px),0.0% calc(100% - 9px),-20px 50%);--t2:polygon(0 0,100% 0,100.0% calc(100% - 6px),97.5% calc(100% - 2px),96.0% calc(100% - 0px),93.2% calc(100% - 13px),90.2% calc(100% - 8px),88.8% calc(100% - 1px),86.2% calc(100% - 10px),84.0% calc(100% - 10px),81.3% calc(100% - 3px),78.9% calc(100% - 7px),78.0% calc(100% - 8px),75.4% calc(100% - 5px),73.1% calc(100% - 1px),70.1% calc(100% - 9px),68.5% calc(100% - 6px),65.2% calc(100% - 4px),63.2% calc(100% - 4px),61.9% calc(100% - 3px),59.7% calc(100% - 12px),56.1% calc(100% - 5px),54.5% calc(100% - 0px),52.2% calc(100% - 13px),49.4% calc(100% - 8px),47.1% calc(100% - 8px),46.1% calc(100% - 3px),42.4% calc(100% - 1px),41.0% calc(100% - 0px),38.0% calc(100% - 7px),37.0% calc(100% - 6px),33.9% calc(100% - 9px),31.2% calc(100% - 8px),29.0% calc(100% - 9px),28.0% calc(100% - 1px),25.1% calc(100% - 8px),22.2% calc(100% - 4px),21.2% calc(100% - 14px),17.6% calc(100% - 10px),16.6% calc(100% - 3px),13.8% calc(100% - 1px),11.1% calc(100% - 9px),9.2% calc(100% - 11px),6.2% calc(100% - 5px),5.1% calc(100% - 8px),2.2% calc(100% - 6px),0.0% calc(100% - 14px))}
